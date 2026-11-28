@@ -624,6 +624,7 @@ def run(lab, ledger=None, verbose: bool = True) -> dict:
         "archetypes": archetype_table(D),
         "quadrants": quadrant_report(dd),
         "quality_hist": _hist(dd),
+        "curve": _curve(dd),
         "universe": {"candidates": int(len(D)), "scored": int(D["decile"].notna().sum()),
                      "by_split": D["split"].value_counts().to_dict(), "setups": int(D["setup"].nunique())},
     }
@@ -653,6 +654,18 @@ def _holdout_once(led, hid: str, spec: dict, g: dict, sc: pd.DataFrame) -> dict:
                 "description": "Opportunity quality model, holdout opened once", "result": keep,
                 "stats": {"n": keep["n"], "avg_r": keep["top_minus_rest"], "t": keep["top_minus_rest_t"]}})
     return {"status": "opened_now", "verdict": verdict, "result": keep}
+
+
+def _curve(D: pd.DataFrame) -> dict:
+    """Cumulative net R by month for the best and poorest 30% (walk-forward estimates, design years only)."""
+    d = D.sort_values("tc")
+    m = d["tc"].dt.to_period("M")
+    top = d[d["decile"] >= 8].groupby(m[d["decile"] >= 8])["r"].sum()
+    bot = d[d["decile"] <= 3].groupby(m[d["decile"] <= 3])["r"].sum()
+    idx = top.index.union(bot.index).sort_values()
+    return {"t": [str(x) for x in idx],
+            "top": top.reindex(idx, fill_value=0).cumsum().round(2).tolist(),
+            "bottom": bot.reindex(idx, fill_value=0).cumsum().round(2).tolist()}
 
 
 def _hist(D: pd.DataFrame) -> dict:
