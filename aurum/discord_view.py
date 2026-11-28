@@ -146,11 +146,14 @@ def views(R: dict, img: dict[str, str]) -> dict[str, dict]:
     # overview
     passed = g.get("passed")
     checks = g.get("checks") or {}
-    gate_txt = "\n".join(f"{'✅' if v else '❌'} {k.replace('_', ' ')}" for k, v in checks.items())
+    names = {"top_minus_rest": "Best 30% ahead by 0.05R+", "top_minus_rest_t": "Significant (t ≥ 2)",
+             "top_net_positive": "Best 30% profitable after costs", "monotonic": "Deciles in order",
+             "calibrated": "Probabilities honest", "discovery_same_sign": "Same in 2011-17"}
+    gate_txt = "\n".join(f"{'✅' if v else '❌'} {names.get(k, k)}" for k, v in checks.items())
     ho = op.get("holdout") or {}
     desc = (f"**Quality model {op.get('model_id', '?')}** ranks every candidate before its outcome is known.\n"
             f"Validation (2018-21, never used to fit): best 30% **{sg((va.get('top30') or {}).get('avg_r'))}R**, "
-            f"rest **{sg((va.get('all') or {}).get('avg_r'))}R** overall, poorest 30% **{sg((va.get('bottom30') or {}).get('avg_r'))}R** a trade after costs.\n"
+            f"all candidates **{sg((va.get('all') or {}).get('avg_r'))}R**, poorest 30% **{sg((va.get('bottom30') or {}).get('avg_r'))}R** a trade after costs.\n"
             f"Gate: **{'passed' if passed else 'not passed'}**. Holdout: {ho.get('status', 'sealed')}.")
     fields = [("Gate checks", gate_txt or "not run", True),
               ("Universe", f"{(op.get('universe') or {}).get('candidates', 0):,} candidates, {(op.get('universe') or {}).get('setups', 0)} setups x 2 sides", True),

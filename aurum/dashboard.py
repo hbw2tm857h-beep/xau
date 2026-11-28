@@ -97,7 +97,8 @@ def _distributions(lab) -> dict:
 
 
 def build(R: dict, lab) -> str:
-    payload = {k: R[k] for k in R}
+    # the personal-edge study is no longer part of the dashboard (2026-11-28): Aurum studies market opportunities
+    payload = {k: R[k] for k in R if k not in ("personal", "personal_demo", "personal_ingest", "personal_demo_ingest", "profile")}
     # keep the page light as the ledger grows: every validated/holdout-scored card + the 40 strongest others
     ds = R.get("discoveries", [])
     keep = [d for d in ds if d.get("holdout_revealed")]
@@ -122,121 +123,199 @@ def build(R: dict, lab) -> str:
 
 
 TEMPLATE = r"""<title>Aurum</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%276%27 fill=%27%234fd1a8%27/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#000000"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
-/* Layout: a bullion-desk research console. Sticky tab rail, dense panels, numbers in mono. */
+/* Design system (2026-11-28). Built from LumnFx's own brand: petrol #008a6c / mint #4fd1a8 and Archivo.
+   Structure follows retail-brokerage apps: one big number, one line, hairline lists, no boxed panels.
+   Tokens: one accent (gains, current place, action), one coral (losses), greys for everything else.
+   Radii: 12px surfaces, 8px inputs, 999px chips. Numbers: Archivo, tabular, wider at display sizes.
+   Font licence: Archivo, SIL Open Font License 1.1 (Google Fonts). */
 :root{
-  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1b16; --muted:#6b675c; --line:#e3dfd4; --gold:#a67c00; --gold-soft:#f3e6bf;
-  --pos:#257de0; --neg:#ec4647; --long:#257de0; --short:#f47230; --mid:#b9b5aa;
-  --good:#0b7d3b; --warn:#b26b00; --crit:#c0322f;
-  --f-display:"Fraunces",Georgia,serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+  /* Dark only (Bradley, 2026-11-28). */
+  --bg:#000000; --panel:#000000; --surface:#121615; --ink:#f3f6f5; --muted:#8d9592; --line:#1f2523; --mid:#3a423f;
+  --accent:#4fd1a8; --accent-soft:#0f2a22; --pos:#4fd1a8; --neg:#ff6b4a; --neg-soft:#2c1510;
+  --long:#4fd1a8; --short:#ff6b4a; --gold:#4fd1a8; --gold-soft:#0f2a22; --good:#4fd1a8; --warn:#f0a83a; --crit:#ff6b4a;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"Archivo",system-ui,sans-serif; --f-mono:"Archivo",system-ui,sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#14130f; --panel:#1d1c17; --ink:#efece3; --muted:#a19c8f; --line:#34322a; --gold:#e0b84a; --gold-soft:#3a3220;
-  --pos:#338ced; --neg:#eb6263; --long:#338ced; --short:#e76624; --mid:#5a574e; --good:#3fbf6e; --warn:#e0a03a; --crit:#f06a66; color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14130f; --panel:#1d1c17; --ink:#efece3; --muted:#a19c8f; --line:#34322a; --gold:#e0b84a; --gold-soft:#3a3220;
-  --pos:#338ced; --neg:#eb6263; --long:#338ced; --short:#e76624; --mid:#5a574e; --good:#3fbf6e; --warn:#e0a03a; --crit:#f06a66; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;margin:0}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
-.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
-header{background:var(--panel);border-bottom:1px solid var(--line)}
-header .wrap{padding-block:18px 0;display:flex;flex-direction:column;gap:6px}
-h1{font-family:var(--f-display);font-size:28px;margin:0;letter-spacing:-.01em}
-h1 span{color:var(--gold)}
-.sub{color:var(--muted);max-width:75ch;margin:0}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
-nav a{padding:10px 12px;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;font-weight:500}
-nav a.on{color:var(--ink);border-bottom-color:var(--gold)}
-nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-main .wrap{padding-block:20px 60px;display:flex;flex-direction:column;gap:18px}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1120px;margin:0 auto}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:28px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-stretch:112%;font-size:18px;letter-spacing:-.01em;white-space:nowrap}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block}
+nav{flex:1;min-width:0}
+nav .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);padding-right:24px}
+nav .tabs::-webkit-scrollbar{display:none}
+nav a{padding:8px 12px;color:var(--muted);text-decoration:none;white-space:nowrap;font-weight:500;font-size:14px;border-radius:999px}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);background:var(--surface);font-weight:600}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main .wrap{padding-block:32px 80px;display:flex;flex-direction:column;gap:40px}
 section[hidden]{display:none!important}
-section{display:flex;flex-direction:column;gap:16px}
-h2{font-family:var(--f-display);font-size:22px;margin:0;text-wrap:balance}
-h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;font-weight:600}
-.lead{color:var(--muted);max-width:80ch;margin:0}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+section{display:flex;flex-direction:column;gap:40px}
+h1,h2{font-family:var(--f-display);font-weight:700;font-stretch:108%;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1}
+h3{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:0;color:var(--ink)}
+.lead{color:var(--muted);max-width:68ch;margin:-28px 0 0;font-size:16px}
+.grid{display:grid;gap:40px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .grid > *{min-width:0}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
-.kpi b{display:block;font-family:var(--f-mono);font-size:22px;font-weight:500}
-.kpi small{color:var(--muted);font-size:12px}
-.tbl{overflow-x:auto;max-height:560px;overflow-y:auto}
-table{border-collapse:collapse;width:100%;font-size:12.5px}
-th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
-td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-tr.click{cursor:pointer} tr.click:hover td{background:var(--gold-soft)}
-.pos{color:var(--good)} .neg{color:var(--crit)}
-.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;border:1px solid var(--line);white-space:nowrap}
-.pill.good{color:var(--good);border-color:currentColor} .pill.crit{color:var(--crit);border-color:currentColor}
-.pill.warn{color:var(--warn);border-color:currentColor} .pill.muted{color:var(--muted)}
+.panel{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:24px;border-top:1px solid var(--line)}
+.grid > .panel{border-top:1px solid var(--line)}
+.kpis{display:grid;gap:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));border-top:1px solid var(--line)}
+.kpi{padding:18px 16px 18px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:26px;font-weight:600;font-stretch:112%;letter-spacing:-.02em;order:2}
+.kpi small{color:var(--muted);font-size:13px}
+.kpi small:first-child{order:1;color:var(--ink);font-weight:500}
+.kpi small:last-child{order:3}
+.tbl{overflow-x:auto;max-height:600px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--bg);color:var(--muted);font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap}
+th:hover{color:var(--ink)}
+th.n{text-align:right}
+td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-weight:500}
+th:has(+ th), td{ }
+tr.click{cursor:pointer} tr.click:hover td{background:var(--surface)}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--surface);color:var(--muted)}
+.pill.good{color:var(--pos);background:var(--accent-soft)} .pill.crit{color:var(--neg);background:var(--neg-soft)}
+.pill.warn{color:var(--warn);background:var(--surface)} .pill.muted{color:var(--muted)}
 .chart{width:100%;min-height:320px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);max-width:100%}
-.note{font-size:12.5px;color:var(--muted);max-width:90ch}
-.callout{border-left:3px solid var(--gold);padding:8px 12px;background:var(--gold-soft);border-radius:0 4px 4px 0;max-width:100ch}
-.mono{font-family:var(--f-mono);font-size:12.5px}
-.disc{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.disc header{all:unset;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
-.disc .def{font-family:var(--f-mono);font-size:13px}
-dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:0;font-size:12.5px}
-dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;font-family:var(--f-mono)}
-.flag{border-left:3px solid var(--mid);padding:4px 10px}
-.flag.crit{border-color:var(--crit)} .flag.good{border-color:var(--good)} .flag.post{border-color:var(--gold)}
+select,input{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+.note{font-size:13.5px;color:var(--muted);max-width:80ch;margin:0}
+.callout{padding:16px 18px;background:var(--surface);border-radius:12px;max-width:none;font-size:15px}
+.callout.note{color:var(--ink)}
+.mono{font-family:var(--f-body);font-size:inherit;font-weight:600}
+.disc{border-top:1px solid var(--line);padding-top:24px;display:flex;flex-direction:column;gap:10px}
+.disc header{all:unset;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.disc>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:8px}
+details.disc>summary::-webkit-details-marker{display:none}
+details.disc>summary .def::after{content:" \2192";color:var(--muted)}
+details.disc[open]>summary .def::after{content:""}
+.disc .def{font-size:15px;font-weight:500}
+dl.kv{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:0 24px;margin:0;font-size:14px}
+dl.kv dt,dl.kv dd{padding:10px 0;border-bottom:1px solid var(--line)}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.flag{border-left:3px solid var(--mid);padding:4px 12px}
+.flag.crit{border-color:var(--neg)} .flag.good{border-color:var(--pos)} .flag.post{border-color:var(--accent)}
+details.ex{border-bottom:1px solid var(--line);padding:14px 0}
+details.ex>summary{cursor:pointer;list-style:none;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+details.ex>summary::-webkit-details-marker{display:none}
+details.ex ul{margin:10px 0;padding-left:18px;color:var(--ink)}
+details details>summary{cursor:pointer;color:var(--accent);font-weight:600;margin-top:6px}
+/* hero: one number, one line */
+.hero{display:flex;flex-direction:column;gap:6px}
+.hero .label{font-size:15px;font-weight:500;color:var(--ink)}
+.hero .big{font-size:clamp(44px,7vw,64px);font-weight:600;font-stretch:115%;letter-spacing:-.035em;line-height:1}
+.hero .delta{font-size:15px;font-weight:600}
+.hero .delta span{color:var(--muted);font-weight:400}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.chips button{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--muted);padding:8px 12px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#subtitle{display:none}
+header.top .sub{min-height:0;padding-bottom:10px}
+header.top .sub nav a{font-size:13.5px;padding:6px 12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px;align-items:start}
+.rail{position:sticky;top:132px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:6px 18px}
+.rail h3{font-size:15px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.rl{font-size:14px;font-weight:500}
+.rs{font-size:12.5px;color:var(--muted)}
+.rv{font-size:15px;font-weight:600;font-stretch:108%;text-align:right;white-space:nowrap}
+.block{display:flex;flex-direction:column;gap:40px}
+ol.findings{list-style:none;margin:0;padding:0;counter-reset:f;border-top:1px solid var(--line)}
+ol.findings li{counter-increment:f;display:grid;grid-template-columns:40px 1fr;padding:16px 0;border-bottom:1px solid var(--line);font-size:15.5px;max-width:none}
+ol.findings li::before{content:counter(f);color:var(--muted);font-weight:600;font-stretch:112%}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer .wrap{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:space-between;padding-block:20px 28px}
+th[aria-sort]{color:var(--ink)}
+nav a,.chips button,tr.click td{transition:background-color .15s ease,color .15s ease}
+@media (max-width:900px){.split{grid-template-columns:1fr;gap:32px}.rail{position:static}}
+@media (max-width:640px){header.top .wrap{gap:12px} main .wrap{padding-block:24px 64px;gap:32px} .lead{margin-top:-20px}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
-<header><div class="wrap">
-  <h1>Aur<span>um</span></h1>
-  <p class="sub" id="subtitle">XAUUSD decision reconstruction, mistake taxonomy and hypothesis testing. Research only: no live trading, no broker connection.</p>
-  <div style="height:8px"></div>
-</div></header>
-<nav><div class="wrap" id="tabs"></div></nav>
+<header class="top"><div class="wrap">
+  <div class="brand"><i aria-hidden="true"></i>Aurum</div>
+  <nav aria-label="Sections"><div class="tabs" id="tabs"></div></nav>
+</div>
+<div class="wrap sub" id="subtabs" hidden><nav aria-label="Pages in this section"><div class="tabs"></div></nav></div>
+</header>
+<p id="subtitle" hidden></p>
+
 <main><div class="wrap" id="main"></div></main>
+<footer><div class="wrap"><span>Aurum · LumnFx research</span><span id="foot"></span><span>Research only. No orders, no broker connection.</span></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script>
 const D = /*__DATA__*/null;
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const num = (x, d=3) => (x===null||x===undefined||Number.isNaN(x)) ? "–" : (+x).toFixed(d);
-const sgn = (x, d=3) => (x===null||x===undefined) ? "–" : ((x>0?"+":"") + (+x).toFixed(d));
+const MINUS = "\u2212";
+const num = (x, d=2) => (x===null||x===undefined||Number.isNaN(+x)) ? "–" : (+x).toFixed(d).replace(/^-/, MINUS);
+const sgn = (x, d=2) => (x===null||x===undefined||Number.isNaN(+x)) ? "–" :
+  (Math.abs(x) < 0.5*Math.pow(10,-d) ? (0).toFixed(d) : ((x>0?"+":"") + (+x).toFixed(d)).replace(/^-/, MINUS));
+const NICE = {bb_fade:"Bollinger fade", bb_squeeze_breakout:"Squeeze breakout", breakout:"Swing breakout", burst_pullback:"Burst pullback",
+  double_top_bottom:"Double top / bottom", engulfing:"Engulfing bar", exhaustion_fade:"Exhaustion fade", failed_break:"Failed break",
+  ma_cross:"MA cross", momentum_bar:"Momentum bar", momentum_burst:"Momentum burst", pullback_ema:"EMA pullback",
+  range_breakout:"Range breakout", retest:"Retest", rsi_extreme:"RSI extreme", session_breakout:"Session breakout",
+  sweep_reversal:"Sweep reversal", wick_rejection:"Wick rejection", bot_trend:"Bot: trend", bot_h4_trend:"Bot: 4H trend",
+  bot_inside_day:"Bot: inside day", trend:"Trend", h4_trend:"4H trend", inside_day:"Inside day"};
+const nice = x => NICE[x] || String(x ?? "").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
 const pct = x => (x===null||x===undefined) ? "–" : (100*x).toFixed(1)+"%";
-const cls = x => x>0 ? "pos" : (x<0 ? "neg" : "");
+const cls = x => (x===null||x===undefined||Math.abs(x) < 0.005) ? "" : (x>0 ? "pos" : "neg");
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const dirName = d => +d>0 ? "Long" : "Short";
 
 function layout(extra={}) {
   return Object.assign({
     paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-    font: {family: "IBM Plex Sans, system-ui, sans-serif", size: 12, color: css("--ink")},
-    margin: {l: 52, r: 16, t: 28, b: 44},
-    xaxis: {gridcolor: css("--line"), zerolinecolor: css("--mid"), linecolor: css("--line"), tickfont:{color:css("--muted")}},
-    yaxis: {gridcolor: css("--line"), zerolinecolor: css("--mid"), linecolor: css("--line"), tickfont:{color:css("--muted")}},
+    font: {family: "Archivo, system-ui, sans-serif", size: 12, color: css("--muted")},
+    margin: {l: 48, r: 8, t: 16, b: 40},
+    xaxis: {showgrid:false, zerolinecolor: css("--mid"), linecolor: css("--line"), tickfont:{color:css("--muted")}},
+    yaxis: {gridcolor: css("--line"), zerolinecolor: css("--mid"), showline:false, tickfont:{color:css("--muted")}},
     legend: {orientation: "h", y: 1.12, x: 0, font:{color:css("--muted")}},
-    hoverlabel: {bgcolor: css("--panel"), bordercolor: css("--line"), font:{color: css("--ink"), family:"IBM Plex Mono, monospace"}},
-  }, extra);
+    colorway: [css("--accent"), css("--neg"), css("--mid"), css("--ink")], barcornerradius: 3, bargap: 0.25,
+    hoverlabel: {bgcolor: css("--panel"), bordercolor: css("--line"), font:{color: css("--ink"), family:"Archivo, sans-serif"}},
+  }, extra, {
+    xaxis: Object.assign({showgrid:false, zerolinecolor: css("--mid"), linecolor: css("--line"), tickfont:{color:css("--muted")}}, extra.xaxis||{}),
+    yaxis: Object.assign({gridcolor: css("--line"), zerolinecolor: css("--mid"), showline:false, tickfont:{color:css("--muted")}}, extra.yaxis||{}),
+  });
 }
-const CFG = {displaylogo:false, responsive:true, modeBarButtonsToRemove:["lasso2d","select2d","autoScale2d"]};
-function plot(id, data, lay) { const el = document.getElementById(id); if (!el || !window.Plotly) return; Plotly.react(el, data, layout(lay), CFG); }
+const CFG = {displaylogo:false, responsive:true, displayModeBar:false};
+const tidy = a => Array.isArray(a) ? a.map(v => (typeof v === "string" && /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(v)) ? nice(v) : v) : a;
+function plot(id, data, lay) {
+  const el = document.getElementById(id); if (!el || !window.Plotly) return;
+  data.forEach(t => { t.x = tidy(t.x); t.y = tidy(t.y); if (t.name) t.name = tidy([t.name])[0]; });
+  Plotly.react(el, data, layout(lay), CFG);
+}
 
 function table(rows, cols, opts={}) {
   const id = "t" + Math.random().toString(36).slice(2,8);
-  const head = cols.map((c,i) => `<th data-i="${i}" scope="col">${esc(c.label)}</th>`).join("");
+  const head = cols.map((c,i) => `<th data-i="${i}" scope="col" class="${c.num?'n':''}" tabindex="0" ${opts._sorted&&opts._sorted[0]===i?`aria-sort="${opts._sorted[1]?'ascending':'descending'}"`:''}>${esc(c.label)}${opts._sorted&&opts._sorted[0]===i?(opts._sorted[1]?' ↑':' ↓'):''}</th>`).join("");
   const body = rows.map((r,ri) => `<tr ${opts.click?`class="click" data-ri="${ri}"`:""}>` + cols.map(c => {
-      const v = c.f ? c.f(r) : r[c.k];
+      let v = c.f ? c.f(r) : r[c.k];
+      if (typeof v === "number" && Number.isInteger(v) && Math.abs(v) >= 1000) v = v.toLocaleString("en-GB");
       return `<td class="${c.num?'n ':''}${c.cls?c.cls(r):''}">${c.html ? v : esc(v)}</td>`; }).join("") + "</tr>").join("");
   setTimeout(() => {
     const t = document.getElementById(id); if (!t) return;
     if (opts.click) t.querySelectorAll("tr.click").forEach(tr => tr.onclick = () => opts.click(rows[+tr.dataset.ri]));
+    t.querySelectorAll("th").forEach(th => th.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); th.click(); } });
     t.querySelectorAll("th").forEach(th => th.onclick = () => {
       const c = cols[+th.dataset.i]; const key = r => c.sort ? c.sort(r) : (c.k ? r[c.k] : 0);
       const asc = th.dataset.asc !== "1"; th.dataset.asc = asc ? "1" : "0";
+      opts._sorted = [+th.dataset.i, asc];
       rows.sort((a,b) => { const x = key(a), y = key(b); return (x>y?1:x<y?-1:0) * (asc?1:-1); });
       t.parentElement.outerHTML = table(rows, cols, opts);
     });
@@ -261,19 +340,21 @@ const statusPill = s => {
 
 
 /* ------------------------------------------------------------------ opportunity intelligence */
+const GATE_NAMES = {top_minus_rest:"Best 30% ahead by 0.05R+", top_minus_rest_t:"Significant (t ≥ 2)", top_net_positive:"Best 30% profitable after costs",
+  monotonic:"Deciles in order", calibrated:"Probabilities honest", discovery_same_sign:"Same in 2011-17"};
 function oppView() {
   const O = D.opportunity; if (!O || O.error) return `<h2>Opportunities</h2><p class="lead">Not available${O&&O.error?": "+esc(O.error):""}.</p>`;
   const v = O.evaluation.validation, d = O.evaluation.discovery, g = O.gate, F = D.fingerprints||{}, N = D.nearmiss||{}, K = D.tracking||{};
-  const chk = Object.entries(g.checks).map(([k,x])=>`<span class="pill ${x?'good':'crit'}">${esc(k.replace(/_/g,' '))}</span>`).join(" ");
+  const chk = Object.entries(g.checks).map(([k,x])=>`<span class="pill ${x?'good':'crit'}">${x?'✓':'✕'} ${esc(GATE_NAMES[k]||k)}</span>`).join(" ");
   const flips = ((F.context_flips||{}).rows||[]).filter(r=>r.replicated);
   const states = ((F.discovered_states||{}).rows||[]);
   const ex = D.opp_examples||[];
-  return `<h2>Opportunity intelligence</h2>
+  return `<h2>How good was the opportunity before the outcome</h2>
   <p class="lead">Every candidate (${O.universe.candidates.toLocaleString()} across ${O.universe.setups} setups, both sides) gets a quality estimate from a walk-forward model trained only on earlier years, before its outcome is known. Views use 2008-21 only; the holdout is ${esc(O.holdout.status)}.</p>
   <div class="callout ${g.passed?'note':'warn'}"><b>Pre-registered gate: ${g.passed?'passed':'not passed'}.</b> ${chk}<br>Validation: best 30% ${sgn(v.top30.avg_r)}R, all ${sgn(v.all.avg_r)}R, poorest 30% ${sgn(v.bottom30.avg_r)}R a trade after costs. Best 30% vs rest ${sgn(v.top_minus_rest)}R (t ${num(v.top_minus_rest_t,1)}); discovery years ${sgn(d.top_minus_rest)}R. Rank agreement ${num(v.spearman_decile,2)}; calibration error ${pct(v.calibration.hit1.ece)}.</div>
   <div class="grid">
     <div class="panel"><h3>Net R by quality decile (validation)</h3><div id="opp_dec" class="chart" style="min-height:300px"></div></div>
-    <div class="panel"><h3>Calibration: chance of +1R before -1R</h3><div id="opp_cal" class="chart" style="min-height:300px"></div></div>
+    <div class="panel"><h3>Calibration: chance of +1R before −1R</h3><div id="opp_cal" class="chart" style="min-height:300px"></div></div>
   </div>
   <div class="grid">
     <div class="panel"><h3>Quality estimate: winners vs losers</h3><div id="opp_hist" class="chart" style="min-height:280px"></div></div>
@@ -319,7 +400,7 @@ function oppView() {
     {label:"Best-30% of them",num:1,f:r=>r.rescued_n+" at "+sgn(r.rescued_avg_r)},{label:"Verdict",k:"verdict"}])}<p class="note">${esc(N.note||"")}</p></div>`:""}
   <div class="panel"><h3>Forward test (model ${esc(K.model_id||"?")}, frozen ${esc(String((K.frozen||{}).frozen_at||"?"))})</h3>
     <p class="note">${K.predictions||0} predictions logged before their outcome, ${K.resolved||0} resolved. ${K.resolved?`Predicted +1R first ${pct(K.pred_hit1_mean)}, observed ${pct(K.obs_hit1_mean)}; unknown path patterns ${K.unknown_patterns}.`:""}</p>
-    ${(K.recent||[]).length?table(K.recent.slice(), [{label:"Decision",f:r=>esc(r.decision_time.slice(0,16)),html:1},{label:"Setup",k:"setup"},{label:"Side",f:r=>dirName(r.direction)},
+    ${(K.recent||[]).length?table(K.recent.slice(), [{label:"Decision",f:r=>esc(r.decision_time.slice(0,16)),html:1},{label:"Setup",f:r=>nice(r.setup),sort:r=>r.setup},{label:"Side",f:r=>dirName(r.direction)},
       {label:"Tier",k:"tier"},{label:"Pred R",num:1,f:r=>sgn(r.pred.r)},{label:"Result",num:1,f:r=>sgn(r.outcome.r),cls:r=>cls(r.outcome.r)},{label:"Anatomy",f:r=>esc(r.outcome.anatomy_name),html:1}]):""}</div>
   <div class="panel"><h3>Examples, as they looked at the time (validation)</h3>${ex.map((x,i)=>`<details class="ex"><summary><b>${dirName(x.direction)} ${esc(x.setup)}</b> · ${esc(x.decision_time)} · ${esc(x.tier)} (decile ${x.decile})</summary>
     <p>Entry ${x.entry}, stop ${x.stop}, target ${x.target}.</p><ul>${x.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
@@ -352,36 +433,78 @@ function oppAfter() {
   });
 }
 /* ------------------------------------------------------------------ tabs */
-const TABS = [
-  ["overview","Overview"],["setups","Setups"],["mistakes","Mistake taxonomy"],["atlas","Mistake × remedy"],["counterfactuals","Counterfactuals"],
-  ["lookalikes","Look-alikes"],["events","Event studies"],["behaviour","Market behaviour"],["discoveries","Discoveries"],
-  ["experiments","Experiments"],["opportunity","Opportunities"],["bot","Your bot"],["profile","Personal edge"],["inspector","Trade inspector"]];
+const GROUPS = [
+  ["overview","Overview",["overview"]], ["opportunity","Opportunities",["opportunity"]],
+  ["research","Research",["setups","mistakes","atlas","counterfactuals","lookalikes","events","behaviour"]],
+  ["hypotheses","Hypotheses",["discoveries","experiments"]], ["bot","The bot",["bot"]], ["inspector","Trades",["inspector"]]];
+const SUB = {setups:"Setups", mistakes:"Mistakes", atlas:"Fixes", counterfactuals:"What-ifs", lookalikes:"Look-alikes",
+  events:"After the signal", behaviour:"How gold moves", discoveries:"Hypotheses", experiments:"Ledger"};
 const R = {};
 
+function hero() {
+  const O = D.opportunity; if (!O || O.error || !O.curve) return "";
+  const v = O.evaluation.validation, g = O.gate;
+  const P = [["2011-17","2011-17"],["2018-21","2018-21"],["all","All years"]];
+  return `<div class="hero">
+    <div class="label">Opportunity quality: best 30% vs the rest</div>
+    <div class="big ${cls(v.top_minus_rest)}">${sgn(v.top_minus_rest,2)}R</div>
+    <div class="delta"><span>per trade after costs · validation 2018-21 · t ${num(v.top_minus_rest_t,1)}</span></div>
+    <div id="hero_chart" class="chart" style="min-height:380px" aria-label="Cumulative net R of the best and poorest 30% of opportunities"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Best 30% by quality estimate</span><span><i style="background:var(--neg)"></i>Poorest 30%</span><span>Cumulative net R, estimates made before each year</span></div>
+    <div class="chips" role="group" aria-label="Period">${P.map(([k,l])=>`<button type="button" data-p="${k}" aria-pressed="${k==="all"}">${l}</button>`).join("")}</div>
+  </div>`;
+}
+const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
+function heroAfter(period) {
+  const C = (D.opportunity||{}).curve; if (!C) return;
+  const rng = {"2011-17":[2011,2017], "2018-21":[2018,2021], "all":[0,9999]}[period||"all"];
+  const keep = C.t.map((t,i)=>i).filter(i => { const y = +C.t[i].slice(0,4); return y>=rng[0] && y<=rng[1]; });
+  if (!keep.length) return;
+  const base = k => C[k][keep[0]-1] ?? 0;
+  const ser = k => keep.map(i => +(C[k][i] - base(k)).toFixed(2));
+  const x = keep.map(i => C.t[i]);
+  plot("hero_chart", [
+    {type:"scatter", mode:"lines", name:"Best 30%", x, y:ser("top"), line:{color:css("--accent"), width:2.2, shape:"spline", smoothing:0.4}, hovertemplate:"%{x}: %{y:+.1f}R<extra>Best 30%</extra>"},
+    {type:"scatter", mode:"lines", name:"Poorest 30%", x, y:ser("bottom"), line:{color:css("--neg"), width:2.2, shape:"spline", smoothing:0.4}, hovertemplate:"%{x}: %{y:+.1f}R<extra>Poorest 30%</extra>"},
+  ], {showlegend:false, hovermode:"x unified", margin:{l:8,r:8,t:8,b:8},
+      xaxis:{visible:false}, yaxis:{visible:false, zeroline:true}});
+  document.querySelectorAll(".chips button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.p === (period||"all")));
+    b.onclick = () => heroAfter(b.dataset.p);
+  });
+}
+function rail() {
+  const O = D.opportunity || {}, K = D.tracking || {}, ex = D.experiments || {}, audit = D.audit;
+  const g = O.gate || {}, v = ((O.evaluation||{}).validation)||{};
+  const rows = [
+    ["Quality gate", g.passed ? pill("Passed","good") : pill("Not passed","crit"), "pre-registered, 6 checks"],
+    ["Holdout 2022-26", ({sealed:"Sealed", opened_now:"Opened", already_opened:"Opened"})[(O.holdout||{}).status] || "Sealed", "opened at most once"],
+    ["Forward test", `${K.resolved||0} / ${K.predictions||0}`, "resolved / predicted"],
+    ["Rank agreement", num(v.spearman_decile,2), "decile vs result, 2018-21"],
+    ["Calibration error", pct((v.calibration||{hit1:{}}).hit1.ece), "+1R-first probability"],
+    ["Strong trades rejected", pct(v.false_rejection_rate), "chance would be 30%"],
+    ["Candidates scored", ((O.universe||{}).scored||0).toLocaleString(), `${(O.universe||{}).setups||0} setups, both sides`],
+    ["Trials counted", (ex.n_trials_total||0).toLocaleString(), "multiple-testing denominator"],
+    ["Look-ahead audit", audit ? (audit.feature_mismatches + audit.mismatches === 0 ? "Clean" : "Leak") : "Not run", audit ? `${(audit.feature_checks||0).toLocaleString()} checks` : ""],
+  ];
+  return `<aside class="rail" aria-label="Status"><h3>Status</h3>${rows.map(([l,val,sub])=>
+    `<div class="rrow"><div><div class="rl">${l}</div><div class="rs">${sub}</div></div><div class="rv">${val}</div></div>`).join("")}</aside>`;
+}
 function overview() {
-  const ex = D.experiments, sc = D.scan, ml = D.ml;
-  const val = (D.discoveries||[]).filter(d => d.status==="validated").length;
-  const audit = D.audit;
-  return `<h2>Where the evidence stands</h2>
-  <p class="lead">Every number below is after spread and slippage, measured in R (multiples of initial risk). The lab is built to disprove ideas; most fail, and every failure is kept in the ledger.</p>
-  <div class="kpis">
-    <div class="kpi"><small>H1 bars (M15 for fills)</small><b>${D.data.h1_bars.toLocaleString()}</b><small>${D.data.h1_from.slice(0,10)} → ${D.data.h1_to.slice(0,10)}</small></div>
-    <div class="kpi"><small>Reconstructed decisions</small><b>${D.data.trades.toLocaleString()}</b><small>16 setups × long/short</small></div>
-    <div class="kpi"><small>Trials counted (incl. legacy)</small><b>${ex.n_trials_total.toLocaleString()}</b><small>${ex.legacy_trials} legacy · ${ex.scan_trials} scan · ${(ex.atlas_trials||0).toLocaleString()} atlas · ledger</small></div>
-    <div class="kpi"><small>Scan cells p&lt;0.05 vs chance</small><b>${sc.observed_p05} / ${Math.round(sc.expected_false_at_p05)}</b><small>FDR survivors: ${sc.fdr_survivors}</small></div>
-    <div class="kpi"><small>Reality Check (best of family)</small><b>p=${D.reality_check&&D.reality_check.p_studentised!=null?num(D.reality_check.p_studentised,3):"–"}</b><small>${D.reality_check?D.reality_check.n_hypotheses+" hypotheses · "+(D.reality_check.rw_survivors||[]).length+" survive FWER":""}</small></div>
-    <div class="kpi"><small>Validated discoveries</small><b>${val}</b><small>of ${ex.n_hypotheses} hypotheses tested</small></div>
-    <div class="kpi"><small>Look-ahead audit</small><b>${audit ? (audit.feature_mismatches + audit.mismatches === 0 ? "clean" : "LEAK") : "not run"}</b><small>${audit ? audit.feature_checks+" feature + "+audit.decisions_checked+" decision checks" : "python -m aurum audit"}</small></div>
-  </div>
+  const ml = D.ml;
+  return `<div class="split">${hero()}${rail()}</div>
+  <div class="block"><h2>What the research says</h2>
+    <p class="lead">Every figure is after spread and slippage, in R (multiples of the risk taken). The lab is built to disprove ideas; most fail, and every failure stays in the ledger.</p>
+    <div id="headlines"></div></div>
   <div class="grid">
-    <div class="panel"><h3>Headline findings</h3><div id="headlines"></div></div>
-    <div class="panel"><h3>ML meta-filter, walk-forward (out-of-sample every year)</h3><div id="ml_chart" class="chart"></div>
-      <p class="note">AUC ${Object.entries(ml.auc||{}).map(([k,v])=>k+" "+num(v,3)).join(" · ")}. Bars: average R of all trades vs the top 20% the model (trained only on earlier years) preferred.</p>
-      <h3>Model-selected trades under each exit (base R; holdout hidden on purpose)</h3>${mlExits()}</div>
+    <div class="panel"><h3>Earlier model: top 20% vs all trades, by year</h3><div id="ml_chart" class="chart"></div>
+      <p class="note">Area under the curve ${Object.entries(ml.auc||{}).map(([k,v])=>k+" "+num(v,3)).join(" · ")}. Each year is scored by a model trained only on earlier years.</p></div>
+    <div class="panel"><h3>Selected trades under each exit</h3>${mlExits()}<p class="note">Holdout hidden on purpose: choosing an exit from it would spend it.</p></div>
   </div>
-  <div class="panel"><h3>Data splits</h3><p class="note">${Object.entries(D.splits).map(([k,v])=>`<b>${k}</b> ${v[0]} → ${v[1].slice(0,10)}`).join(" · ")}. Holdout is out-of-sample for this lab, but earlier research rounds in <span class="mono">research/</span> viewed all years; their ${ex.legacy_trials} logged trials are added to the multiple-testing count.</p></div>`;
+  <p class="note">Data: ${Object.entries(D.splits).map(([k,v])=>`${k} ${v[0].slice(0,4)}–${v[1].slice(0,4)}`).join(" · ")}. ${D.data.h1_bars.toLocaleString()} hourly bars, ${D.data.h1_from.slice(0,10)} to ${D.data.h1_to.slice(0,10)}.</p>`;
 }
 function overviewAfter() {
+  heroAfter("all");
   const py = D.ml.per_year || [];
   plot("ml_chart", [
     {type:"bar", name:"All trades", x:py.map(r=>r.year), y:py.map(r=>r.all_avg_r), marker:{color:css("--mid")}},
@@ -412,11 +535,11 @@ function headlines() {
   const rc = D.reality_check; if (rc && rc.n_hypotheses) h.push(`White's Reality Check over ${rc.n_hypotheses} hypotheses: the best one (<span class="mono">${esc(rc.best)}</span>) has studentised p = ${num(rc.p_studentised,3)}; <b>${(rc.rw_survivors||[]).length}</b> survive family-wise correction.`);
   const hs = D.hindsight_best_alt||{}; const top = Object.entries(hs)[0];
   if (top) h.push(`In hindsight, "${esc(top[0])}" would have rescued ${pct(top[1])} of losers — yet as a rule it adds nothing. Hindsight fixes are not edges.`);
-  return "<ul style='margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px'>" + h.map(x=>`<li>${x}</li>`).join("") + "</ul>";
+  return `<ol class="findings">${h.map(x=>`<li><span>${x}</span></li>`).join("")}</ol>`;
 }
 
 function setups() {
-  return `<h2>Setup performance</h2>
+  return `<h2>How each setup performed</h2>
   <p class="lead">Each setup is a conventional chart idea, reconstructed bar by bar and executed with a structural stop, a 2R target and a 48h time stop. Gross = before costs.</p>
   <div class="row"><label for="sp_split">Split</label><select id="sp_split">${["discovery","validation","archive"].map(s=>`<option>${s}</option>`).join("")}</select><span class="note">Holdout (2022-01 → 2026-11-23) is sealed: it is shown only for hypotheses that passed validation.</span></div>
   <div class="panel" id="sp_tbl"></div>
@@ -425,7 +548,7 @@ function setups() {
     <div class="panel"><h3>R-multiple distribution</h3><div class="row"><select id="dist_sel"></select></div><div id="dist_chart" class="chart"></div></div>
   </div>
   <div class="panel"><h3>Conventional claims scoreboard</h3>${table(D.conventional.slice(), [
-    {label:"Setup",k:"setup"},{label:"Claim",k:"claim"},
+    {label:"Setup",f:r=>nice(r.setup),sort:r=>r.setup},{label:"Claim",k:"claim"},
     {label:"Gross disc",num:1,f:r=>sgn(r.gross_discovery),cls:r=>cls(r.gross_discovery)},
     {label:"Gross valid",num:1,f:r=>sgn(r.gross_validation),cls:r=>cls(r.gross_validation)},
     {label:"Net valid",num:1,f:r=>sgn(r.net_validation),cls:r=>cls(r.net_validation)},
@@ -436,7 +559,7 @@ function setupsAfter() {
     const sp = $("#sp_split").value;
     const rows = D.setup_perf.filter(r => r.split === sp);
     $("#sp_tbl").innerHTML = table(rows, [
-      {label:"Setup",k:"setup"},{label:"Side",f:r=>dirName(r.direction)},{label:"n",num:1,k:"n"},
+      {label:"Setup",f:r=>nice(r.setup),sort:r=>r.setup},{label:"Side",f:r=>dirName(r.direction)},{label:"n",num:1,k:"n"},
       {label:"Win",num:1,f:r=>pct(r.win)},{label:"Gross R",num:1,f:r=>sgn(r.gross),cls:r=>cls(r.gross)},
       {label:"Cost R",num:1,f:r=>num(r.cost)},{label:"Net R (EV)",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r),sort:r=>r.avg_r},
       {label:"PF",num:1,f:r=>num(r.pf,2)},{label:"Max DD R",num:1,f:r=>num(r.max_dd,1)},{label:"t",num:1,f:r=>num(r.t,2)}]);
@@ -458,7 +581,7 @@ function setupsAfter() {
 
 function mistakes() {
   const tx = D.taxonomy;
-  return `<h2>Mistake taxonomy</h2>
+  return `<h2>Which mistakes really cost money</h2>
   <p class="lead">${tx.length} categories. <b>Ex-ante</b> mistakes are visible before entry and are tested: a "mistake" that does not lower expectancy is folklore, and one where flagged trades do better is contradicted. <b>Ex-post</b> categories diagnose what went wrong and cannot be used as filters.</p>
   <div class="row"><label for="tx_phase">Phase</label><select id="tx_phase"><option value="">all</option><option>ex_ante</option><option>ex_post</option><option>execution</option></select></div>
   <div class="panel" id="tx_tbl"></div>
@@ -493,9 +616,9 @@ function mistakesAfter() {
 }
 
 function atlasView() {
-  const A = D.atlas; if (!A) return "<h2>Mistake × remedy atlas</h2><p class='lead'>Not built yet.</p>";
+  const A = D.atlas; if (!A) return "<h2>Fixes for each mistake</h2><p class='lead'>Not built yet.</p>";
   const nm = id => id.split("+").map(x => A.mistake_names[x] || x).join(" + ");
-  return `<h2>Mistake × remedy atlas</h2>
+  return `<h2>Fixes for each mistake</h2>
   <p class="lead">Every ex-ante mistake, alone, in every pair and in every triple with ≥40 discovery trades, crossed with ${A.n_remedies} remedies (5 entry × 4 stop × 8 exit fixes, plus skip and opposite), per side and per setup. "Improves" = paired change versus the trade as taken; "profitable" = expectancy of the remedied trades after costs. Discovery only; replication is measured on validation with nothing re-fitted. The holdout is never read here.</p>
   <div class="kpis">
     <div class="kpi"><small>Cells tested</small><b>${A.n_cells.toLocaleString()}</b><small>${A.n_combos.toLocaleString()} mistake combinations × scope</small></div>
@@ -545,7 +668,7 @@ function atlasAfter() {
 }
 
 function counterfactuals() {
-  return `<h2>Counterfactual replay</h2>
+  return `<h2>What if the trade had been taken differently</h2>
   <p class="lead">Every trade was re-run 17 ways. The <b>policy</b> view applies one alternative to all trades of a setup, winners included. That is the only view that could become a rule. The <b>hindsight</b> view picks the best alternative after the fact and is shown only to demonstrate how misleading it is.</p>
   <div class="row"><label for="cf_split">Data</label><select id="cf_split"><option value="discovery">discovery</option><option value="oos">validation</option></select></div>
   <div class="panel"><h3>Change in expectancy vs. base (R per trade, in original-risk units)</h3><div id="cf_heat" class="chart" style="min-height:620px"></div></div>
@@ -572,7 +695,7 @@ function counterfactualsAfter() {
 
 function lookalikes() {
   const rows = D.lookalike || [];
-  return `<h2>Winners vs. look-alike losers</h2>
+  return `<h2>Winners vs. losers that looked the same</h2>
   <p class="lead">${D.lookalike_pairs.toLocaleString()} loser→winner pairs matched on what the chart showed at the signal candle (candle shape, wicks, stop size, short-term move). The table lists hidden context features that differ inside pairs. "Replicates" requires the same sign with q&lt;0.05 in discovery and p&lt;0.05 in validation (holdout is sealed).</p>
   <div class="callout note">Effect sizes are tiny (a few hundredths of a standard deviation, and winners are "higher" in only ~48–50% of pairs). At the one-hour scale, setups that look the same mostly diverge on noise. Any edge built on these differences will be thin.</div>
   <div class="panel">${table(rows, [
@@ -589,12 +712,12 @@ function lookalikes() {
 function events() {
   const P = D.event_paths.paths, keys = Object.keys(P).sort();
   const rows = keys.map(k => ({k, setup:k.split("|")[0], dir:+k.split("|")[1], ...P[k]}));
-  return `<h2>Event studies: the average path around each setup</h2>
+  return `<h2>What price does after each signal</h2>
   <p class="lead">Price relative to the trade direction, in ATR at the decision, from 24 hours before to 48 hours after the trigger (hour 0). Above zero = the move the setup expects. The dashed line is gold's unconditional drift, so a setup has to beat it, not zero.</p>
   <div class="row"><label for="ev_sel">Setup</label><select id="ev_sel">${keys.map(k=>`<option value="${k}">${k.split("|")[0]} ${+k.split("|")[1]>0?"long":"short"}</option>`).join("")}</select></div>
   <div class="grid"><div class="panel"><h3>Average path, interquartile band</h3><div id="ev_chart" class="chart" style="min-height:380px"></div></div>
   <div class="panel"><h3>Winners vs losers (descriptive, outcome-labelled)</h3><div id="ev_wl" class="chart" style="min-height:380px"></div></div></div>
-  <div class="panel"><h3>Where every setup's average path ends up</h3>${table(rows, [{label:"Setup",k:"setup"},{label:"Side",f:r=>dirName(r.dir)},{label:"n",num:1,k:"n"},
+  <div class="panel"><h3>Where every setup's average path ends up</h3>${table(rows, [{label:"Setup",f:r=>nice(r.setup),sort:r=>r.setup},{label:"Side",f:r=>dirName(r.dir)},{label:"n",num:1,k:"n"},
     {label:"Move into trigger (−24h→0)",num:1,f:r=>sgn(-r.mean[0],2),cls:r=>cls(-r.mean[0]),sort:r=>-r.mean[0]},
     {label:"+12h",num:1,f:r=>sgn(r.fwd12,3)},{label:"+48h",num:1,f:r=>sgn(r.fwd48,3)},
     {label:"+12h vs drift",num:1,f:r=>sgn(r.excess12,3),cls:r=>cls(r.excess12),sort:r=>r.excess12},
@@ -621,7 +744,7 @@ function eventsAfter() {
 
 function behaviour() {
   const a = D.asymmetry;
-  return `<h2>Why price behaves this way</h2>
+  return `<h2>How gold moves</h2>
   <p class="lead">Market-level measurements that explain the setup results. Forward moves are in H1 ATR. "Excess" removes gold's average upward drift over the same horizon.</p>
   <div class="grid">
     <div class="panel"><h3>Momentum persistence: next 12h vs. last 6h</h3><div class="row"><select id="mom_sel"><option>mom6</option><option>mom1</option><option>mom24</option></select></div><div id="mom_chart" class="chart"></div>
@@ -653,12 +776,12 @@ function behaviourAfter() {
 
 function discoveries() {
   const ds = D.discoveries || [];
-  if (!ds.length) return `<h2>Discoveries</h2><p class="lead">No hypothesis has survived discovery and validation yet. Run more experiments: <span class="mono">python -m aurum experiment --budget 200</span>.</p>`;
-  return `<h2>Discoveries</h2><p class="lead">Hypotheses that survived the discovery gate and were scored on validation, and on holdout only if validation passed. Each card carries the ten required fields. Status and evidence score (0–100) weigh in-sample strength, replication, regime stability and the deflated Sharpe ratio, which accounts for ${D.experiments.n_trials_total.toLocaleString()} trials.</p>
+  if (!ds.length) return `<h2>Hypotheses that survived</h2><p class="lead">No hypothesis has survived discovery and validation yet. Run more experiments: <span class="mono">python -m aurum experiment --budget 200</span>.</p>`;
+  return `<h2>Hypotheses that survived</h2><p class="lead">Hypotheses that survived the discovery gate and were scored on validation, and on holdout only if validation passed. Each card carries the ten required fields. Status and evidence score (0–100) weigh in-sample strength, replication, regime stability and the deflated Sharpe ratio, which accounts for ${D.experiments.n_trials_total.toLocaleString()} trials.</p>
   ${ds.map((d,i) => {
     const s = d.by_split, o = d.out_of_sample;
-    return `<article class="disc"><header>${statusPill(d.status)}<b class="mono">${esc(d.hyp_id)}</b><span class="pill">evidence ${num(d.evidence_score,0)}</span><span class="note">origin: ${esc(d.spec.origin)}</span></header>
-    <div class="def">1 · ${esc(d.definition)}</div>
+    return `<details class="disc" data-i="${i}" ${i<3?"open":""}><summary><header>${statusPill(d.status)}<span class="pill">evidence ${num(d.evidence_score,0)}</span><span class="note">${esc(d.hyp_id)} · ${esc(d.spec.origin)}</span></header>
+    <div class="def">${esc(d.definition)}</div></summary>
     ${(d.caveats||[]).map(c=>`<div class="callout note"><b>Caveat:</b> ${esc(c)}</div>`).join("")}<p class="note" style="margin:0">${esc(d.spec.rationale||"")}</p>
     ${d.holdout_revealed?"":'<p class="note" style="margin:0">Holdout withheld: this hypothesis did not pass validation, so it never earned its one look at 2022–2026.</p>'}
     ${table(["archive","discovery","validation","holdout"].filter(k=>s[k]).map(k=>({k, ...(s[k]||{})})), [
@@ -670,7 +793,7 @@ function discoveries() {
     <h3 style="margin-top:10px">2 · Examples / 3 · counterexamples</h3><p class="mono">${(d.examples||[]).map(x=>`<a href="#inspector" data-tid="${x}">${x}</a>`).join(" ")}</p><p class="mono">${(d.counterexamples||[]).map(x=>`<a href="#inspector" data-tid="${x}">${x}</a>`).join(" ")}</p>
     ${stressHtml(d.stress)}
     ${(d.relations||[]).map(r=>`<p class="note">⟂ ${esc(r.type)}${r.with?" with "+esc(r.with):""}: ${esc(r.note)}</p>`).join("")}</div>
-    <div><h3>Equity (R)</h3><div id="deq${i}" style="min-height:200px"></div></div></div></article>`;}).join("")}`;
+    <div><h3>Equity (R)</h3><div id="deq${i}" style="min-height:200px"></div></div></div></details>`;}).join("")}`;
 }
 function stressHtml(st) {
   if (!st || st.error) return "";
@@ -683,13 +806,18 @@ function stressHtml(st) {
    <dt>by daily trend regime</dt><dd>${Object.entries(st.by_trend_regime||{}).map(([k,v])=>k+" "+sgn(v)).join(" · ")}</dd></dl>`;
 }
 function discoveriesAfter() {
-  (D.discoveries||[]).forEach((d,i) => plot("deq"+i, [{type:"scatter",mode:"lines",x:d.equity.map(e=>e.t),y:d.equity.map(e=>e.r),line:{color:css("--gold"),width:2}}], {margin:{l:40,r:8,t:8,b:30}, showlegend:false}));
+  const drawDisc = (d,i) => plot("deq"+i, [{type:"scatter",mode:"lines",x:d.equity.map(e=>e.t),y:d.equity.map(e=>e.r),line:{color:css("--gold"),width:2}}], {margin:{l:40,r:8,t:8,b:30}, showlegend:false});
+  document.querySelectorAll("details.disc").forEach(el => {
+    const i = +el.dataset.i, d = D.discoveries[i];
+    if (el.open) drawDisc(d, i);
+    el.addEventListener("toggle", () => { if (el.open) drawDisc(d, i); });
+  });
   document.querySelectorAll("a[data-tid]").forEach(a => a.onclick = () => { R.pendingTrade = a.dataset.tid; });
 }
 
 function experiments() {
   const e = D.experiments;
-  return `<h2>Experiment ledger</h2>
+  return `<h2>Every test, in order</h2>
   <p class="lead">Append-only. ${e.n_records} records over ${e.n_hypotheses} hypotheses. Nothing is deleted; failed hypotheses count toward the ${e.n_trials_total.toLocaleString()}-trial multiple-testing denominator.</p>
   <div class="kpis">${Object.entries(e.status_counts).map(([k,v])=>`<div class="kpi"><small>${statusPill(k)}</small><b>${v}</b></div>`).join("")}</div>
   ${rcPanel()}
@@ -725,7 +853,7 @@ function experimentsAfter() {
 function botView() {
   const B = D.bot; if (!B || B.error) return `<h2>Your bot</h2><p class="lead">Not available${B&&B.error?": "+esc(B.error):""}.</p>`;
   const E = B.early, rules = Object.entries(B.rules||{});
-  return `<h2>Anatomy of your bot's losing trades</h2>
+  return `<h2>Why the bot's trades lose</h2>
   <p class="lead">The bot's own code (signals.py: trend, 4-hour trend, inside-day) replayed over ${B.n_trades.toLocaleString()} trades since 2008, dissected with the lab's tools. Design views use 2008-2021 only.</p>
   <div class="callout note"><b>The essence of a loss:</b> before entry, your losers look like your winners: ${B.ex_ante_replicated} of the lab's 40 context features separate them in both periods. The difference shows up after entry: ${pct(E.losers.share_never_half_r)} of losers never reach +0.5R, against ${pct(E.winners.share_never_half_r)} of winners. But cutting slow starters early <i>lowered</i> expectancy in every version tested, because slow starters still win often.</div>
   <div class="grid">
@@ -747,7 +875,7 @@ function botView() {
     <p class="note">None is strong enough to change the live trading rules yet, so they are built in but off (<span class="mono">anatomy_skip_h4_conflict</span>) or documented only (trailing exits). The forward split decides.</p></div>
   ${botTransfer()}
   <div class="panel"><h3>Forward check (bot trades after ${esc(String(B.forward_from).slice(0,10))})</h3>${(B.forward||[]).length?table(B.forward,[
-    {label:"Strategy",k:"strategy"},{label:"Trades",num:1,k:"n"},{label:"Flagged",num:1,k:"flagged_n"},
+    {label:"Strategy",f:r=>nice(r.strategy),sort:r=>r.strategy},{label:"Trades",num:1,k:"n"},{label:"Flagged",num:1,k:"flagged_n"},
     {label:"Avg R flagged",num:1,f:r=>sgn(r.flagged_avg_r),cls:r=>cls(r.flagged_avg_r)},{label:"Avg R clean",num:1,f:r=>sgn(r.clean_avg_r),cls:r=>cls(r.clean_avg_r)}]):'<p class="note">No closed bot trades in the forward period yet.</p>'}</div>`;
 }
 function botTransfer() {
@@ -773,112 +901,6 @@ function botAfter() {
     {barmode:"group", yaxis:{tickformat:".0%", title:"win rate", range:[0,1]}, xaxis:{title:"best excursion in the first 3 hours"}});
 }
 
-function personalView() {
-  const own = D.personal && D.personal.status === "ok";
-  const P = own ? D.personal : D.personal_demo;
-  const ing = own ? D.personal_ingest : D.personal_demo_ingest;
-  if (!P || P.status !== "ok") return `<h2>Personal edge</h2><p class="lead">No personal trades yet. Drop broker exports, CSV files or screenshots in <span class="mono">aurum/inbox/</span> and run <span class="mono">python -m aurum personal</span>.</p>`;
-  const d = P.directional;
-  const banner = own ? `<p class="lead">${P.n} of your trades, ${esc(P.date_range[0].slice(0,10))} → ${esc(P.date_range[1].slice(0,10))}. Your history is split in time: the first 60% is used to find patterns, the last 40% to check them.</p>`
-    : `<div class="callout"><b>DEMO: these are not your trades.</b> No personal trade file has been added yet, so this tab runs the full pipeline on a stand-in: the live bot's own ${P.n.toLocaleString()} trades, exported in MetaTrader format with broker time and moved stops. It shows exactly what you will get. Add your history to <span class="mono">aurum/inbox/</span> (MT4/MT5 reports, broker CSV, TradingView exports, <span class="mono">manual_trades.csv</span>, or screenshots) and this tab switches to you.</div>`;
-  const files = (ing && ing.files) || [];
-  return `<h2>Personal edge${own?"":" (demo)"}</h2>${banner}
-  <div class="kpis">
-    <div class="kpi"><small>Trades reconstructed</small><b>${P.n.toLocaleString()}</b><small>${Object.entries(P.r_basis).map(([k,v])=>v+" "+k.replace("_"," ")).join(" · ")}</small></div>
-    <div class="kpi"><small>Average R</small><b class="${cls(P.summary.avg_r)}">${sgn(P.summary.avg_r)}</b><small>win ${pct(P.summary.win)} · max DD ${num(P.summary.max_dd,1)}R</small></div>
-    <div class="kpi"><small>Losses that were avoidable</small><b>${pct(P.avoidable_share_of_losses)}</b><small>a confirmed warning sign was visible at entry</small></div>
-    <div class="kpi"><small>Losses that were just variance</small><b>${pct(P.unpredictable_share_of_losses)}</b><small>no warning, no process fault</small></div>
-  </div>
-  <div class="panel"><h3>Is the short-side advantage real?</h3>
-    <p><b>${esc(d.verdict)}</b></p>
-    <dl class="kv">
-      <dt>Shorts</dt><dd>n=${d.n_short} · avg ${sgn(d.short.avg_r)}R · win ${pct(d.short.win)}</dd>
-      <dt>Longs</dt><dd>n=${d.n_long} · avg ${sgn(d.long.avg_r)}R · win ${pct(d.long.win)}</dd>
-      <dt>Short − long, 95% CI</dt><dd>${sgn(d.gap)}R [${num(d.gap_ci[0])}, ${num(d.gap_ci[1])}] · permutation p ${num(d.perm_p,3)}</dd>
-      <dt>Explained by WHEN trades were taken</dt><dd>${pct(d.composition_share)} of the gap is regime mix (${sgn(d.oaxaca.composition_effect)}R); within the same regimes: ${sgn(d.oaxaca.within_regime_effect)}R</dd>
-      <dt>Beyond random timing</dt><dd>timing alpha short ${sgn(d.timing_alpha.short.avg_r)}R vs long ${sgn(d.timing_alpha.long.avg_r)}R · gap CI [${num(d.timing_alpha.gap_ci[0])}, ${num(d.timing_alpha.gap_ci[1])}]</dd>
-      <dt>Both halves of your history</dt><dd>${Object.entries(d.halves).map(([k,v])=>k.replace("p_","")+" "+sgn(v.gap)).join(" · ")}</dd>
-      <dt>Years where shorts did better</dt><dd>${pct(d.years_short_better.share)} of ${d.years_short_better.n_years}</dd>
-      <dt>Smallest gap this sample can detect</dt><dd>${num(d.min_detectable_gap,2)}R</dd></dl>
-    <div id="pe_hist" class="chart" style="min-height:280px"></div>
-    ${table(Object.entries(d.dimensions).map(([k,v])=>({k,...v})), [{label:"Dimension",k:"label"},{label:"Shorts",num:1,f:r=>num(r.short,2)},{label:"Longs",num:1,f:r=>num(r.long,2)},{label:"p",num:1,f:r=>num(r.p,3)}])}</div>
-  <div class="grid">
-    <div class="panel"><h3>Mistake fingerprint</h3><div id="pe_fp" class="chart" style="min-height:300px"></div>
-      <p class="note">How losses failed: ${Object.entries(P.how_losses_failed||{}).map(([k,v])=>esc(k)+" "+pct(v)).join(" · ")}. Avoidable warning signs used: lab-confirmed ${esc((P.avoidable_flags.lab_confirmed||[]).join(", "))}; confirmed in this history ${esc((P.avoidable_flags.owner_confirmed||[]).join(", ")||"none")}.</p></div>
-    <div class="panel"><h3>What separates winners from losers in this history</h3>${table(P.discriminators.slice(0,12), [{label:"Feature",k:"feature"},
-      {label:"Effect, first 60%",num:1,f:r=>sgn(r.p_discovery_effect,2),cls:r=>cls(r.p_discovery_effect)},{label:"Effect, last 40%",num:1,f:r=>sgn(r.p_validation_effect,2),cls:r=>cls(r.p_validation_effect)},
-      {label:"Holds up",html:1,f:r=>r.replicates?'<span class="pill good">yes</span>':'<span class="pill muted">no</span>'}])}
-      <p class="note">Effect = (winners − losers) in standard deviations. Every row is recorded in the experiment ledger.</p></div>
-  </div>
-  <div class="panel"><h3>Natural setups (found bottom-up, not forced into lab categories)</h3>${table((P.natural_setups.clusters||[]).slice(), [
-    {label:"Group",k:"cluster"},{label:"Trades",num:1,k:"n"},{label:"Context",k:"description"},{label:"Short share",num:1,f:r=>pct(r.short_share)},
-    {label:"Avg R",num:1,f:r=>sgn(r.perf.avg_r),cls:r=>cls(r.perf.avg_r)},{label:"First 60% / last 40%",num:1,f:r=>Object.values(r.avg_r_by_half).map(v=>sgn(v)).join(" / ")},
-    {label:"Your labels",f:r=>Object.keys(r.owner_labels||{}).join(", ")}])}</div>
-  <div class="grid">
-    <div class="panel"><h3>Do Aurum's findings explain this trading?</h3>${table((P.edge_transfer.mistakes||[]).slice(0,15), [{label:"Warning sign",f:r=>r.id+" "+r.name},
-      {label:"Lab verdict",k:"lab_verdict"},{label:"Here: flagged − clean",num:1,f:r=>sgn(r.owner_delta_r),cls:r=>cls(r.owner_delta_r)},{label:"Relation",k:"relation"}])}</div>
-    <div class="panel"><h3>Lab discoveries applied to these trades</h3>${table((P.edge_transfer.discoveries||[]).slice(0,15), [{label:"Condition",k:"condition"},{label:"Lab status",k:"lab_status"},
-      {label:"Trades",num:1,k:"owner_n"},{label:"Inside",num:1,f:r=>sgn(r.owner_avg_r_inside),cls:r=>cls(r.owner_avg_r_inside)},{label:"Outside",num:1,f:r=>sgn(r.owner_avg_r_outside)}])}</div>
-  </div>
-  <div class="panel"><h3>Decision reconstruction</h3>
-    <div class="row"><select id="pe_trade" style="flex:1 1 320px;min-width:0">${P.decisions.slice().reverse().map(t=>`<option value="${t.trade_id}">${esc(t.open_time.slice(0,16))} · ${t.direction>0?"long":"short"} · ${sgn(t.r,2)}R · ${esc(t.primary_label||"")}</option>`).join("")}</select>
-      <label><input type="checkbox" id="pe_after"> show what happened next</label></div>
-    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)"><div id="pe_chart" class="chart" style="min-height:380px"></div><div id="pe_side"></div></div></div>
-  <div class="panel"><h3>Ingestion</h3>${table(files, [{label:"File",k:"file"},{label:"Rows",num:1,k:"rows"},{label:"Gold trades",num:1,k:"gold_trades"},
-    {label:"Clock",f:r=>r.clock?String(r.clock.best_offset_h)+" ("+pct(r.clock.match_rate)+" price match)":esc(r.error||"")},
-    {label:"Stops",f:r=>r.stops?Object.entries(r.stops).map(([k,v])=>k+" "+v).join(", "):""},{label:"Warning",f:r=>esc(r.warning||"")}])}</div>`;
-}
-function personalAfter() {
-  const own = D.personal && D.personal.status === "ok";
-  const P = own ? D.personal : D.personal_demo; if (!P || P.status !== "ok") return;
-  const h = P.directional.r_hist, x = h.bins.slice(0,-1).map((b,i)=>(b+h.bins[i+1])/2);
-  plot("pe_hist", [{type:"bar", name:"shorts", x, y:h.short, marker:{color:css("--short")}}, {type:"bar", name:"longs", x, y:h.long, marker:{color:css("--long")}}],
-    {barmode:"group", xaxis:{title:"R per trade"}, yaxis:{title:"trades"}});
-  const fp = P.fingerprint;
-  plot("pe_fp", [{type:"bar", orientation:"h", y:fp.map(r=>r.label).reverse(), x:fp.map(r=>r.share).reverse(),
-    marker:{color:fp.map(r=>["good trade","lucky win"].includes(r.label)?css("--pos"):(r.label==="valid trade that lost"?css("--mid"):css("--neg"))).reverse()},
-    customdata:fp.map(r=>[r.n,r.avg_r,r.short_share]).reverse(), hovertemplate:"%{y}: %{x:.0%} · n=%{customdata[0]} · avg %{customdata[1]:+.2f}R · shorts %{customdata[2]:.0%}<extra></extra>"}],
-    {margin:{l:220,r:10,t:10,b:36}, xaxis:{tickformat:".0%"}});
-  const show = () => { const t = P.decisions.find(z=>z.trade_id===$("#pe_trade").value); if (!t) return;
-    const after = $("#pe_after").checked, bars = after ? t.chart_before.concat(t.chart_after) : t.chart_before, xs = bars.map(b=>b[0]);
-    const last = t.chart_before[t.chart_before.length-1][0];
-    const shapes = [{type:"line", x0:last, x1:last, yref:"paper", y0:0, y1:1, line:{color:css("--gold"), dash:"dash", width:1}},
-      {type:"line", xref:"paper", x0:0, x1:1, y0:t.entry, y1:t.entry, line:{color:css("--ink"), width:1}}];
-    if (t.stop) shapes.push({type:"line", xref:"paper", x0:0, x1:1, y0:t.stop, y1:t.stop, line:{color:css("--neg"), width:1, dash:"dot"}});
-    plot("pe_chart", [{type:"candlestick", x:xs, open:bars.map(b=>b[1]), high:bars.map(b=>b[2]), low:bars.map(b=>b[3]), close:bars.map(b=>b[4]),
-      increasing:{line:{color:css("--pos")}}, decreasing:{line:{color:css("--neg")}}}],
-      {xaxis:{type:"category", rangeslider:{visible:false}, nticks:8}, shapes, showlegend:false,
-       annotations:[{x:last, yref:"paper", y:1.03, text:"your entry ("+(t.direction>0?"long":"short")+")", showarrow:false, font:{size:10,color:css("--gold")}}]});
-    const kv = o => Object.entries(o||{}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v==null?"–":v)}</dd>`).join("");
-    $("#pe_side").innerHTML = `<h3>${esc(t.open_time.slice(0,16))} · ${t.direction>0?"long":"short"}</h3>
-      <div class="row"><span class="pill ${t.r>0?"good":"crit"}">${sgn(t.r,2)}R (${esc(t.r_basis)})</span><span class="pill">${esc(t.primary_label||"")}</span>${t.unpredictable?'<span class="pill muted">variance</span>':""}</div>
-      ${t.owner_setup?`<p class="note">Your label: ${esc(t.owner_setup)}${t.notes?" · "+esc(t.notes):""}</p>`:""}
-      <h3 style="margin-top:8px">Visible at entry</h3><dl class="kv">${kv(t.visible)}</dl>
-      <h3 style="margin-top:8px">Relevant (separates wins from losses here)</h3><dl class="kv">${kv(t.relevant)}</dl>
-      <h3 style="margin-top:8px">Misleading signs present</h3><p class="note">${t.misleading.length?t.misleading.map(m=>esc(m.name)+" ("+esc(m.lab_verdict)+")").join("; "):"none"}</p>
-      <h3 style="margin-top:8px">Avoidable</h3><p class="note">${t.avoidable.length?t.avoidable.map(m=>esc(m.name)).join("; "):"nothing confirmed harmful was visible"}</p>
-      <p class="note">The chart stops at your entry: only what you could see. Tick "show what happened next" for the outcome.</p>`; };
-  $("#pe_trade").onchange = show; $("#pe_after").onchange = show; show();
-}
-
-function profile() {
-  const P = D.profile;
-  const src = P.source === "personal" ? `<p class="lead">Profile built from ${P.n} of your own trades.</p>` :
-   `<div class="callout"><b>No personal trade file found.</b> These tests run on the lab's ${P.n.toLocaleString()} mechanical trades. That makes them a <i>market baseline</i>: a personal edge has to beat these numbers to count as skill. Add your history at <span class="mono">aurum/store/my_trades.csv</span> (template below) and rerun.</div>`;
-  return `<h2>Edge profile: testing the self-assessment</h2>${src}
-  <div class="panel">${table(P.tests, [{label:"Claim",f:r=>`<b>${esc(r.id)}</b> ${esc(r.claim)}`,html:1},{label:"How it is falsified",k:"test"},
-    {label:"Verdict",html:1,f:r=>r.verdict==="supported"?'<span class="pill good">supported</span>':(r.verdict.startsWith("insuff")?'<span class="pill muted">'+r.verdict+'</span>':'<span class="pill crit">'+r.verdict+'</span>')},
-    {label:"Key evidence",f:r=>evidence(r),html:1}])}</div>
-  <div class="grid">
-    <div class="panel"><h3>Long vs. short by setup (discovery + validation)</h3>${table(D.side_profile, [{label:"Setup",k:"setup"},{label:"Long R",num:1,f:r=>sgn(r.avg_r_long),cls:r=>cls(r.avg_r_long)},
-      {label:"Short R",num:1,f:r=>sgn(r.avg_r_short),cls:r=>cls(r.avg_r_short)},{label:"Short−Long",num:1,f:r=>sgn(r.short_minus_long),sort:r=>r.short_minus_long},
-      {label:"Min to MFE L/S",num:1,f:r=>num(r.minutes_to_mfe_long,0)+" / "+num(r.minutes_to_mfe_short,0)},{label:"p",num:1,f:r=>num(r.p_value,3)}])}</div>
-    <div class="panel"><h3>Why good-looking sells lose</h3>${table(P.why_sells_lose||[], [{label:"Category",f:r=>r.id+" "+r.name},{label:"Phase",k:"phase"},
-      {label:"Losing shorts",num:1,f:r=>pct(r.freq_losing_shorts)},{label:"Winning shorts",num:1,f:r=>pct(r.freq_winning_shorts)},{label:"Lift",num:1,f:r=>sgn(r.lift),sort:r=>r.lift}])}
-      <p class="note">Ex-post categories describe losers by construction; the ex-ante rows are the ones a filter could use.</p></div>
-  </div>
-  ${P.template?`<div class="panel"><h3>Personal trades CSV template</h3><pre class="mono" style="overflow-x:auto;margin:0">${esc(P.template)}</pre></div>`:""}`;
-}
 function evidence(r) {
   const e = r.evidence || {};
   const f = s => s && s.n !== undefined ? `n=${s.n} avg ${sgn(s.avg_r)}R` : "";
@@ -896,7 +918,7 @@ function evidence(r) {
 function inspector() {
   const tr = D.inspect;
   const setups = [...new Set(tr.map(t=>t.setup))].sort();
-  return `<h2>Trade inspector</h2>
+  return `<h2>Every trade, as it looked at the time</h2>
   <p class="lead">${tr.length} sampled trades (winners and losers from every setup, plus discovery examples). Choose one to see the chart as it was, the decision context, every mistake flag with its tested verdict, and all counterfactual outcomes.</p>
   <div class="row">
     <select id="in_setup"><option value="">all setups</option>${setups.map(s=>`<option>${s}</option>`).join("")}</select>
@@ -963,19 +985,26 @@ function show() {
 }
 
 const VIEWS = {overview:[overview,overviewAfter], setups:[setups,setupsAfter], mistakes:[mistakes,mistakesAfter],
-  atlas:[atlasView,atlasAfter], counterfactuals:[counterfactuals,counterfactualsAfter], lookalikes:[lookalikes,null], behaviour:[behaviour,behaviourAfter],
-  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], opportunity:[oppView,oppAfter], bot:[botView,botAfter], profile:[personalView,personalAfter], inspector:[inspector,inspectorAfter]};
+  atlas:[atlasView,atlasAfter], counterfactuals:[counterfactuals,counterfactualsAfter], lookalikes:[lookalikes,null], events:[events,eventsAfter], behaviour:[behaviour,behaviourAfter],
+  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], opportunity:[oppView,oppAfter], bot:[botView,botAfter], inspector:[inspector,inspectorAfter]};
 function route() {
-  const id = (location.hash||"#overview").slice(1); const key = VIEWS[id] ? id : "overview";
-  $("#tabs").innerHTML = TABS.map(([k,l]) => `<a href="#${k}" class="${k===key?'on':''}">${l}</a>`).join("");
+  let id = (location.hash||"#overview").slice(1);
+  const grp = GROUPS.find(g => g[0] === id && !VIEWS[id]); if (grp) id = grp[2][0];
+  const key = VIEWS[id] ? id : "overview";
+  const G = GROUPS.find(g => g[2].includes(key)) || GROUPS[0];
+  $("#tabs").innerHTML = GROUPS.map(([k,l,v]) => `<a href="#${v[0]}" class="${G[0]===k?'on':''}" ${G[0]===k?'aria-current="page"':''}>${l}</a>`).join("");
+  const sub = $("#subtabs");
+  sub.hidden = G[2].length < 2;
+  sub.querySelector(".tabs").innerHTML = G[2].length < 2 ? "" : G[2].map(k => `<a href="#${k}" class="${k===key?'on':''}" ${k===key?'aria-current="page"':''}>${SUB[k]||k}</a>`).join("");
   $("#main").innerHTML = `<section>${VIEWS[key][0]()}</section>`;
   if (VIEWS[key][1]) VIEWS[key][1]();
+  const on = $("#subtabs a.on") || $("#tabs a.on"); if (on) on.scrollIntoView({block:"nearest", inline:"center"});
+  window.scrollTo(0, 0);
   try { localStorage.setItem("aurum_tab", key); } catch(e) {}
 }
 window.addEventListener("hashchange", route);
-if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", route);
 new MutationObserver(route).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
-$("#subtitle").textContent += ` Generated ${D.generated}.`;
+$("#foot").textContent = `Updated ${D.generated} UTC`;
 route();
 </script>
 """
