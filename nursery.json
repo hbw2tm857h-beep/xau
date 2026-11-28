@@ -37,6 +37,33 @@
       "note": "Round 16: the gold inside-day breakout on Ether, never tuned on it. Passed 1 of 48 market x strategy tests (p=5.5e-05), and held on 24/7 data with weekday signals (p=0.0001, 0/20 shuffles). +0.45 correlated with Bitcoin's inside-day, about 0 with the gold setups. Shadow since 19 Nov 2026: paper alerts, no size.",
       "tier": "shadow"
     },
+    "eurjpy_orb": {
+      "expected_avg_r": 0.137,
+      "expected_n": 313,
+      "expected_win": 47,
+      "history": [],
+      "label": "EURJPY London first-hour sells (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Sells only, when the daily Heikin Ashi candle is red; closed after 3 hourly candles.",
+      "tier": "candidate"
+    },
+    "eurusd_orb": {
+      "expected_avg_r": 0.061,
+      "expected_n": 810,
+      "expected_win": 50,
+      "history": [],
+      "label": "EURUSD London first-hour sells (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Sells only, closed after 3 hourly candles.",
+      "tier": "candidate"
+    },
+    "gbpusd_orb": {
+      "expected_avg_r": 0.123,
+      "expected_n": 817,
+      "expected_win": 39,
+      "history": [],
+      "label": "GBPUSD London first-hour buys (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Buys only, closed after 10 hourly candles.",
+      "tier": "candidate"
+    },
     "gold_fixes": {
       "expected_avg_r": 0.026,
       "expected_n": 4855,
@@ -53,6 +80,15 @@
       "history": [],
       "label": "Gold 15-minute trigger (tracking)",
       "note": "Round 33 F2: gold's trend rules with the trigger on 15-minute candles, taken only when the 1-hour Heikin Ashi agrees. +0.074R over 1,631 trades 2008-26 (1.7/week, p 0.0032) but negative in 2023-24, so it missed the pass mark. Candidate: journalled, never alerted.",
+      "tier": "candidate"
+    },
+    "gold_orb": {
+      "expected_avg_r": 0.086,
+      "expected_n": 779,
+      "expected_win": 35,
+      "history": [],
+      "label": "Gold London first-hour sells (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Sells only; 2-ATR trailing stop.",
       "tier": "candidate"
     },
     "h4_trend": {
@@ -72,6 +108,15 @@
       "label": "Inside-day setups",
       "note": "Round 5: inside-day breakout at half risk",
       "tier": "live"
+    },
+    "ndx_breakout": {
+      "expected_avg_r": 0.262,
+      "expected_n": 568,
+      "expected_win": 34,
+      "history": [],
+      "label": "Nasdaq 100 hourly breakout (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. Nasdaq 100: buy when an hourly candle closes above the highest high of the 55 before it, only while the 12-month return is up; 2-ATR trailing stop. Passed the cut: +0.262R over 568 trades 2020-26 at 1 bp, p 0.0021 against a bar of 0.0028, positive in both halves, about 0 correlated with the live streams. About 40% of the average is Nasdaq's rise (random longs with the same exit made +0.107R; the rule beat them at p 0.013).",
+      "tier": "candidate"
     },
     "ndx_noise": {
       "expected_avg_r": 0.074,
@@ -116,6 +161,15 @@
       "history": [],
       "label": "US index rebounds, 200-day filter (tracking)",
       "note": "Round 20 A3: the US index rebound rule, only above the 200-day average. Worst run of losses 23R against 36R for the base rule, average +0.54R against +0.48R, a third fewer trades. Missed the pre-set worst-trade bar, so tracked silently to let live trades decide between the two.",
+      "tier": "candidate"
+    },
+    "wti_orb": {
+      "expected_avg_r": 0.11,
+      "expected_n": 757,
+      "expected_win": 35,
+      "history": [],
+      "label": "WTI London first-hour breaks (tracking)",
+      "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Both ways, with the daily Heikin Ashi colour; 2-ATR trailing stop.",
       "tier": "candidate"
     }
   }

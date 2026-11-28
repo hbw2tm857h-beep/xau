@@ -84,6 +84,16 @@ The build test runs on 2008-19, and the cut runs on separate data, so the bar at
 
 At most 10 factory candidates are tracked at once, so the staff channel stays readable.
 
+### Step 2 as built (28 Nov 2026)
+
+The rule runner lives in `factory_live.py`, not `signals.py`, and runs from its own workflow (`.github/workflows/factory.yml`, hourly at :40). Bradley chose this route on 28 Nov 2026. It replays each candidate with `research/factory.py` itself, so the live rule is the tested rule by construction, not a re-implementation of it. A candidate is one entry in `CANDIDATES`: a Dukascopy instrument, the rule as the batch JSON writes it, and a cost multiple.
+
+- **Data.** The bot's Twelve Data feed does not match the research. Its Nasdaq is QQQ in cash hours only, and the free plan does not cover every market. So the tracker uses Dukascopy, the research source. It takes the committed research files up to their last candle, then `dukascopy_feed.py` from that day. dukascopy-node now gets HTTP 403 from Dukascopy's newer API, so the feed reads the raw datafeed files instead: monthly hour candles, then daily minute candles, then today's ticks. Checked against the committed EURUSD file for Aug–Nov 2026, highs, lows and closes are identical. Opens differ on about 2% of hours by up to 6 pips, mostly at 01:00 UTC.
+- **Rate limits.** Dukascopy answers slowly and refuses bursts with 503 and 429. Downloads run in a first job, outside the signals lock, with three at a time and backoff. Files are kept in the Actions cache. The tracking job holds the lock but tries each missing file only once (`FEED_TRIES=1`). If a file fails, that market is skipped for the run.
+- **Replay check** (`research/factory_live_check.py`). With only the last 450 days of research data, every candidate gives exactly the trades the full 2008-26 run gives once its filters are warm. That covers 16-31 trades per candidate. A second check runs the tracker every 4 hours over the data's last 60 days, each run seeing only the candles closed by then. It journals 98 trades across the six candidates, exactly the ones the full run closes in that window: none missing, none extra, none changed. The 2020-26 figures match batch 2: Nasdaq breakout 568 trades at +0.262R; the five first-hour rules at their 1.5x-cost figures.
+- **Open trades.** A trade still open at the end of the data is not journalled. Neither is a later trade while an earlier signal is still open, because the earlier one decides whether the later one happens under one-trade-at-a-time. Both are journalled once the data settles them.
+- **Tracking start.** The first run only records a starting point. Each close is journalled under its own strategy name, with tier `candidate` in `nursery.json`, and is posted as a card to #candidate-tracking. Promotion is Bradley's decision.
+
 ## For Bradley to decide
 
 1. Approve this design, or change it.

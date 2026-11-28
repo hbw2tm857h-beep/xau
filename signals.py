@@ -1446,7 +1446,7 @@ def h4_step(F, i, st, cfg):
 # Plain-English Slack messages
 # --------------------------------------------------------------------------
 def px(v):
-    return f"{v:,.2f}"
+    return f"{v:,.2f}" if abs(v) >= 10 else f"{v:,.5f}"   # FX quotes under 10 need pips
 
 
 def side_word(d):
@@ -2008,6 +2008,11 @@ def default_nursery(cfg):
                         "trades decide between the two.",
                 "history": [],
             },
+            # Strategy factory candidates (factory_live.py). Listed here so that a
+            # missing nursery.json can never treat them as live.
+            **{k: {"tier": "candidate", "label": k, "expected_avg_r": 0.0, "expected_win": 0,
+                   "expected_n": 0, "note": "Strategy factory candidate; see nursery.json.", "history": []}
+               for k in ("ndx_breakout", "eurusd_orb", "eurjpy_orb", "gbpusd_orb", "wti_orb", "gold_orb")},
             "btc_trend": {
                 "tier": "shadow", "label": "BTC/USD trend setups",
                 "expected_avg_r": 0.18, "expected_win": 57, "expected_n": 375,
