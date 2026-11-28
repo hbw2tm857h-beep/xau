@@ -305,6 +305,98 @@ and shown on the affected cards: the ML exit choice, and the cycle-0 agenda that
 `{"setup": "breakout", "direction": -1, "conditions": [{"f": "session", "op": "==", "v": "london"}], "exit": "trail_2atr", "rationale": "...", "author": "me"}`.
 It is tested first in the next cycle and pays the same multiple-testing price as everything else.
 
+## Round 6: market opportunity intelligence (`opportunity.py`, `fingerprints.py`, `nearmiss.py`, `tracking.py`, `examples.py`, `discord_view.py`)
+
+The question changes from "why did this trade lose?" to "how good was this opportunity before anyone knew the
+outcome?". A loss is never read as proof of a bad signal: each candidate gets a quality estimate from data available at
+its decision bar, and outcomes are only used to check whether those estimates hold up.
+
+**Audit before building.** Already in place and reused: the candidate universe (18 setups x both sides, 78,392 trades),
+the 58-category ex-ante/ex-post mistake taxonomy, look-alike matching, the walk-forward meta-model, the Reality Check,
+the append-only ledger, the forward split and the weekly GitHub Actions cycle. Incomplete: the meta-model only predicted
+"win", was not calibrated, and its estimate was never evaluated as a ranking. Missing: first-passage labels, an outcome
+anatomy, a setup/execution split, a ranking evaluation and gate, conditional fingerprints, the bot's near misses,
+per-candidate forward tracking, and a way to follow any of it without opening the HTML file.
+
+| Phase | Module | What it does |
+|---|---|---|
+| 1 Anatomy | `opportunity.path_labels`, `anatomy`, `add_archetypes` | First-passage labels on M15 (+1R before -1R, +2R before -1R, 48h MFE/MAE, follow-through within 6h, invalidation within 2h, false-breakout return). 12 outcome anatomies with measurable rules (clean follow-through, won after heat, news shock, gap through stop, false breakout, stop hunt, immediate invalidation, failed follow-through, faded after a start, never got going, time decay). 7 new ex-ante archetypes (A1-A7). |
+| 2 Quality model | `opportunity.fit_models`, `walk_forward` | Anchored yearly walk-forward, 72h embargo. Estimates P(+1R first), P(+2R first), E[net R], E[MFE], E[MAE], P(follow-through), P(invalidation) and the most likely outcome shape. Probabilities are isotonic-calibrated on the two prior years with a model that never saw them. Setup quality (market state only) is a separate model from execution quality (entry location, stop placement, cost share of the risk). |
+| 3 False-signal lab | `nearmiss.py`, `examples.py` | The bot's own signals (signals.py replayed) and its near misses: the same replay with one entry filter off at a time. Concrete validation examples with the decision-time snapshot, reasons, the 5 closest earlier look-alikes and the outcome kept separate. |
+| 4 Fingerprints | `fingerprints.py` | Context flips (737 cells), decision-tree contrasts (genuine vs false breakouts, continuation vs exhaustion, valid vs premature reversals, good vs poor entries), k-means market states, k-means path shapes. Discovery only, checked on validation, every cell logged as a trial. |
+| 5 Ranking | `opportunity.evaluate`, `gate` | Deciles, precision among the best 30%, recall of strong opportunities, false rejection rate, calibration (ECE, Brier vs a flat guess), cost stress x1.5/x2, selection-size neighbourhood, regime x direction. |
+| 6 Integrity | `ledger.py`, `opportunity._holdout_once` | Pre-registered gate (below). The holdout is opened at most once for the whole quality-model family; later versions are judged on forward data only. Ledger records can stand for blocks of tests (`trials`), and a search is logged once per definition so re-runs never add trials twice. |
+| 7 Continuous | `tracking.py` | Each model version is frozen with a timestamp. Every later candidate (lab setups and the bot's signals) gets a prediction record with reasons in `store/opportunity_predictions.jsonl`, then an outcome record once its 48h window passes: result, anatomy, whether the predicted shape was right, and whether the path matched any known shape (unknown pattern). |
+| 8 Dashboard | `dashboard.py` tab "Opportunities", `discord_view.py` | Same content in the HTML dashboard and in Discord (`/aurum`). |
+
+**Gate, pre-registered 2026-11-28 before the first run** (validation 2018-21, walk-forward predictions): best 30% beats
+the rest by at least +0.05R with t ≥ 2, best 30% is net positive after costs, decile rank agreement ≥ 0.6, calibration
+error ≤ 5%, same sign in the 2011-17 walk-forward years.
+
+### First results (2026-11-28; design splits only)
+
+1. **The model ranks opportunities well but does not find a profitable 30%.** Validation deciles run from −0.37R
+   (poorest) to +0.02R (best), rank agreement 0.99, best 30% vs rest +0.12R (t 5.0), discovery years +0.14R (t 7.4).
+   Calibration error 2.1%. But the best 30% still averages −0.02R after costs, so **the gate failed on one check and the
+   holdout stays sealed**. Only the top 10% is positive (+0.03R). The gate was not relaxed after seeing this; a
+   top-decile version would be a new hypothesis, judged on forward data only.
+2. **Rejecting is easier than selecting.** The poorest 30% averaged −0.22R. Of the opportunities that reached +2R before
+   −1R, 24% fell in the poorest 30% (a coin flip would put 30% there) and 32% in the best 30%.
+3. **Setup quality matters more than execution quality**: the best-minus-worst third spread is 0.13R for the market state
+   and 0.08R for entry location, stop placement and cost share.
+4. **Anatomy.** Stop hunts (16% of all candidates) dominate *poor* opportunities that lost (34% of them, against 14% of
+   good ones that lost). Good opportunities that lost mostly broke out falsely (21%) or never got going (19%). Immediate
+   invalidation is only 6% of all outcomes. The outcome-shape guess is right 40% of the time against 36% for always
+   guessing "worked": barely informative.
+5. **Archetypes.** Harmful in both periods: A5 stop inside the signal bar's noise (−0.04R / −0.09R), A6 stop sized for
+   calmer volatility (−0.18R / −0.17R), A7 reversal into a 3-ATR move (−0.15R / −0.14R). Regime transitions (A1, A2),
+   weak displacement (A3) and a repeatedly defended level ahead (A4) had no measurable effect.
+6. **Fingerprints that held up in validation.** Breakouts closing more than 0.5 ATR beyond the level are genuine far more
+   often (61-79% vs a 45% base in both periods); breakouts closing within 0.27 ATR of the level with a rejection wick
+   are false more often (33-36% genuine, −0.28R). Continuation in expanding volatility after 14:30 UTC rarely follows
+   through (24% vs 66%, −0.64R in validation). A multi-timeframe conflict hurts mainly when the trade is *with* the
+   daily regime. 7 context flips replicated out of 737 cells (about 37 would pass p < 0.05 by luck). The "entries"
+   contrast is partly mechanical: invalidation is measured in R, so wide stops are invalidated less often by definition.
+7. **The bot.** Scored by the model live in each year, the bot's own trades show almost no separation: best 30% +0.11R,
+   middle +0.12R, poorest 30% +0.01R (n 136). Its filters reject worse trades on average (near misses: 4-hour trend
+   −0.02R, 4-hour cloud −0.16R, room +0.02R, first candle +0.01R against the bot's +0.10R). Two leads, not tested as
+   hypotheses: near misses from the room and first-candle filters that the model rates in its best 30% made +0.09R
+   (n 94) and +0.13R (n 120).
+8. **Forward.** Model Q75062910d9 is frozen at 2026-11-23 12:00. 56 candidates since then are logged, 34 resolved. These
+   34 were written on the first run, after their windows had closed (`backfilled: true`); every later record is written
+   before the outcome exists.
+
+None of this changes signals.py. If a quality filter ever passes its gates (forward included), the route into the bot is
+the same as for the anatomy notes: a stdlib re-implementation, matched to the lab on historical signals, shipped behind a
+CONFIG switch that starts as information on alerts only.
+
+### Running without Claude, and following it in Discord
+
+Everything runs on GitHub Actions; no Claude session is needed:
+* `aurum.yml` (Sundays 03:17 UTC): full research cycle, which now includes everything above, then rebuilds the Discord
+  views, commits, and posts the weekly summary to the staff channel.
+* `aurum-track.yml` (Tue-Sat 01:37 UTC): downloads the newest candles, logs predictions for new candidates and outcomes
+  for finished ones, refreshes the Discord views, commits, and posts to the staff channel only when outcomes resolved.
+
+Both activate once merged to `main` (GitHub runs schedules from the default branch only).
+
+In Discord, `/aurum` (staff only: needs Manage Server; replies only you can see) opens any of 14 views with a menu to
+move between them: overview, quality deciles, calibration, failure anatomy, poor vs strong, fingerprints, good/bad x
+won/lost, rejections, the bot's signals, long vs short, hypotheses, forward test, evidence and limits, and random
+examples whose outcome stays hidden behind a spoiler until tapped. It reads `aurum/store/discord.json` and the charts in
+`aurum/store/discord/` from `main`. Research is never posted to public channels.
+
+One-time setup:
+1. Create a staff-only channel (e.g. #aurum), add a webhook, and save its URL as the repo secret `AURUM_DISCORD_WEBHOOK`.
+   Without it the workflows still run and `/aurum` still works; they just don't post.
+2. Deploy the Worker after merging: `npx wrangler deploy --config ~/dev/xau/bot/wrangler.toml`, then re-save the
+   interactions URL in the Discord developer portal so the new command registers.
+
+```
+python -m aurum opportunity [--no-fetch]   # this round only (about 10 minutes from cold caches)
+python -m aurum discord [--post cycle|track]
+```
+
 ## Limitations
 
 * Setups are mechanical stand-ins for discretionary reads. The taxonomy explains these trades, not your judgement, until you add your log.

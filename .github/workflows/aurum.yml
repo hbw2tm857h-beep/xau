@@ -36,11 +36,13 @@ jobs:
         run: python -m aurum audit
       - name: Research cycle
         run: python -m aurum cycle --budget "${{ github.event.inputs.budget || '300' }}"
+      - name: Discord views
+        run: python -m aurum discord
       - name: Commit results
         run: |
           git config user.name "aurum-bot"
           git config user.email "aurum-bot@users.noreply.github.com"
-          git add aurum/store/*.json aurum/store/*.jsonl aurum/store/*.csv aurum/RESEARCH_LOG.md lab_output data/xauusd_m15_*.csv.gz
+          git add aurum/store/*.json aurum/store/*.jsonl aurum/store/*.csv aurum/store/discord aurum/RESEARCH_LOG.md lab_output data/xauusd_m15_*.csv.gz
           git commit -m "Aurum research cycle $(date -u +%F)" || exit 0
           for i in 1 2 3 4 5; do
             git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
@@ -48,3 +50,7 @@ jobs:
             [ "$i" = 5 ] && exit 1
             sleep $(( i * 4 ))
           done
+      - name: Post to the staff channel
+        env:
+          AURUM_DISCORD_WEBHOOK: ${{ secrets.AURUM_DISCORD_WEBHOOK }}
+        run: python -m aurum discord --post cycle

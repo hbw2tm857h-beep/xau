@@ -41,10 +41,14 @@ def _signals():
     return mod
 
 
-def replay(extra_m15_h1: pd.DataFrame | None = None) -> tuple[pd.DataFrame, object]:
-    """Every closed trade of the bot's trend, h4_trend and inside_day strategies."""
+def replay(extra_m15_h1: pd.DataFrame | None = None, overrides: dict | None = None) -> tuple[pd.DataFrame, object]:
+    """Every closed trade of the bot's trend, h4_trend and inside_day strategies.
+
+    ``overrides`` replaces CONFIG keys for this replay only (used to find near misses: setups
+    one filter rejected). The live CONFIG object is never modified."""
     S = _signals()
     cfg = dict(S.CONFIG)
+    cfg.update(overrides or {})
     import os
     cwd = os.getcwd()
     os.chdir(ROOT)

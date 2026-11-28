@@ -10,6 +10,8 @@
   personal    ingest + personal edge report only (fast)
   history     rebuild aurum/HISTORY.json (the project explained, creation to now)
   cycle       one autonomous research cycle: update -> experiments -> forward test -> log  [--budget N] [--no-fetch]
+  opportunity opportunity intelligence only: quality model, fingerprints, bot near misses, forward tracking  [--no-fetch]
+  discord     rebuild the Discord views (aurum/store/discord.json + charts)  [--post cycle|track]
 """
 from __future__ import annotations
 
@@ -19,7 +21,8 @@ import json
 
 def main():
     ap = argparse.ArgumentParser(prog="aurum")
-    ap.add_argument("command", choices=["run", "experiment", "audit", "dashboard", "template", "update", "cycle", "history", "ingest", "personal"])
+    ap.add_argument("command", choices=["run", "experiment", "audit", "dashboard", "template", "update", "cycle", "history", "ingest", "personal",
+                                        "opportunity", "discord"])
     ap.add_argument("--budget", type=int, default=60)
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--trades", default=None)
@@ -27,6 +30,8 @@ def main():
     ap.add_argument("--tz", type=float, default=None, help="ingest: force the broker clock offset (hours ahead of UTC)")
     ap.add_argument("--skip-if-recent", type=float, default=0.0,
                     help="cycle: do nothing if the last cycle finished less than this many hours ago")
+    ap.add_argument("--post", choices=["cycle", "track"], default=None,
+                    help="discord: post a report to the AURUM_DISCORD_WEBHOOK channel")
     a = ap.parse_args()
     if a.command == "run":
         from .pipeline import run
@@ -81,6 +86,28 @@ def main():
         print(json.dumps({k: rep.get(k) for k in ("status", "n", "date_range", "r_basis")}, default=str))
         if rep.get("status") == "ok":
             print("Directional verdict:", rep["directional"]["verdict"])
+    elif a.command == "opportunity":
+        from .config import OUTPUT
+        from .pipeline import Lab, opportunity_block
+        from .stats import jsonable
+        grew = False
+        if not a.no_fetch:
+            from .updater import update
+            grew = update().get("bars_added", 0) > 0
+        p = OUTPUT / "lab_results.json"
+        R = json.loads(p.read_text()) if p.exists() else {}
+        R.update(opportunity_block(Lab(rebuild=grew or a.rebuild), R))
+        OUTPUT.mkdir(exist_ok=True)
+        p.write_text(json.dumps(jsonable(R), default=str))
+        from .discord_view import build as dbuild
+        dbuild(R)
+    elif a.command == "discord":
+        from .config import OUTPUT
+        from .discord_view import build as dbuild, post
+        R = json.loads((OUTPUT / "lab_results.json").read_text())
+        views = dbuild(R)
+        if a.post:
+            post(views, a.post)
     elif a.command == "template":
         from .ingest import MANUAL_TEMPLATE
         print(MANUAL_TEMPLATE)

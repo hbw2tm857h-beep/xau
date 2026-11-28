@@ -260,6 +260,9 @@ def run(budget: int = 60, rebuild: bool = False, user_trades: str | None = None,
         R["bot_transfer"] = {"error": str(e)}
         print(f"[bot-transfer] failed: {e}")
 
+    # ------------------------------------------------------------- opportunity intelligence
+    R.update(opportunity_block(lab, R, led))
+
     # ------------------------------------------------------------- audits
     audit_p = STORE / "leakage_audit.json"
     R["audit"] = json.loads(audit_p.read_text()) if audit_p.exists() else None
@@ -271,6 +274,32 @@ def run(budget: int = 60, rebuild: bool = False, user_trades: str | None = None,
         from .dashboard import build
         build(R, lab)
     return R
+
+
+def opportunity_block(lab, R: dict, led: Ledger | None = None) -> dict:
+    """Opportunity quality model, fingerprints, the bot's signals and near misses, forward
+    tracking and examples. A failure here is reported, never allowed to stop a research cycle."""
+    import traceback
+    from . import opportunity as OP, fingerprints as FP, nearmiss as NM, tracking as TK, examples as EX
+    led = led or Ledger()
+    out: dict = {}
+    steps = [
+        ("opportunity", lambda: OP.run(lab, led)),
+        ("fingerprints", lambda: FP.run(lab.opp, led)),
+        ("nearmiss", lambda: NM.run(lab)),
+        ("tracking", lambda: TK.track(lab, lab.opp, out.get("opportunity", {}), R.get("taxonomy", []))),
+        ("opp_examples", lambda: EX.build(lab, lab.opp, R.get("taxonomy", []), out.get("opportunity", {}))),
+    ]
+    for name, fn in steps:
+        t0 = time.time()
+        try:
+            out[name] = jsonable(fn())
+            print(f"[{name}] done in {time.time() - t0:.0f}s")
+        except Exception as e:  # noqa: BLE001
+            out[name] = {"error": f"{type(e).__name__}: {e}"}
+            print(f"[{name}] failed: {e}")
+            traceback.print_exc()
+    return out
 
 
 def _ledger_rows(led: Ledger) -> list[dict]:

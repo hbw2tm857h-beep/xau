@@ -12,6 +12,7 @@
 //   /glossary  a trading term explained
 //   /alerts    choose which markets ping you (Gold, Crypto, US indices)
 //   /help      what the bot does
+//   /aurum     staff only: Aurum's research views (aurum/store/discord.json), with a menu
 //
 // Data comes from the public repo's state.json, journal.json and nursery.json,
 // which the hourly run commits, so answers match #track-record.
@@ -33,6 +34,14 @@ const ROLES = [
   { key: "us", label: "US indices", id: "1573546811111641098" },
 ];
 
+// Keep in step with ORDER in aurum/discord_view.py.
+const AURUM_VIEWS = [
+  ["overview", "Overview"], ["quality", "Quality deciles"], ["calibration", "Calibration"], ["anatomy", "Failure anatomy"],
+  ["causes", "Poor vs strong"], ["fingerprints", "Fingerprints"], ["quadrants", "Good/bad x won/lost"],
+  ["rejection", "Rejections"], ["bot", "The bot's signals"], ["sides", "Long vs short"], ["hypotheses", "Hypotheses"],
+  ["forward", "Forward test"], ["limits", "Evidence and limits"], ["example", "Example"],
+].map(([value, name]) => ({ name, value }));
+
 const MARKETS = [
   { name: "Gold", value: "gold" }, { name: "Bitcoin", value: "btc" },
   { name: "Ether", value: "eth" }, { name: "US indices", value: "us" },
@@ -53,7 +62,33 @@ export const COMMANDS = [
       choices: Object.entries(GLOSSARY).map(([value, [name]]) => ({ name, value })) }] },
   { name: "alerts", description: "Choose which markets ping you", type: 1 },
   { name: "help", description: "What the LumnFx bot can do", type: 1 },
+  // Staff only (Manage Server): research stays out of member view.
+  { name: "aurum", description: "Aurum research: opportunity quality, failure anatomy, forward test", type: 1,
+    default_member_permissions: "32", options: [
+      { type: 3, name: "view", description: "Which view (default: overview)", required: false, choices: AURUM_VIEWS }] },
 ];
+
+// One view of the Aurum payload as an embed, with a menu to move between views.
+function aurumView(p, view) {
+  let embed;
+  if (view === "example") {
+    const ex = p.examples || [];
+    embed = ex.length ? ex[Math.floor(Math.random() * ex.length)] : { title: "No examples yet", description: "Run a research cycle first." };
+  } else {
+    embed = (p.views || {})[view] || (p.views || {}).overview || { title: "Aurum", description: "No results yet." };
+  }
+  const components = [{
+    type: 1,
+    components: [{
+      type: 3, custom_id: "aurum", placeholder: "Open another view",
+      options: (p.order || []).map(([value, label, desc]) => ({ label, value, description: (desc || "").slice(0, 100), default: value === view })),
+    }],
+  }];
+  if (view === "example") {
+    components.push({ type: 1, components: [{ type: 2, style: 2, label: "Another example", custom_id: "aurumx:example" }] });
+  }
+  return { content: "", embeds: [embed], components };
+}
 
 const HELP = [
   "## LumnFx bot",
@@ -128,6 +163,7 @@ async function command(i, env) {
     }
     if (name === "status") return reply(statusText(await load("state.json")));
     if (name === "calendar") return reply(calendarText(await load("calendar.json")));
+    if (name === "aurum") return reply("", aurumView(await load("aurum/store/discord.json"), option(i, "view") || "overview"));
   } catch (e) {
     console.log(`/${name} failed: ${e.message}`);
     return reply("Couldn't load the latest data just now. Try again in a minute.");
@@ -143,6 +179,15 @@ async function command(i, env) {
 }
 
 async function component(i, env) {
+  if (i.data.custom_id === "aurum" || i.data.custom_id === "aurumx:example") {
+    const view = i.data.custom_id === "aurum" ? (i.data.values || [])[0] : "example";
+    try {
+      return { type: 7, data: aurumView(await load("aurum/store/discord.json"), view) };
+    } catch (e) {
+      console.log(`aurum view failed: ${e.message}`);
+      return { type: 7, data: { content: "Couldn't load the latest Aurum results. Try again in a minute." } };
+    }
+  }
   const [kind, key] = (i.data.custom_id || "").split(":");
   const role = ROLES.find((r) => r.key === key);
   if (kind !== "role" || !role || !i.member) return { type: 6 };
@@ -168,7 +213,8 @@ async function followUp(i, env) {
   const r = await fetch(`${API}/webhooks/${env.DISCORD_APP_ID}/${i.token}/messages/@original`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: out.data.content, allowed_mentions: { parse: [] } }),
+    body: JSON.stringify({ content: out.data.content, embeds: out.data.embeds, components: out.data.components,
+      allowed_mentions: { parse: [] } }),
   });
   if (!r.ok) console.log(`/${i.data.name} follow-up: HTTP ${r.status}`);
 }

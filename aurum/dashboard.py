@@ -259,11 +259,103 @@ const statusPill = s => {
   return `<span class="pill ${m[s]||'muted'}">${esc(s)}</span>`;
 };
 
+
+/* ------------------------------------------------------------------ opportunity intelligence */
+function oppView() {
+  const O = D.opportunity; if (!O || O.error) return `<h2>Opportunities</h2><p class="lead">Not available${O&&O.error?": "+esc(O.error):""}.</p>`;
+  const v = O.evaluation.validation, d = O.evaluation.discovery, g = O.gate, F = D.fingerprints||{}, N = D.nearmiss||{}, K = D.tracking||{};
+  const chk = Object.entries(g.checks).map(([k,x])=>`<span class="pill ${x?'good':'crit'}">${esc(k.replace(/_/g,' '))}</span>`).join(" ");
+  const flips = ((F.context_flips||{}).rows||[]).filter(r=>r.replicated);
+  const states = ((F.discovered_states||{}).rows||[]);
+  const ex = D.opp_examples||[];
+  return `<h2>Opportunity intelligence</h2>
+  <p class="lead">Every candidate (${O.universe.candidates.toLocaleString()} across ${O.universe.setups} setups, both sides) gets a quality estimate from a walk-forward model trained only on earlier years, before its outcome is known. Views use 2008-21 only; the holdout is ${esc(O.holdout.status)}.</p>
+  <div class="callout ${g.passed?'note':'warn'}"><b>Pre-registered gate: ${g.passed?'passed':'not passed'}.</b> ${chk}<br>Validation: best 30% ${sgn(v.top30.avg_r)}R, all ${sgn(v.all.avg_r)}R, poorest 30% ${sgn(v.bottom30.avg_r)}R a trade after costs. Best 30% vs rest ${sgn(v.top_minus_rest)}R (t ${num(v.top_minus_rest_t,1)}); discovery years ${sgn(d.top_minus_rest)}R. Rank agreement ${num(v.spearman_decile,2)}; calibration error ${pct(v.calibration.hit1.ece)}.</div>
+  <div class="grid">
+    <div class="panel"><h3>Net R by quality decile (validation)</h3><div id="opp_dec" class="chart" style="min-height:300px"></div></div>
+    <div class="panel"><h3>Calibration: chance of +1R before -1R</h3><div id="opp_cal" class="chart" style="min-height:300px"></div></div>
+  </div>
+  <div class="grid">
+    <div class="panel"><h3>Quality estimate: winners vs losers</h3><div id="opp_hist" class="chart" style="min-height:280px"></div></div>
+    <div class="panel"><h3>Rejection statistics (poorest 30% turned down)</h3><dl class="kv">
+      <dt>Rejected avg R</dt><dd class="${cls(v.bottom30.avg_r)}">${sgn(v.bottom30.avg_r)}</dd>
+      <dt>Strong opportunities wrongly rejected</dt><dd>${pct(v.false_rejection_rate)} (chance: 30%)</dd>
+      <dt>Strong opportunities kept in best 30%</dt><dd>${pct(v.recall_strong_top30)}</dd>
+      <dt>+1R first in best 30%</dt><dd>${pct(v.precision_top_hit1)} vs ${pct(v.base_hit1)} all</dd>
+      <dt>Setup vs execution spread</dt><dd>${sgn(v.setup_vs_execution.setup_spread)} / ${sgn(v.setup_vs_execution.execution_spread)} R</dd>
+      <dt>Outcome shape guessed right</dt><dd>${pct((v.anatomy_prediction||{}).accuracy)} (baseline ${pct((v.anatomy_prediction||{}).majority_baseline)})</dd></dl></div>
+  </div>
+  <div class="panel"><h3>Failure and success anatomy (2008-21)</h3>${table(O.anatomy.slice(), [
+    {label:"Anatomy",f:r=>`<b>${esc(r.id)}</b> ${esc(r.name)}`,html:1},{label:"Definition",k:"definition"},
+    {label:"Share",num:1,f:r=>pct(r.share),sort:r=>r.share},{label:"Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)},
+    {label:"In best 30%",num:1,f:r=>pct(r.share_top30)},{label:"In poorest 30%",num:1,f:r=>pct(r.share_bottom30)}])}</div>
+  <div class="panel"><h3>Good/bad opportunity × won/lost</h3>${table(O.quadrants.slice(), [
+    {label:"Group",k:"label"},{label:"n",num:1,k:"n"},{label:"Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)},
+    {label:"Heat",num:1,f:r=>num(r.mae,2)},{label:"Best excursion",num:1,f:r=>num(r.mfe,2)},
+    {label:"Main anatomy",f:r=>r.anatomy.slice(0,3).map(x=>esc(x.name)+" "+pct(x.share)).join(" · "),html:1}])}</div>
+  <div class="panel"><h3>New ex-ante archetypes</h3>${table(O.archetypes.slice(), [
+    {label:"Archetype",f:r=>`<b>${esc(r.id)}</b> ${esc(r.name)}`,html:1},{label:"Definition",k:"definition"},
+    {label:"Δ R 2008-17",num:1,f:r=>sgn(r.discovery.delta_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.delta_r)},
+    {label:"Δ R 2018-21",num:1,f:r=>sgn(r.validation.delta_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.delta_r)},{label:"Verdict",k:"verdict"}])}</div>
+  <div class="panel"><h3>Conditions that reverse or only matter in context (replicated)</h3>
+    <p class="note">${(F.context_flips||{}).cells||0} cells tested; about ${Math.round((F.context_flips||{}).expected_false_p05||0)} would pass p&lt;0.05 by luck.</p>
+    ${flips.length?table(flips, [{label:"Condition",k:"name"},{label:"Context",f:r=>esc(r.context)+" = "+esc(r.value),html:1},{label:"Kind",k:"kind"},
+      {label:"Δ here",num:1,f:r=>sgn(r.delta),cls:r=>cls(r.delta)},{label:"Δ overall",num:1,f:r=>sgn(r.overall_delta)},{label:"Δ validation",num:1,f:r=>sgn(r.valid_delta),cls:r=>cls(r.valid_delta)}]):'<p class="note">None replicated.</p>'}</div>
+  ${((F.contrasts||{}).contrasts||[]).map(c=>`<div class="panel"><h3>${esc(c.title)}: ${c.replicated} rules held</h3>${table(c.leaves.slice(), [
+    {label:"Rule",k:"rule"},{label:"2008-17",num:1,f:r=>pct(r.disc_rate)+" (n "+r.disc_n+")"},{label:"2018-21",num:1,f:r=>pct(r.valid_rate)+" (n "+r.valid_n+")"},
+    {label:"Base",num:1,f:r=>pct(c.base_disc)+" / "+pct(c.base_valid)},{label:"Held",f:r=>r.replicated?'<span class="pill good">yes</span>':'',html:1}])}</div>`).join("")}
+  <div class="panel"><h3>Discovered market states (k-means on the decision-time state)</h3>${table(states.slice(), [
+    {label:"State",f:r=>esc(r.description),html:1},{label:"n",num:1,k:"disc_n"},
+    {label:"Lift 2008-17",num:1,f:r=>sgn(r.disc_lift),cls:r=>cls(r.disc_lift)},{label:"Lift 2018-21",num:1,f:r=>sgn(r.valid_lift),cls:r=>cls(r.valid_lift)},
+    {label:"Held",f:r=>r.replicated?'<span class="pill good">yes</span>':'',html:1}])}</div>
+  <div class="panel"><h3>Long vs short by regime (validation)</h3>${table((v.regime_direction||[]).slice(), [
+    {label:"Regime",k:"regime"},{label:"Side",f:r=>dirName(r.direction)},{label:"n",num:1,k:"n"},
+    {label:"All",num:1,f:r=>sgn(r.all_avg_r),cls:r=>cls(r.all_avg_r)},{label:"Best 30%",num:1,f:r=>sgn(r.top_avg_r),cls:r=>cls(r.top_avg_r)},
+    {label:"Poorest 30%",num:1,f:r=>sgn(r.bottom_avg_r),cls:r=>cls(r.bottom_avg_r)}])}</div>
+  ${N.bot?`<div class="panel"><h3>The bot's signals by quality tier, and its near misses (2008-21)</h3>${table(N.bot.by_tier.slice(), [
+    {label:"Tier",k:"tier"},{label:"n",num:1,k:"n"},{label:"Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)},{label:"Won",num:1,f:r=>pct(r.win)}])}
+    ${table((N.near_misses||[]).slice(), [{label:"Filter switched off",k:"name"},{label:"Extra setups",num:1,k:"n"},
+    {label:"Their avg R",num:1,f:r=>sgn(r.all.avg_r),cls:r=>cls(r.all.avg_r)},{label:"Bot avg R",num:1,f:r=>sgn(r.bot_avg_r)},
+    {label:"Best-30% of them",num:1,f:r=>r.rescued_n+" at "+sgn(r.rescued_avg_r)},{label:"Verdict",k:"verdict"}])}<p class="note">${esc(N.note||"")}</p></div>`:""}
+  <div class="panel"><h3>Forward test (model ${esc(K.model_id||"?")}, frozen ${esc(String((K.frozen||{}).frozen_at||"?"))})</h3>
+    <p class="note">${K.predictions||0} predictions logged before their outcome, ${K.resolved||0} resolved. ${K.resolved?`Predicted +1R first ${pct(K.pred_hit1_mean)}, observed ${pct(K.obs_hit1_mean)}; unknown path patterns ${K.unknown_patterns}.`:""}</p>
+    ${(K.recent||[]).length?table(K.recent.slice(), [{label:"Decision",f:r=>esc(r.decision_time.slice(0,16)),html:1},{label:"Setup",k:"setup"},{label:"Side",f:r=>dirName(r.direction)},
+      {label:"Tier",k:"tier"},{label:"Pred R",num:1,f:r=>sgn(r.pred.r)},{label:"Result",num:1,f:r=>sgn(r.outcome.r),cls:r=>cls(r.outcome.r)},{label:"Anatomy",f:r=>esc(r.outcome.anatomy_name),html:1}]):""}</div>
+  <div class="panel"><h3>Examples, as they looked at the time (validation)</h3>${ex.map((x,i)=>`<details class="ex"><summary><b>${dirName(x.direction)} ${esc(x.setup)}</b> · ${esc(x.decision_time)} · ${esc(x.tier)} (decile ${x.decile})</summary>
+    <p>Entry ${x.entry}, stop ${x.stop}, target ${x.target}.</p><ul>${x.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+    <p class="note">Snapshot: ${Object.entries(x.snapshot).map(([k,v])=>esc(k)+" "+esc(v)).join(" · ")}. Warning signs: ${esc([...x.flags,...x.archetypes].join(", ")||"none")}.</p>
+    <p class="note">Earlier look-alikes: ${x.lookalikes.map(l=>esc(l.date.slice(0,10))+" "+esc(l.setup)+" "+sgn(l.r,2)+"R").join(" · ")||"none"}</p>
+    <div id="opp_ex_${i}" class="chart" style="min-height:260px"></div>
+    <details><summary>Reveal what happened</summary><p><b class="${cls(x.outcome.r)}">${sgn(x.outcome.r,2)}R</b> · ${esc(x.outcome.anatomy)} · best ${num(x.outcome.mfe,2)}R, worst ${num(x.outcome.mae,2)}R · ${esc(x.quadrant_label)}</p></details></details>`).join("")}</div>`;
+}
+function oppAfter() {
+  const O = D.opportunity; if (!O || O.error) return;
+  const v = O.evaluation.validation, dec = v.deciles;
+  plot("opp_dec", [{type:"bar", name:"actual", x:dec.map(r=>r.decile), y:dec.map(r=>r.avg_r), marker:{color:dec.map(r=>r.avg_r>0?css("--pos"):css("--mid"))},
+    customdata:dec.map(r=>[r.n,r.hit1]), hovertemplate:"decile %{x}: %{y:+.3f}R · n=%{customdata[0]} · +1R first %{customdata[1]:.0%}<extra></extra>"},
+    {type:"scatter", mode:"lines+markers", name:"predicted", x:dec.map(r=>r.decile), y:dec.map(r=>r.pred_r), line:{color:css("--gold")}}],
+    {xaxis:{title:"quality decile", dtick:1}, yaxis:{title:"avg net R"}});
+  const c = v.calibration.hit1.curve;
+  plot("opp_cal", [{type:"scatter", mode:"lines", x:[0.2,0.6], y:[0.2,0.6], line:{color:css("--mid"), dash:"dot"}, showlegend:false, hoverinfo:"skip"},
+    {type:"scatter", mode:"lines+markers", x:c.map(r=>r.pred), y:c.map(r=>r.obs), line:{color:css("--pos")}, name:"observed",
+     hovertemplate:"predicted %{x:.0%} · observed %{y:.0%}<extra></extra>"}], {xaxis:{title:"predicted", tickformat:".0%"}, yaxis:{title:"observed", tickformat:".0%"}});
+  const h = O.quality_hist, mids = h.bins.slice(0,-1).map((b,i)=>(b+h.bins[i+1])/2);
+  plot("opp_hist", [{type:"bar", name:"won", x:mids, y:h.won, marker:{color:css("--pos")}, opacity:0.75},
+    {type:"bar", name:"lost", x:mids, y:h.lost, marker:{color:css("--neg")}, opacity:0.6}], {barmode:"overlay", xaxis:{title:"predicted net R"}});
+  (D.opp_examples||[]).forEach((x,i) => {
+    const b = x.bars_before;
+    plot("opp_ex_"+i, [{type:"candlestick", x:b.map(r=>r[0]), open:b.map(r=>r[1]), high:b.map(r=>r[2]), low:b.map(r=>r[3]), close:b.map(r=>r[4]),
+      increasing:{line:{color:css("--pos")}}, decreasing:{line:{color:css("--neg")}}, showlegend:false}],
+      {xaxis:{rangeslider:{visible:false}, type:"category", showticklabels:false},
+       shapes:[["entry",x.entry,css("--ink")],["stop",x.stop,css("--neg")],["target",x.target,css("--pos")]].map(([n,y,col])=>({type:"line",xref:"paper",x0:0,x1:1,y0:y,y1:y,line:{color:col,width:1,dash:"dot"}})),
+       margin:{l:52,r:10,t:10,b:10}});
+  });
+}
 /* ------------------------------------------------------------------ tabs */
 const TABS = [
   ["overview","Overview"],["setups","Setups"],["mistakes","Mistake taxonomy"],["atlas","Mistake × remedy"],["counterfactuals","Counterfactuals"],
   ["lookalikes","Look-alikes"],["events","Event studies"],["behaviour","Market behaviour"],["discoveries","Discoveries"],
-  ["experiments","Experiments"],["bot","Your bot"],["profile","Personal edge"],["inspector","Trade inspector"]];
+  ["experiments","Experiments"],["opportunity","Opportunities"],["bot","Your bot"],["profile","Personal edge"],["inspector","Trade inspector"]];
 const R = {};
 
 function overview() {
@@ -872,7 +964,7 @@ function show() {
 
 const VIEWS = {overview:[overview,overviewAfter], setups:[setups,setupsAfter], mistakes:[mistakes,mistakesAfter],
   atlas:[atlasView,atlasAfter], counterfactuals:[counterfactuals,counterfactualsAfter], lookalikes:[lookalikes,null], behaviour:[behaviour,behaviourAfter],
-  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], bot:[botView,botAfter], profile:[personalView,personalAfter], inspector:[inspector,inspectorAfter]};
+  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], opportunity:[oppView,oppAfter], bot:[botView,botAfter], profile:[personalView,personalAfter], inspector:[inspector,inspectorAfter]};
 function route() {
   const id = (location.hash||"#overview").slice(1); const key = VIEWS[id] ? id : "overview";
   $("#tabs").innerHTML = TABS.map(([k,l]) => `<a href="#${k}" class="${k===key?'on':''}">${l}</a>`).join("");

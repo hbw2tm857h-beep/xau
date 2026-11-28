@@ -21,7 +21,7 @@ from .stats import jsonable, benjamini_hochberg
 LEDGER = STORE / "experiments.jsonl"
 # Records scored outside the engine (their specs are not engine-replayable): bot rules, bot transfer
 # candidates, personal tests. They stay in the ledger and the trial counts, but the engine never re-runs them.
-EXTERNAL_ORIGINS = {"bot", "bot_transfer", "personal"}
+EXTERNAL_ORIGINS = {"bot", "bot_transfer", "personal", "opportunity"}
 DISCOVERIES = STORE / "discoveries.json"
 
 
@@ -85,7 +85,8 @@ class Ledger:
         return (hid, split) in self._tested
 
     def n_trials(self, include_legacy: bool = True) -> int:
-        n = sum(1 for r in self.records() if r.get("split") == "discovery")
+        # a record may stand for a block of tests (e.g. a fingerprint search over many cells)
+        n = sum(int(r.get("trials", 1)) for r in self.records() if r.get("split") == "discovery")
         return n + (legacy_trial_count() if include_legacy else 0)
 
     def sharpe_var(self) -> float:
