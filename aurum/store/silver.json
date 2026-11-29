@@ -1,0 +1,319 @@
+{
+ "data_end": "2026-11-13 21:00:00",
+ "holdout_data_complete": false,
+ "hypotheses": {
+  "S2": {
+   "gold 1.0 ATR": {
+    "discovery": {
+     "n": 2652,
+     "avg_r": -0.10376,
+     "t": -4.64487,
+     "win": 0.39857,
+     "pf": 0.81371,
+     "avg_r_1p5x": -0.16074
+    },
+    "validation": {
+     "n": 970,
+     "avg_r": -0.12975,
+     "t": -3.18676,
+     "win": 0.38866,
+     "pf": 0.79972,
+     "avg_r_1p5x": -0.2115
+    },
+    "holdout": {
+     "n": 1362
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 2439,
+     "time": 1506,
+     "target": 1039
+    }
+   },
+   "gold 1.5 ATR": {
+    "discovery": {
+     "n": 1674,
+     "avg_r": -0.08513,
+     "t": -3.10171,
+     "win": 0.41278,
+     "pf": 0.83955,
+     "avg_r_1p5x": -0.13807
+    },
+    "validation": {
+     "n": 528,
+     "avg_r": -0.08671,
+     "t": -1.54685,
+     "win": 0.39773,
+     "pf": 0.86324,
+     "avg_r_1p5x": -0.16776
+    },
+    "holdout": {
+     "n": 778
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 1432,
+     "time": 949,
+     "target": 599
+    }
+   },
+   "gold 2.0 ATR": {
+    "discovery": {
+     "n": 990,
+     "avg_r": -0.08108,
+     "t": -2.37567,
+     "win": 0.42323,
+     "pf": 0.83694,
+     "avg_r_1p5x": -0.12899
+    },
+    "validation": {
+     "n": 258,
+     "avg_r": -0.02913,
+     "t": -0.35897,
+     "win": 0.4031,
+     "pf": 0.95191,
+     "avg_r_1p5x": -0.10951
+    },
+    "holdout": {
+     "n": 371
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 733,
+     "time": 582,
+     "target": 304
+    }
+   }
+  },
+  "S3": {
+   "z 1.5": {
+    "discovery": {
+     "n": 107,
+     "avg_r": -0.07195,
+     "t": -0.66144,
+     "win": 0.42056,
+     "pf": 0.86209,
+     "avg_r_1p5x": -0.08219
+    },
+    "validation": {
+     "n": 40,
+     "avg_r": -0.05639,
+     "t": -0.31054,
+     "win": 0.4,
+     "pf": 0.8932,
+     "avg_r_1p5x": -0.06972
+    },
+    "holdout": {
+     "n": 58
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 102,
+     "time": 53,
+     "z_exit": 50
+    }
+   },
+   "z 2.0": {
+    "discovery": {
+     "n": 52,
+     "avg_r": -0.06926,
+     "t": -0.41654,
+     "win": 0.40385,
+     "pf": 0.87723,
+     "avg_r_1p5x": -0.07982
+    },
+    "validation": {
+     "n": 27,
+     "avg_r": -0.08992,
+     "t": -0.43688,
+     "win": 0.37037,
+     "pf": 0.82478,
+     "avg_r_1p5x": -0.10249
+    },
+    "holdout": {
+     "n": 27
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 54,
+     "time": 33,
+     "z_exit": 19
+    }
+   },
+   "z 2.5": {
+    "discovery": {
+     "n": 15,
+     "avg_r": -0.42161,
+     "t": -1.66749,
+     "win": 0.26667,
+     "pf": 0.39855,
+     "avg_r_1p5x": -0.43214
+    },
+    "validation": {
+     "n": 11,
+     "avg_r": -0.16987,
+     "t": -0.48277,
+     "win": 0.27273,
+     "pf": 0.71218,
+     "avg_r_1p5x": -0.18126
+    },
+    "holdout": {
+     "n": 9
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 21,
+     "time": 10,
+     "z_exit": 4
+    }
+   }
+  },
+  "S4": {
+   "confirmed": {
+    "discovery": {
+     "n": 971,
+     "avg_r": -0.16439,
+     "t": -4.57095,
+     "win": 0.3759,
+     "pf": 0.71779,
+     "avg_r_1p5x": -0.21623
+    },
+    "validation": {
+     "n": 368,
+     "avg_r": -0.13308,
+     "t": -2.17384,
+     "win": 0.38587,
+     "pf": 0.77754,
+     "avg_r_1p5x": -0.20148
+    },
+    "holdout": {
+     "n": 414
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 817,
+     "time": 652,
+     "target": 284
+    }
+   },
+   "unconfirmed": {
+    "discovery": {
+     "n": 567,
+     "avg_r": -0.15496,
+     "t": -3.12035,
+     "win": 0.36861,
+     "pf": 0.74728,
+     "avg_r_1p5x": -0.21643
+    },
+    "validation": {
+     "n": 241,
+     "avg_r": -0.04675,
+     "t": -0.59212,
+     "win": 0.42739,
+     "pf": 0.91924,
+     "avg_r_1p5x": -0.11989
+    },
+    "holdout": {
+     "n": 356
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 546,
+     "time": 402,
+     "target": 216
+    }
+   }
+  },
+  "S1": {
+   "h4_trend": {
+    "discovery": {
+     "n": 55,
+     "avg_r": 0.21205,
+     "t": 1.40315,
+     "win": 0.58182,
+     "pf": 1.49542,
+     "avg_r_1p5x": 0.19993
+    },
+    "validation": {
+     "n": 24,
+     "avg_r": -0.14669,
+     "t": -0.65023,
+     "win": 0.41667,
+     "pf": 0.75379,
+     "avg_r_1p5x": -0.15745
+    },
+    "holdout": {
+     "n": 66
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "h4_stop": 99,
+     "h4_target": 46
+    }
+   },
+   "inside_day": {
+    "discovery": {
+     "n": 376,
+     "avg_r": 0.09876,
+     "t": 0.70332,
+     "win": 0.40691,
+     "pf": 1.25901,
+     "avg_r_1p5x": 0.06203
+    },
+    "validation": {
+     "n": 175,
+     "avg_r": -0.01055,
+     "t": -0.15343,
+     "win": 0.44,
+     "pf": 0.96792,
+     "avg_r_1p5x": -0.04821
+    },
+    "holdout": {
+     "n": 169
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "ib_close": 568,
+     "ib_stop": 152
+    }
+   },
+   "trend": {
+    "discovery": {
+     "n": 66,
+     "avg_r": 0.24349,
+     "t": 1.87034,
+     "win": 0.63636,
+     "pf": 1.64285,
+     "avg_r_1p5x": 0.22138
+    },
+    "validation": {
+     "n": 30,
+     "avg_r": 0.02361,
+     "t": 0.11933,
+     "win": 0.53333,
+     "pf": 1.04837,
+     "avg_r_1p5x": 0.00282
+    },
+    "holdout": {
+     "n": 89
+    },
+    "holdout_status": "sealed",
+    "verdict": "rejected in discovery",
+    "exits": {
+     "stop": 125,
+     "target": 60
+    }
+   }
+  }
+ }
+}

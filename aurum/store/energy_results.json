@@ -1,0 +1,145 @@
+{
+ "plan": "aurum/ENERGY_PLAN.md",
+ "trades": 1968,
+ "results": {
+  "N1": {
+   "discovery": {
+    "favoured": 0.13759,
+    "rest": 0.07925,
+    "n_fav": 593,
+    "n_rest": 459,
+    "diff": 0.05833,
+    "t": 0.89236,
+    "by_strategy": {
+     "h4_trend": {
+      "favoured": 0.095,
+      "n_fav": 165,
+      "rest": 0.109,
+      "n_rest": 96
+     },
+     "inside_day": {
+      "favoured": 0.1,
+      "n_fav": 218,
+      "rest": 0.083,
+      "n_rest": 190
+     },
+     "trend": {
+      "favoured": 0.21,
+      "n_fav": 210,
+      "rest": 0.059,
+      "n_rest": 173
+     }
+    }
+   },
+   "validation": {
+    "favoured": 0.09332,
+    "rest": 0.05595,
+    "n_fav": 219,
+    "n_rest": 188,
+    "diff": 0.03737,
+    "t": 0.35271,
+    "by_strategy": {
+     "h4_trend": {
+      "favoured": -0.03,
+      "n_fav": 60,
+      "rest": -0.081,
+      "n_rest": 62
+     },
+     "inside_day": {
+      "favoured": 0.049,
+      "n_fav": 83,
+      "rest": 0.134,
+      "n_rest": 67
+     },
+     "trend": {
+      "favoured": 0.239,
+      "n_fav": 76,
+      "rest": 0.111,
+      "n_rest": 59
+     }
+    }
+   }
+  },
+  "N2": {
+   "discovery": {
+    "favoured": 0.02525,
+    "rest": 0.21449,
+    "n_fav": 569,
+    "n_rest": 483,
+    "diff": -0.18923,
+    "t": -2.93721,
+    "by_strategy": {
+     "h4_trend": {
+      "favoured": 0.033,
+      "n_fav": 142,
+      "rest": 0.181,
+      "n_rest": 119
+     },
+     "inside_day": {
+      "favoured": 0.002,
+      "n_fav": 218,
+      "rest": 0.196,
+      "n_rest": 190
+     },
+     "trend": {
+      "favoured": 0.045,
+      "n_fav": 209,
+      "rest": 0.257,
+      "n_rest": 174
+     }
+    }
+   },
+   "validation": {
+    "favoured": 0.07329,
+    "rest": 0.07925,
+    "n_fav": 218,
+    "n_rest": 189,
+    "diff": -0.00595,
+    "t": -0.05642,
+    "by_strategy": {
+     "h4_trend": {
+      "favoured": -0.111,
+      "n_fav": 60,
+      "rest": -0.003,
+      "n_rest": 62
+     },
+     "inside_day": {
+      "favoured": 0.101,
+      "n_fav": 86,
+      "rest": 0.069,
+      "n_rest": 64
+     },
+     "trend": {
+      "favoured": 0.194,
+      "n_fav": 72,
+      "rest": 0.171,
+      "n_rest": 63
+     }
+    }
+   }
+  },
+  "N3": {
+   "discovery": {
+    "months": 118,
+    "diff": -0.02976,
+    "t": -0.25755,
+    "sharpe_plain": 0.97301,
+    "sharpe_weighted": 0.87793,
+    "trades": 1052
+   },
+   "validation": {
+    "months": 49,
+    "diff": 0.11646,
+    "t": 0.56617,
+    "sharpe_plain": 0.56746,
+    "sharpe_weighted": 0.64393,
+    "trades": 407
+   }
+  }
+ },
+ "verdicts": {
+  "N1": "rejected",
+  "N2": "rejected",
+  "N3": "rejected"
+ }
+}

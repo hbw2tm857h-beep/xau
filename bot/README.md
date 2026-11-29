@@ -24,7 +24,9 @@ run commits; `src/data.js` mirrors `track_record.py`, so the bot and
 3. `npx wrangler deploy`.
 4. In the portal, set the Interactions Endpoint URL to the Worker's URL.
    Discord sends a signed PING, and the Worker registers the slash commands
-   on the server when it receives it. Saving the URL again re-registers them.
+   on the server when it receives it. Saving the URL again re-registers them, or, without the portal:
+   `curl -X POST -H "x-admin-key: $ADMIN_KEY" https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/register`
+   (ADMIN_KEY is a Worker secret; anything without it gets 403).
 5. Invite the app with the `bot` and `applications.commands` scopes and the
    Manage Roles permission, then drag its role above Gold, Crypto and
    US indices so `/alerts` can change them.
