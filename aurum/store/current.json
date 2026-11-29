@@ -1,0 +1,817 @@
+{
+ "tests": {
+  "F1": {
+   "disc": {
+    "n": 276,
+    "avg_r": -0.04912,
+    "t": -0.46855,
+    "p": 0.6803,
+    "avg_r_1p5x": -0.05862
+   },
+   "val": {
+    "n": 105,
+    "avg_r": 0.39866,
+    "t": 2.58781,
+    "p": 0.00483,
+    "avg_r_1p5x": 0.38912
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.6439,
+    "2019": 0.55187,
+    "2020": 0.33478,
+    "2021": 0.09099
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "F2": {
+   "disc": {
+    "n": 81,
+    "avg_r": -0.13359,
+    "t": -0.34408,
+    "p": 0.63461,
+    "avg_r_1p5x": -0.14288
+   },
+   "val": {
+    "n": 34,
+    "avg_r": 1.16585,
+    "t": 2.12608,
+    "p": 0.01675,
+    "avg_r_1p5x": 1.15593
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.8909,
+    "2019": 1.88284,
+    "2020": 1.54982,
+    "2021": -0.47459
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C1": {
+   "disc": {
+    "n": 226,
+    "avg_r": -0.09079,
+    "t": -0.89342,
+    "p": 0.81418,
+    "avg_r_1p5x": -0.10031
+   },
+   "val": {
+    "n": 64,
+    "avg_r": 0.05477,
+    "t": 0.31538,
+    "p": 0.37624,
+    "avg_r_1p5x": 0.04439
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.20835,
+    "2019": 0.28316,
+    "2020": -1.45226,
+    "2021": 0.16007
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C2": {
+   "disc": {
+    "n": 54,
+    "avg_r": -0.25759,
+    "t": -0.57411,
+    "p": 0.71705,
+    "avg_r_1p5x": -0.26698
+   },
+   "val": {
+    "n": 8,
+    "avg_r": -0.23233,
+    "t": -0.41572,
+    "p": 0.66119,
+    "avg_r_1p5x": -0.24376
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -0.26115,
+    "2019": -0.14587
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C3": {
+   "disc": {
+    "n": 222,
+    "avg_r": 0.12535,
+    "t": 1.29416,
+    "p": 0.09781,
+    "avg_r_1p5x": 0.10423
+   },
+   "val": {
+    "n": 69,
+    "avg_r": -0.09447,
+    "t": -0.57534,
+    "p": 0.71747,
+    "avg_r_1p5x": -0.1217
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 0.22664,
+    "2019": -0.18169,
+    "2020": 0.42855,
+    "2021": -0.53045
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C4": {
+   "disc": {
+    "n": 55,
+    "avg_r": 0.38316,
+    "t": 0.88195,
+    "p": 0.1889,
+    "avg_r_1p5x": 0.36197
+   },
+   "val": {
+    "n": 14,
+    "avg_r": -0.17014,
+    "t": -0.30907,
+    "p": 0.62136,
+    "avg_r_1p5x": -0.19789
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -0.68869,
+    "2019": 5.07496,
+    "2020": -0.17056,
+    "2021": -0.74702
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C5": {
+   "disc": {
+    "n": 100,
+    "avg_r": -0.20714,
+    "t": -1.20744,
+    "p": 0.88637,
+    "avg_r_1p5x": -0.2306
+   },
+   "val": {
+    "n": 76,
+    "avg_r": 0.01505,
+    "t": 0.10448,
+    "p": 0.45839,
+    "avg_r_1p5x": -0.0061
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.0961,
+    "2019": -0.19809,
+    "2020": 0.25557,
+    "2021": -0.05193
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C6": {
+   "disc": {
+    "n": 26,
+    "avg_r": 0.17259,
+    "t": 0.35902,
+    "p": 0.35979,
+    "avg_r_1p5x": 0.15008
+   },
+   "val": {
+    "n": 18,
+    "avg_r": -0.30089,
+    "t": -0.44695,
+    "p": 0.67254,
+    "avg_r_1p5x": -0.32356
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 1.80283,
+    "2019": 0.56664,
+    "2020": -1.21522,
+    "2021": -2.51364
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C7": {
+   "disc": {
+    "n": 132,
+    "avg_r": 0.01682,
+    "t": 0.11653,
+    "p": 0.45361,
+    "avg_r_1p5x": 0.00265
+   },
+   "val": {
+    "n": 62,
+    "avg_r": -0.01213,
+    "t": -0.06142,
+    "p": 0.52449,
+    "avg_r_1p5x": -0.02466
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 0.40733,
+    "2019": 0.08349,
+    "2020": -0.67941,
+    "2021": 0.39687
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C8": {
+   "disc": {
+    "n": 22,
+    "avg_r": 0.0397,
+    "t": 0.0638,
+    "p": 0.47457,
+    "avg_r_1p5x": 0.02422
+   },
+   "val": {
+    "n": 13,
+    "avg_r": -0.43356,
+    "t": -0.62077,
+    "p": 0.73262,
+    "avg_r_1p5x": -0.44586
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -0.17889,
+    "2019": 1.86624,
+    "2020": -2.06812
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C9": {
+   "disc": {
+    "n": 97,
+    "avg_r": -0.34163,
+    "t": -2.02,
+    "p": 0.97831,
+    "avg_r_1p5x": -0.35909
+   },
+   "val": {
+    "n": 77,
+    "avg_r": 0.0866,
+    "t": 0.50004,
+    "p": 0.30852,
+    "avg_r_1p5x": 0.06836
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.08808,
+    "2019": 0.15572,
+    "2020": 0.35374,
+    "2021": -0.34689
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "C10": {
+   "disc": {
+    "n": 26,
+    "avg_r": -0.85436,
+    "t": -1.24849,
+    "p": 0.89407,
+    "avg_r_1p5x": -0.87177
+   },
+   "val": {
+    "n": 16,
+    "avg_r": -1.07599,
+    "t": -1.09952,
+    "p": 0.86423,
+    "avg_r_1p5x": -1.09314
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -1.70663,
+    "2019": -0.4604,
+    "2020": -2.26952
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C11": {
+   "disc": {
+    "n": 15,
+    "avg_r": -0.14189,
+    "t": -0.71094,
+    "p": 0.76144,
+    "avg_r_1p5x": -0.17398
+   },
+   "val": {
+    "n": 446,
+    "avg_r": -0.08066,
+    "t": -1.18682,
+    "p": 0.88235,
+    "avg_r_1p5x": -0.11005
+   },
+   "markets": 6,
+   "disc_share": 0.0,
+   "val_share": 0.33333,
+   "val_years": {
+    "2018": 0.05048,
+    "2019": -0.09701,
+    "2020": 0.0202,
+    "2021": -0.3108
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "C12": {
+   "disc": {
+    "n": 4,
+    "avg_r": -1.76259,
+    "t": -1.06634,
+    "p": 0.85686,
+    "avg_r_1p5x": -1.7942
+   },
+   "val": {
+    "n": 110,
+    "avg_r": -0.40998,
+    "t": -1.18143,
+    "p": 0.88128,
+    "avg_r_1p5x": -0.43989
+   },
+   "markets": 6,
+   "disc_share": null,
+   "val_share": 0.5,
+   "val_years": {
+    "2018": 0.14882,
+    "2019": -0.67888,
+    "2020": -0.2312,
+    "2021": -0.83323
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "R1": {
+   "disc": {
+    "n": 327,
+    "avg_r": 0.11115,
+    "t": 1.2222,
+    "p": 0.11082,
+    "avg_r_1p5x": 0.10172
+   },
+   "val": {
+    "n": 130,
+    "avg_r": -0.04289,
+    "t": -0.28942,
+    "p": 0.61387,
+    "avg_r_1p5x": -0.05265
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 0.09536,
+    "2019": -0.40103,
+    "2020": 0.14315,
+    "2021": 0.00483
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "R2": {
+   "disc": {
+    "n": 329,
+    "avg_r": 0.00701,
+    "t": 0.07979,
+    "p": 0.4682,
+    "avg_r_1p5x": -0.00253
+   },
+   "val": {
+    "n": 128,
+    "avg_r": -0.27524,
+    "t": -2.00286,
+    "p": 0.9774,
+    "avg_r_1p5x": -0.28503
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 0.12725,
+    "2019": -0.51841,
+    "2020": -0.39002,
+    "2021": -0.35803
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "R3": {
+   "disc": {
+    "n": 332,
+    "avg_r": 0.10032,
+    "t": 1.13482,
+    "p": 0.12823,
+    "avg_r_1p5x": 0.0909
+   },
+   "val": {
+    "n": 153,
+    "avg_r": -0.00074,
+    "t": -0.00569,
+    "p": 0.50227,
+    "avg_r_1p5x": -0.01046
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -0.5045,
+    "2019": -0.21715,
+    "2020": 0.31127,
+    "2021": 0.27228
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "R4": {
+   "disc": {
+    "n": 307,
+    "avg_r": 0.012,
+    "t": 0.14063,
+    "p": 0.44408,
+    "avg_r_1p5x": 0.00138
+   },
+   "val": {
+    "n": 116,
+    "avg_r": 0.03557,
+    "t": 0.23929,
+    "p": 0.40544,
+    "avg_r_1p5x": 0.02239
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.12278,
+    "2019": -0.1698,
+    "2020": -0.071,
+    "2021": 0.32592
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "R5": {
+   "disc": {
+    "n": 2148,
+    "avg_r": 0.03871,
+    "t": 0.62697,
+    "p": 0.26534,
+    "avg_r_1p5x": 0.02816
+   },
+   "val": {
+    "n": 812,
+    "avg_r": 0.08854,
+    "t": 0.74368,
+    "p": 0.22854,
+    "avg_r_1p5x": 0.07626
+   },
+   "markets": 7,
+   "disc_share": 0.85714,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.37753,
+    "2019": -0.05782,
+    "2020": -0.4397,
+    "2021": 0.25835
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "V1": {
+   "disc": {
+    "n": 94,
+    "avg_r": 0.61805,
+    "t": 1.86533,
+    "p": 0.03107,
+    "avg_r_1p5x": 0.60497
+   },
+   "val": {
+    "n": 138,
+    "avg_r": -0.18459,
+    "t": -0.47479,
+    "p": 0.68253,
+    "avg_r_1p5x": -0.19594
+   },
+   "markets": 4,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -0.75295,
+    "2019": -0.11767,
+    "2020": -1.19635,
+    "2021": 1.18143
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "V2": {
+   "disc": {
+    "n": 56,
+    "avg_r": 1.63937,
+    "t": 2.78635,
+    "p": 0.00267,
+    "avg_r_1p5x": 1.62724
+   },
+   "val": {
+    "n": 88,
+    "avg_r": 0.17698,
+    "t": 0.2486,
+    "p": 0.40184,
+    "avg_r_1p5x": 0.16696
+   },
+   "markets": 4,
+   "disc_share": 1.0,
+   "val_share": 0.75,
+   "val_years": {
+    "2018": -0.59043,
+    "2019": 1.78614,
+    "2020": -0.53217,
+    "2021": 2.86495
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "V3": {
+   "disc": {
+    "n": 31,
+    "avg_r": -0.05972,
+    "t": -0.2222,
+    "p": 0.58792,
+    "avg_r_1p5x": -0.06875
+   },
+   "val": {
+    "n": 13,
+    "avg_r": 0.15075,
+    "t": 0.19659,
+    "p": 0.42207,
+    "avg_r_1p5x": 0.1411
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": -0.53799,
+    "2019": -0.8717,
+    "2020": 1.23236
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  },
+  "V4": {
+   "disc": {
+    "n": 342,
+    "avg_r": 0.04459,
+    "t": 0.24737,
+    "p": 0.40231,
+    "avg_r_1p5x": 0.03213
+   },
+   "val": {
+    "n": 216,
+    "avg_r": 0.10186,
+    "t": 0.39936,
+    "p": 0.34481,
+    "avg_r_1p5x": 0.08596
+   },
+   "markets": 6,
+   "disc_share": 0.66667,
+   "val_share": 0.66667,
+   "val_years": {
+    "2018": 0.03169,
+    "2019": 0.55422,
+    "2020": 0.96548,
+    "2021": -0.77625
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "E1": {
+   "disc": {
+    "n": 109,
+    "avg_r": 1.01966,
+    "t": 1.55399,
+    "p": 0.06009,
+    "avg_r_1p5x": 0.95721
+   },
+   "val": {
+    "n": 46,
+    "avg_r": -0.2067,
+    "t": -0.24844,
+    "p": 0.5981,
+    "avg_r_1p5x": -0.26606
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -1.1627,
+    "2019": -0.50375,
+    "2020": -0.31789,
+    "2021": 0.73361
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "E2": {
+   "disc": {
+    "n": 104,
+    "avg_r": 0.98946,
+    "t": 0.93591,
+    "p": 0.17466,
+    "avg_r_1p5x": 0.92655
+   },
+   "val": {
+    "n": 44,
+    "avg_r": -1.39963,
+    "t": -1.0298,
+    "p": 0.84845,
+    "avg_r_1p5x": -1.45822
+   },
+   "markets": 1,
+   "disc_share": 1.0,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": 0.88671,
+    "2019": -2.12651,
+    "2020": -0.9789,
+    "2021": -2.66307
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "E3": {
+   "disc": {
+    "n": 643,
+    "avg_r": 0.00694,
+    "t": 0.0212,
+    "p": 0.49154,
+    "avg_r_1p5x": -0.05619
+   },
+   "val": {
+    "n": 263,
+    "avg_r": -0.91226,
+    "t": -1.70254,
+    "p": 0.95567,
+    "avg_r_1p5x": -0.98674
+   },
+   "markets": 7,
+   "disc_share": 0.71429,
+   "val_share": 0.0,
+   "val_years": {
+    "2018": -1.09068,
+    "2019": -1.0482,
+    "2020": -1.60729,
+    "2021": -0.60505
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "E4": {
+   "disc": {
+    "n": 87,
+    "avg_r": -2.38932,
+    "t": -1.32328,
+    "p": 0.90713,
+    "avg_r_1p5x": -2.47626
+   },
+   "val": {
+    "n": 112,
+    "avg_r": 0.03708,
+    "t": 0.03935,
+    "p": 0.48431,
+    "avg_r_1p5x": -0.0449
+   },
+   "markets": 4,
+   "disc_share": 0.0,
+   "val_share": 0.75,
+   "val_years": {
+    "2018": -1.83555,
+    "2019": 1.99488,
+    "2020": 1.32192,
+    "2021": -1.40972
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "X1": {
+   "disc": {
+    "n": 149,
+    "avg_r": -0.00121,
+    "t": -0.01001,
+    "p": 0.50399,
+    "avg_r_1p5x": -0.01266
+   },
+   "val": {
+    "n": 131,
+    "avg_r": 0.13061,
+    "t": 1.00485,
+    "p": 0.15748,
+    "avg_r_1p5x": 0.11779
+   },
+   "markets": 1,
+   "disc_share": 0.0,
+   "val_share": 1.0,
+   "val_years": {
+    "2018": 0.16923,
+    "2019": -0.12021,
+    "2020": 0.24726,
+    "2021": 0.27985
+   },
+   "bh": false,
+   "verdict": "rejected in discovery",
+   "holdout": null
+  },
+  "X2": {
+   "disc": {
+    "n": 0,
+    "avg_r": null,
+    "t": null,
+    "p": 1.0,
+    "avg_r_1p5x": null
+   },
+   "val": {
+    "n": 54,
+    "avg_r": 0.01988,
+    "t": 0.10849,
+    "p": 0.4568,
+    "avg_r_1p5x": 0.00885
+   },
+   "markets": 1,
+   "disc_share": null,
+   "val_share": 1.0,
+   "val_years": {
+    "2020": 0.05527,
+    "2021": 0.00067
+   },
+   "bh": false,
+   "verdict": "too little history",
+   "holdout": null
+  }
+ },
+ "gate": {
+  "disc_n": 60,
+  "val_n": 30,
+  "val_t": 2.0,
+  "q": 0.05,
+  "share": 0.6,
+  "hold_t": 2.0
+ }
+}

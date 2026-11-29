@@ -145,3 +145,41 @@ like every other candidate. It reaches members only if it holds on live data and
 4. A monthly workflow for Part A (`live_watch.py`), posting to the staff webhook only.
 
 Nothing here changes the bot's live rules or alerts.
+
+## Results (29 November 2026)
+
+`aurum.current.run()`; 29 tests, BH q 0.05. **None passed discovery, so every holdout stays sealed.**
+Net R per trade in the market's ATR after costs (discovery 2008-2017, validation 2018-2021):
+
+| Test | Discovery n | R | t | Validation n | R | t | Verdict |
+|---|---|---|---|---|---|---|---|
+| F1 GLD 5-day flow, gold | 276 | −0.05 | −0.5 | 105 | +0.40 | 2.6 | rejected |
+| F2 GLD 20-day flow, gold | 81 | −0.13 | −0.3 | 34 | +1.17 | 2.1 | rejected |
+| C1 / C3 / C5 / C7 / C9 crowd change (gold, silver, copper, WTI, gas) | 97-226 | −0.34 to +0.13 | −2.0 to 1.3 | | | | rejected |
+| C2 / C4 / C6 / C8 / C10 fade the crowd | 22-55 | | | | | | too little history |
+| C11 / C12 softs | 4-15 | | | | | | too little history (data from 2017) |
+| R1 real yields, gold | 327 | +0.11 | 1.2 | 130 | −0.04 | −0.3 | rejected |
+| R2 dollar, gold | 329 | +0.01 | 0.1 | 128 | −0.28 | −2.0 | rejected |
+| R3 breakevens, gold | 332 | +0.10 | 1.1 | 153 | −0.00 | −0.0 | rejected |
+| R4 2-year yield, USDJPY | 307 | +0.01 | 0.1 | 116 | +0.04 | 0.2 | rejected |
+| R5 2-year yield, USD majors | 2,148 | +0.04 | 0.6 | 812 | +0.09 | 0.7 | rejected |
+| V1 VIX spike, buy indices | 94 | +0.62 | 1.9 | 138 | −0.19 | −0.5 | rejected |
+| V2 VIX curve inverted, buy indices | 56 | +1.64 | 2.8 | 88 | +0.18 | 0.2 | too little history |
+| V3 gold volatility spike | 31 | | | | | | too little history |
+| V4 VIX spike, short yen crosses | 342 | +0.04 | 0.2 | 216 | +0.10 | 0.4 | rejected |
+| E1 / E2 gold after a big release, 24h / 72h | 109 / 104 | +1.02 / +0.99 | 1.6 / 0.9 | 46 / 44 | −0.21 / −1.40 | | rejected |
+| E3 USD majors after a big release | 643 | +0.01 | 0.0 | 263 | −0.91 | −1.7 | rejected |
+| E4 US indices after a big release | 87 | −2.39 | −1.3 | 112 | +0.04 | 0.0 | rejected |
+| X1 oil, USDCAD | 149 | −0.00 | −0.0 | 131 | +0.13 | 1.0 | rejected |
+| X2 Bitcoin funding | 0 | | | 54 | +0.02 | 0.1 | too little history (data from 2019) |
+
+What it says:
+
+* **None of these sources predicts direction on its own** at the horizons it naturally moves on.
+* **GLD flows changed character over time**: against the trade in 2008-2017, with it in 2018-2021 (t 2.6),
+  matching round 37's filter result in the later years. An effect that flips between eras is not one to
+  trade on history; Part A's live tracking is the right judge.
+* **Gold after a big release** drifts with the release hour in discovery (+1.0 ATR over 24 hours) and gives
+  it back in validation, so the post-release lead of rounds 23, 31 and 38 does not stand alone either.
+* **The VIX curve inverting** was the strongest discovery result but had only 56 trades and nothing in
+  validation.
