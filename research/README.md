@@ -1115,3 +1115,15 @@ Round 18 found nothing in volume, but it had only Dukascopy's proxy volume, whic
 - **The free data is the limit.** Six years of daily volume give about 245 trend trades, so only a very large effect could pass. A longer real series (Databento's 1-minute GC bars go back to June 2010) is the only way to settle the dry-up lead. It is not worth buying on this evidence alone.
 - **Nothing changes in the bot.**
 
+## Strategy factory, batch 1 (27 Nov 2026)
+
+`factory.py`, `factory_batch1.md`, `factory_batch1.json`; design in `FACTORY.md`. Rules committed (fa45d97) before the first run. 268,128 rules on 19 markets; 8,587 passed the 2008-19 build test; the best 20 that beat random entries and did not duplicate each other were cut once on 2020-26 at p < 0.0025. **0 of 20 passed.** All 20 were versions of one entry, a break of the London first-hour range (mostly GBPUSD and EURUSD); 16 of them were still positive in 2020-26 and five came within a factor of four of the bar. hypotheses_tested rises from 1,421 to 1,441 (recorded here only). See `factory_batch1.md` for the proposals for batch 2.
+
+## Strategy factory, batch 2 (27 Nov 2026)
+
+`factory_batch2.py`, `factory_batch2.md`. Committed (6204f13) before the run. Part A: batch 1's five London first-hour near misses all hold at 1.5 times costs. Part B: with at most 3 rules per entry family and the London first-hour family left out, 18 rules were cut on 2020-26 and **1 passed**: a Nasdaq 100 hourly 55-candle breakout, buys only, with the 12-month return up and a 2-ATR trail (+0.262R, 568 trades, p 0.0021 against 0.0028). A check after the result shows about 40% of that is Nasdaq's rise (random buys with the same exit made +0.10R; the rule beat them at p 0.013). hypotheses_tested rises from 1,441 to 1,459 (recorded here only). Six candidates proposed for silent tracking.
+
+
+## Strategy factory, live tracking (28 Nov 2026)
+
+`../factory_live.py`, `../dukascopy_feed.py`, `factory_live_check.py`, workflow `factory.yml`. The six batch 2 candidates (the Nasdaq breakout and the five London first-hour rules at 1.5 times costs) are tracked silently on Dukascopy candles by the research harness itself. Closed trades are journalled as nursery candidates and posted only to #candidate-tracking. Replay checks are identical to the full-history research run: with a 450-day window, and when stepped every 4 hours over 60 days (98 trades, none missing or extra). Details in FACTORY.md, "Step 2 as built". No new hypotheses.
