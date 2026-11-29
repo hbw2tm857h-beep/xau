@@ -538,3 +538,13 @@ when gold has run without it (S2, −0.08 to −0.10R), gold confirming a silver
 rules repeat round 10's result on silver (S1: trend +0.24R in discovery on 66 trades, t 1.87, flat in
 validation). Two of the four hypotheses overlap earlier rounds that used the older silver file; the plan
 records that. S5 (Aurum's own layer on silver) runs when the full Dukascopy download lands.
+
+## The language sweep (29 November 2026)
+
+`aurum/sweep.py` read every bar of 68 markets on M15, M30, H1, H4 and D in ten slots (the five
+language slots plus Side, Range, Day, Rhythm and Kin) and scored every phrase of up to three words with
+three fixed test trades, after costs, with cluster-robust statistics and a false-discovery correction
+(plan and results in `aurum/SWEEP_PLAN.md`). About 2.5 million tests across rounds 1, 1b and 2 found
+nothing that survives validation, so every holdout stays sealed. The nearest real result is daily S&P 500
+momentum at a 100-day high (t 4.8 in discovery, t 2.0 in validation), which is short of the bar.
+
