@@ -81,8 +81,13 @@ MARKETS: dict[str, Market] = {
                   CostModel(spread_min=0.0, spread_bps=1.5, slip_atr=0.02),
                   _splits(("2019-01-01", "2022-06-30 23:59"), ("2022-07-01", "2023-12-31 23:59"), "2024-01-01"), 2021,
                   "spread 1.5 bp (about 0.35 points), slippage 2% of an hourly ATR, x3 in news"),
+    # Silver: gold's split years, so the two metals are judged on the same history.
+    "xag": Market("xag", "Silver", "xagusd_h1.csv.gz", "XAGUSD", "metal",
+                  CostModel(spread_min=0.0, spread_bps=8.0, slip_atr=0.03, news_mult=2.0, rollover_mult=1.5),
+                  _splits(("2008-01-01", "2017-12-31 23:59"), ("2018-01-01", "2021-12-31 23:59"), "2022-01-01"), 2011,
+                  "spread 8 bp (about 2.5 cents at $30), slippage 3% of an hourly ATR, x2 in news, x1.5 at rollover"),
 }
-ORDER = ["gold", "btc", "eth", "spx", "ndx", "dji", "rut"]
+ORDER = ["gold", "xag", "btc", "eth", "spx", "ndx", "dji", "rut"]
 NAMES = {"gold": "Gold", **{k: m.name for k, m in MARKETS.items()}}
 
 
@@ -123,7 +128,7 @@ def add_context(T: pd.DataFrame, m: Market, frames: dict) -> pd.DataFrame:
             b = frames["btc"][["tc", "d_mom20"]].sort_values("tc")
             j = pd.merge_asof(T[["tc"]].reset_index().sort_values("tc"), b, on="tc", direction="backward")
             T["ctx_btc_trend_rel"] = j.set_index("index")["d_mom20"].reindex(T.index).values * T["direction"].values
-    else:
+    elif m.group == "index":
         h = T["tc"].dt.hour + T["tc"].dt.minute / 60
         T["ctx_cash_open"] = ((h > 13.5) & (h <= 20.0) & (T["tc"].dt.dayofweek < 5)).astype(int)
     return T
@@ -319,6 +324,56 @@ def fetch_lower(m: Market, start: str | None = None, until: date | None = None, 
     state["failed"] = save(retry) if retry else []
     n1 = len(pd.read_csv(p)) if p.exists() else 0
     return {"market": m.key, "bars_added": int(n1 - n0), "failed_days": [str(d) for d in state["failed"]]}
+
+
+def fetch_full(m: Market, start: str, until: date | None = None, workers: int = 3, chunk_days: int = 30,
+               pause: float = 0.2, plausible: tuple = (3.0, 200.0), verbose: bool = True) -> dict:
+    """First download of a new market: hourly and 15-minute files built from the same minute data,
+    resuming from whatever is already saved. With nothing to calibrate against, the raw feed's
+    price scale is the one that puts prices in the ``plausible`` range (silver: $3-200)."""
+    from concurrent.futures import ThreadPoolExecutor
+    until = until or (datetime.now(timezone.utc).date() - timedelta(days=1))
+    out = {"h": MDATA / m.file, "15min": lower_file(m)}
+    cur = None
+    if out["h"].exists():
+        cur = pd.Timestamp(pd.read_csv(out["h"])["time_utc"].iloc[-1]).date() + timedelta(days=1)
+    cursor = cur or pd.Timestamp(start).date()
+    scale, failed = None, []
+
+    def get(d):
+        x = _fetch_day(m.duka, d, "1min")
+        time.sleep(pause)
+        return x
+
+    while cursor <= until:
+        days = [cursor + timedelta(days=i) for i in range(min(chunk_days, (until - cursor).days + 1))]
+        with ThreadPoolExecutor(workers) as ex:
+            res = list(ex.map(get, days))
+        failed += [str(d) for d, x in zip(days, res) if x is None]
+        got = [x for x in res if x is not None and len(x)]
+        if got:
+            mins = pd.concat(got, ignore_index=True).sort_values("t")
+            if scale is None:
+                c0 = float(mins["c"].iloc[0])
+                scale = next((sc for sc in (1, 10, 100, 1000, 10000, 100000) if plausible[0] <= c0 / sc <= plausible[1]), None)
+                if scale is None:
+                    return {"market": m.key, "error": f"no scale puts {c0} in {plausible}"}
+            for freq, p in out.items():
+                g = mins.groupby(mins["t"].dt.floor(freq))
+                add = pd.DataFrame({"time_utc": g["t"].first().index.strftime("%Y-%m-%d %H:%M"),
+                                    "open": g["o"].first().values / scale, "high": g["h"].max().values / scale,
+                                    "low": g["l"].min().values / scale, "close": g["c"].last().values / scale})
+                old = pd.read_csv(p) if p.exists() else None
+                merged = add if old is None else pd.concat([old, add], ignore_index=True)
+                merged = merged.drop_duplicates("time_utc", keep="last").sort_values("time_utc")
+                buf = io.StringIO()
+                merged.to_csv(buf, index=False)
+                with gzip.open(p, "wt") as fh:
+                    fh.write(buf.getvalue())
+        cursor = days[-1] + timedelta(days=1)
+        if verbose:
+            print(f"[full {m.key}] through {days[-1]} ({len(failed)} failed days)", flush=True)
+    return {"market": m.key, "failed_days": failed, "scale": scale}
 
 
 def load_lower(m: Market) -> pd.DataFrame | None:
