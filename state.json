@@ -1,5 +1,26 @@
 {
   "announced": {},
+  "factory": {
+    "eurjpy_orb": {
+      "fail_count": 1
+    },
+    "eurusd_orb": {
+      "fail_count": 1
+    },
+    "gbpusd_orb": {
+      "fail_count": 1
+    },
+    "gold_orb": {
+      "fail_count": 1
+    },
+    "last_run": "2026-11-29T22:51:58.093137+00:00",
+    "ndx_breakout": {
+      "fail_count": 1
+    },
+    "wti_orb": {
+      "fail_count": 1
+    }
+  },
   "fail_count": 0,
   "h4": null,
   "h4_last_end": "2026-11-27T22:00:00+00:00",
