@@ -1,7 +1,7 @@
 """Live watch: do the research near misses hold up on live gold trend trades?
 (rules fixed 27 Nov 2026, before any trade they will judge was signalled)
 
-Four leads looked good on history but ran out of untouched data to prove
+Five leads looked good on history but ran out of untouched data to prove
 themselves. History can't settle them any more; live trades can. This script
 tags every live gold trend trade with each lead, using only information that
 was public before the trade's signal, and compares tagged with untagged trades.
@@ -28,6 +28,12 @@ research used and are left out.
      times the mean of the 60 valid days before them. A day is valid when its
      volume is above zero and between 0.3 and 4 times the median of the
      previous 20 valid days; a day's volume counts from 17:00 New York.
+  W5 Expanded energy (added 29 Nov 2026, before any live trend trade had
+     closed; from aurum/ENERGY_PLAN.md, a lead found after that study's result,
+     +0.21R vs +0.06R on 2008-17 and +0.24R vs +0.11R on 2018-21): the 14-bar
+     hourly ATR divided by its mean over the last 100 bars, at the last hourly
+     bar closed by the signal, ranks above the middle of its last 2,000 bars.
+     Left empty when the history file ends more than 4 days before the signal.
 
 Review, fixed now: when 40 live trend trades have closed (roughly a year at the
 current rate), each lead is read once. It holds if both groups have at least 8
@@ -72,7 +78,9 @@ OUT = os.path.join(HERE, "live_watch.md")
 LEADS = [("W1", "Trade agrees with the last 5 days of GLD flows", "+0.26R vs +0.01R (2008-26)"),
          ("W2", "Signal within 24h after FOMC or a jobs report", "+0.60R vs +0.16R (2008-26)"),
          ("W3", "Trade agrees with gold's 12-month return", "+0.24R vs +0.09R (2008-26)"),
-         ("W4", "COMEX volume dried up over the last 5 days", "+0.43R vs +0.19R (Sep 2020-26)")]
+         ("W4", "COMEX volume dried up over the last 5 days", "+0.43R vs +0.19R (Sep 2020-26)"),
+         ("W5", "Hourly ATR above its recent average (expanded energy)", "+0.21R vs +0.06R (2008-17), +0.24R vs +0.11R (2018-21)")]
+CODES = [c for c, _, _ in LEADS]
 
 
 def fetch(url):
@@ -167,8 +175,16 @@ def tagger():
     g_avail = [datetime.combine(d + timedelta(days=1), time(12), UTC) for d, _ in tonnes]
     news = news_times()
     closes = {}
-    for b in S.load_history(S.CONFIG):
+    bars = S.load_history(S.CONFIG)
+    for b in bars:
         closes[b["t"].date()] = (b["t"] + timedelta(hours=1), b["c"])
+    atr = S.atr_series(bars, S.CONFIG["atr_period"])
+    ratio = [None] * len(bars)
+    for i in range(99, len(bars)):
+        w = atr[i - 99:i + 1]
+        if None not in w and sum(w) > 0:
+            ratio[i] = atr[i] / (sum(w) / 100)
+    bar_close = [b["t"] + timedelta(hours=1) for b in bars]
     days = sorted(closes.items())
     vol = volume(newest) if trades else []
     v_known = [t for t, _ in vol]
@@ -198,8 +214,17 @@ def tagger():
             return None
         return st.mean(hist[-5:]) / st.mean(hist[-65:-5]) < 0.8
 
+    def w5(tr):
+        k = bisect.bisect_right(bar_close, tr["t"]) - 1
+        if k < 0 or ratio[k] is None or (tr["t"] - bar_close[k]).days > 4:
+            return None
+        past = [x for x in ratio[max(0, k - 1999):k + 1] if x is not None]
+        if len(past) < 500:
+            return None
+        return sum(1 for x in past if x <= ratio[k]) / len(past) > 0.5
+
     for tr in trades:
-        for name, fn in zip(("W1", "W2", "W3", "W4"), (w1, w2, w3, w4)):
+        for name, fn in zip(CODES, (w1, w2, w3, w4, w5)):
             try:
                 tr[name] = fn(tr)
             except Exception:           # a missing input leaves the tag empty
@@ -228,11 +253,11 @@ def report(trades):
     else:
         lines += ["", f"{REVIEW_AT - n} more trades before the review. No lead is judged early."]
     if trades:
-        lines += ["", "| Signal (UTC) | Dir | R | W1 | W2 | W3 | W4 |", "|---|---|---|---|---|---|---|"]
+        lines += ["", "| Signal (UTC) | Dir | R | " + " | ".join(CODES) + " |", "|---|---|---|" + "---|" * len(CODES)]
         mark = {True: "yes", False: "no", None: "–"}
         for tr in trades:
             lines.append(f"| {tr['t']:%Y-%m-%d %H:%M} | {'buy' if tr['dir'] == 1 else 'sell'} | {tr['r']:+.2f} | "
-                         + " | ".join(mark[tr.get(c)] for c in ("W1", "W2", "W3", "W4")) + " |")
+                         + " | ".join(mark[tr.get(c)] for c in CODES) + " |")
     with open(OUT, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines[:14]))
