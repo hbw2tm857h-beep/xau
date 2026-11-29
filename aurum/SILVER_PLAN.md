@@ -43,3 +43,51 @@ study on silver's own candidates, exactly as on the other markets (logged by tho
 A hypothesis that passes validation and is not contradicted on the holdout is proposed for silent live
 tracking (the bot posts it only to the staff candidates channel), like every other candidate. Members
 only see silver alerts if it then holds up on live data, and that promotion stays Bradley's decision.
+
+## Correction (29 November 2026, before the run)
+
+The heading above says the plan was written before any silver data was downloaded. That is true of the
+new Dukascopy download, but not of silver as a whole: `data/xagusd_h1.csv` (2008 to 13 November 2026)
+has been in the repo since earlier research rounds, and two of these hypotheses overlap work done on it:
+
+* **S1** is a repeat. Round 10 (`research/round10_markets.py`) ran the bot's gold rules on silver:
+  trend −0.028R over 691 trades, inside day +0.063R over 726, 4-hour trend +0.018R over 482. All three
+  failed. S1 here reruns it with today's bot settings and silver's own cost model.
+* **S3** is a near relative of the gold/silver pairs trade in round 14 (P5, −0.14R over 65 trades) and
+  the Kalman pairs round, both of which lost. S3 trades silver alone, so it is a different rule, but the
+  prior evidence is against it.
+
+S2 and S4 were not tested before. The prior trials are already counted in the ledger's legacy count.
+
+## Results (29 November 2026)
+
+Run with `aurum.silver.run()` on `data/xagusd_h1.csv` (the full download was still running). All 11
+variants were rejected in discovery, so the holdout stays sealed for every one. Net R per trade after
+silver's costs:
+
+| Hypothesis | Variant | Discovery trades | Discovery R | t | Validation trades | Validation R |
+|---|---|---|---|---|---|---|
+| S1 bot rules | trend | 66 | +0.24 | 1.87 | 30 | +0.02 |
+| S1 bot rules | 4-hour trend | 55 | +0.21 | 1.40 | 24 | −0.15 |
+| S1 bot rules | inside day | 376 | +0.10 | 0.70 | 175 | −0.01 |
+| S2 gold leads | 1.0 ATR | 2,652 | −0.10 | −4.6 | 970 | −0.13 |
+| S2 gold leads | 1.5 ATR | 1,674 | −0.09 | −3.1 | 528 | −0.09 |
+| S2 gold leads | 2.0 ATR | 990 | −0.08 | −2.4 | 258 | −0.03 |
+| S3 ratio | z 1.5 | 107 | −0.07 | −0.7 | 40 | −0.06 |
+| S3 ratio | z 2.0 | 52 | −0.07 | −0.4 | 27 | −0.09 |
+| S3 ratio | z 2.5 | 15 | −0.42 | −1.7 | 11 | −0.17 |
+| S4 breakout | gold confirms | 971 | −0.16 | −4.6 | 368 | −0.13 |
+| S4 breakout | silver alone | 567 | −0.16 | −3.1 | 241 | −0.05 |
+
+What it says:
+
+* **Silver does not catch up with gold.** When gold has run and silver has lagged, silver tends to keep
+  lagging: buying the laggard loses, more so the smaller gold's move. The gap is information about
+  silver, not a delay.
+* **Gold confirming a silver breakout makes it worse, not better** (−0.16R either way in discovery,
+  −0.13R against −0.05R in validation). London breakouts of the Asia range lose on silver at these costs.
+* **The ratio does not pay one-legged** at any threshold; the stops are hit before the ratio reverts.
+* **The bot's trend rule is the nearest miss**, as on most trending markets: +0.24R in discovery but
+  short of t 2 on only 66 trades, and flat in validation. Not a pass.
+
+S5 (Aurum's market layer, the language and SMC on silver) runs when the full download lands.
