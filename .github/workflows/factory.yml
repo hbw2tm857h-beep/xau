@@ -28,7 +28,13 @@ jobs:
           path: feed_cache
           key: dukascopy-${{ github.run_id }}
           restore-keys: dukascopy-
+      # A slow day at Dukascopy must not throw the downloads away: the step stops
+      # itself before the job limit and the job still succeeds, so the cache keeps
+      # every file fetched so far and the next run carries on from there. Markets
+      # still missing a file are skipped by the tracking step until they are complete.
       - name: Download candles
+        timeout-minutes: 35
+        continue-on-error: true
         env:
           FEED_CACHE: feed_cache
         run: python3 factory_live.py --fetch
