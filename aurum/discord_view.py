@@ -41,7 +41,17 @@ ORDER = [
     ("forward", "Forward test", "Live predictions and outcomes"),
     ("limits", "Evidence and limits", "How strong the evidence is"),
     ("example", "Example", "A past decision as it looked at the time"),
+    ("markets", "All markets", "Every traded market, each on its own model"),
+    ("smc", "SMC / ICT", "Smart-money concepts tested as exact rules"),
+    ("lexicon", "The language", "Tide, Pulse, Ground, Clock, Hand: what each word means"),
 ]
+MARKET_NAMES = {"btc": "Bitcoin", "eth": "Ether", "spx": "S&P 500", "ndx": "Nasdaq 100", "dji": "Dow", "rut": "Russell 2000"}
+
+
+def order(R: dict) -> list:
+    """The fixed views, then one view per market that has results."""
+    return ORDER + [(f"mk_{k}", v.get("name") or MARKET_NAMES.get(k, k), "Opportunity model for this market")
+                    for k, v in (R.get("markets") or {}).items()]
 
 
 def sg(x, d: int = 2) -> str:
@@ -296,10 +306,135 @@ def views(R: dict, img: dict[str, str]) -> dict[str, dict]:
         "Volume is Dukascopy tick count. There is no centralised spot volume.",
         f"Most candidates lose after costs (validation average {sg((va.get('all') or {}).get('avg_r'))}R). Ranking them is easier than finding a profitable subset.",
     ]
+    V.update(market_views(R))
+    V["smc"] = smc_view(R)
+    V["lexicon"] = lexicon_view(R)
     V["limits"] = _embed("Evidence strength and open limitations", "\n".join(f"• {x}" for x in lim),
                          [("Evidence grade", "Validated = passed validation and holdout. Weak = positive but not significant on holdout. "
                            "Contradicted = reversed on holdout. Untested = waiting for forward data.", False)])
     return V
+
+
+def _mrow(name: str, op: dict, tk: dict) -> str:
+    va = (op.get("evaluation") or {}).get("validation") or {}
+    g = (op.get("gate") or {}).get("passed")
+    return (f"{name[:12]:<12} {'pass' if g else 'fail':<4} {sg((va.get('top30') or {}).get('avg_r')):>6} "
+            f"{sg((va.get('all') or {}).get('avg_r')):>6} {sg(va.get('top_minus_rest_t'), 1):>5} {tk.get('predictions', 0):>5}")
+
+
+def market_views(R: dict) -> dict[str, dict]:
+    """A summary across markets and one view per market. Each market's model is trained on that
+    market alone; nothing is carried over from gold."""
+    M = R.get("markets") or {}
+    if not M:
+        return {"markets": _embed("All markets", "No market results yet. They are built by `python -m aurum opportunity`.")}
+    rows = ["market       gate  top30    all     t  fwd"]
+    rows.append(_mrow("Gold", R.get("opportunity") or {}, R.get("tracking") or {}))
+    for k, r in M.items():
+        op = r.get("opportunity") or {}
+        rows.append(_mrow(r.get("name") or k, op, r.get("tracking") or {}) if not op.get("error") else f"{(r.get('name') or k)[:12]:<12} error")
+    V = {"markets": _embed(
+        "All markets",
+        "Each market has its own candidates, costs, years and quality model, trained only on that market. "
+        "Average net R a trade on each market's validation years; top30 = the model's best 30%.\n```\n" + "\n".join(rows) + "\n```",
+        [("Pick a market", "Use the menu below to open one market's view.", False)])}
+    for k, r in M.items():
+        op, tk = r.get("opportunity") or {}, r.get("tracking") or {}
+        name = r.get("name") or k
+        if op.get("error"):
+            V[f"mk_{k}"] = _embed(name, f"The last run failed: {op['error']}", color=RED)
+            continue
+        va = (op.get("evaluation") or {}).get("validation") or {}
+        g = op.get("gate") or {}
+        sp = r.get("splits") or {}
+        dec = ["dec   n     avg R  +1R first"] + [f"{d['decile']:>3} {d['n']:>5} {d['avg_r']:+8.3f}  {d['hit1']:6.1%}"
+                                                  for d in va.get("deciles") or []]
+        an = sorted(op.get("anatomy") or [], key=lambda a: -a["share"])[:4]
+        arch = [f"{a['id']} {a['name']}: {a['verdict']}" for a in op.get("archetypes") or [] if "replicated" in a.get("verdict", "")]
+        ho = op.get("holdout") or {}
+        desc = (f"Validation {str((sp.get('validation') or ['?'])[0])[:4]}-{str((sp.get('validation') or ['', '?'])[1])[:4]}: "
+                f"best 30% **{sg((va.get('top30') or {}).get('avg_r'))}R**, all **{sg((va.get('all') or {}).get('avg_r'))}R**, "
+                f"poorest 30% **{sg((va.get('bottom30') or {}).get('avg_r'))}R** a trade after costs. "
+                f"Gate **{'passed' if g.get('passed') else 'not passed'}**, holdout {ho.get('status', 'sealed')}"
+                + (f" ({ho['verdict']})" if ho.get("verdict") else "") + ".\n```\n" + "\n".join(dec) + "\n```")
+        fields = [("Gate checks", "\n".join(f"{'✅' if v else '❌'} {c.replace('_', ' ')}" for c, v in (g.get("checks") or {}).items()) or "not run", True),
+                  ("How trades ended", "\n".join(f"{a['name']}: {pc(a['share'])}" for a in an) or "n/a", True),
+                  ("Replicated archetypes", "\n".join(arch) or "none", False),
+                  ("Forward test", f"{tk.get('predictions', 0)} predictions, {tk.get('resolved', 0)} resolved", True),
+                  ("Costs assumed", r.get("cost_note") or "n/a", True)]
+        V[f"mk_{k}"] = _embed(f"{name}: opportunity model", desc, fields, color=MINT if g.get("passed") else AMBER,
+                              footer=f"{(op.get('universe') or {}).get('candidates', 0):,} candidates · own model, nothing carried over from gold")
+    return V
+
+
+def smc_view(R: dict) -> dict:
+    """What survived when order blocks, fair value gaps, liquidity sweeps, kill zones and the rest
+    were written as exact rules and tested on each market's own data."""
+    S = {k: v for k, v in (R.get("smc") or {}).items() if isinstance(v, dict) and not v.get("error")}
+    if not S:
+        return _embed("SMC / ICT", "The SMC/ICT study has not run yet. It runs with the weekly cycle, or `python -m aurum smc`.")
+    rows = ["market      help hurt setups fades repairs model"]
+    fields = []
+    for k, v in S.items():
+        name = "Gold" if k == "gold" else MARKET_NAMES.get(k, k)
+        conds = v.get("conditions") or []
+        helps = [c for c in conds if c["verdict"] == "helps (replicated)"]
+        hurts = [c for c in conds if c["verdict"] == "hurts (replicated)"]
+        ok = [x for x in v.get("setups") or [] if x["verdict"] == "passed validation"]
+        fo = [x for x in v.get("fades") or [] if x["verdict"] == "passed validation"]
+        rp_all = [x for k2 in ("confirmed", "remedies", "inside") for x in (v.get("repairs") or {}).get(k2, [])]
+        rp = [x for x in rp_all if x["verdict"] == "passed validation"]
+        rows.append(f"{name[:11]:<11} {len(helps):>4} {len(hurts):>4} {len(ok):>3}/{len(v.get('setups') or []):<3}"
+                    f"{len(fo):>3}/{len(v.get('fades') or []):<3}{len(rp):>3}/{len(rp_all):<4}"
+                    f"{'better' if (v.get('model') or {}).get('adopt') else 'no gain'}")
+        tf = lambda x: " [M15]" if x.get("timeframe") == "M15" else ""  # noqa: E731
+        lines = [f"✅ {c['name']}{tf(c)}" + ("" if c["family"] == "all" else f" ({c['family'].replace('_', ' ')})")
+                 + f": {sg(c['validation']['delta_r'])}R" for c in helps[:4]]
+        lines += [f"❌ {c['name']}{tf(c)}" + ("" if c["family"] == "all" else f" ({c['family'].replace('_', ' ')})")
+                  + f": {sg(c['validation']['delta_r'])}R" for c in hurts[:4]]
+        lines += [f"🎯 setup {x['setup'].replace('_', ' ')}{tf(x)} {'long' if x['direction'] > 0 else 'short'}: "
+                  f"{sg(x['validation']['avg_r'])}R, holdout {x.get('holdout_status')}" for x in ok[:3]]
+        lines += [f"🔁 fade {x['name'][:60]}{tf(x)}: {sg(x['validation']['avg_r'])}R, holdout {x.get('holdout_status')}" for x in fo[:2]]
+        lines += [f"🔧 {x['name'][:50]}{tf(x)} repaired ({(x.get('confirm') or x.get('remedy_text') or x.get('rule') or '')[:60]}): "
+                  f"{sg(x['validation']['avg_r'])}R, holdout {x.get('holdout_status')}" for x in rp[:2]]
+        if lines:
+            fields.append((name, "\n".join(lines), False))
+    desc = ("Each concept is written as an exact rule using only closed bars, then tested like everything else: "
+            "discovery years, validation years, holdout opened once, every variant counted. "
+            "helps/hurts = conditions whose effect on net R replicated; setups = SMC setups that passed validation; "
+            "fades = conditions that hurt, traded the other way, that passed validation; "
+            "repairs = conditions that hurt, made to work with a confirmation, a different execution or a sub-group; "
+            "model = whether adding the SMC features improved the quality model.\n```\n" + "\n".join(rows) + "\n```")
+    return _embed("SMC / ICT concepts, tested", desc, fields[:8] or [("Result", "Nothing replicated on any market.", False)],
+                  footer="Read on hourly bars and, where history exists, on 15-minute bars")
+
+
+def lexicon_view(R: dict) -> dict:
+    """The Aurum language: each word's verdict across markets, and the strongest phrases on gold."""
+    C = R.get("lexicon_all") or []
+    if not C:
+        return _embed("The language", "Not built yet. It runs with the weekly cycle, or `python -m aurum lexicon`.")
+    slots = {"tide": "Tide", "pulse": "Pulse", "ground": "Ground", "clock": "Clock", "hand": "Hand"}
+    fields = []
+    for k, name in slots.items():
+        lines = []
+        for r in [x for x in C if x["slot"] == k]:
+            st = r["status"]
+            mark = "✅" if "virtue" in st else "❌" if "fault" in st else "⚖️" if st == "mixed" else "·"
+            lines.append(f"{mark} **{r['word']}**: {st}")
+        fields.append((name, "\n".join(lines) or "-", True))
+    G = (R.get("lexicon") or {}).get("gold") or {}
+    ph = [x for x in G.get("phrases", []) if x["grade"] == "proven"]
+    ph.sort(key=lambda x: -(x["validation"]["delta"] or 0))
+    top = [f"+ {x['text']}: {sg(x['validation']['avg_r'])}R" for x in ph[:4]]
+    bot = [f"- {x['text']}: {sg(x['validation']['avg_r'])}R" for x in ph[::-1][:4]]
+    if top or bot:
+        fields.append(("Strongest phrases on gold (validation)", "\n".join(top + bot), False))
+    desc = ("Every trade is read before entry as five words: **Tide** (higher-timeframe current), **Pulse** (force now), "
+            "**Ground** (room and stretch), **Clock** (when) and **Hand** (execution). Each word is an exact rule; its "
+            "meaning comes from the data on each market. A word is universal when it is proven the same way on three or "
+            "more markets. Forward predictions now carry their reading.")
+    return _embed("The language: Tide · Pulse · Ground · Clock · Hand", desc, fields, footer="Names are placeholders; definitions are fixed")
 
 
 def example_embed(x: dict) -> dict:
@@ -330,7 +465,7 @@ def build(R: dict) -> dict:
     tk = R.get("tracking") or {}
     new = (f"{tk['new_outcomes']} outcomes resolved, {tk.get('new_predictions', 0)} new predictions"
            if tk.get("new_outcomes") else None)
-    payload = {"generated": R.get("generated") or time.strftime("%Y-%m-%d %H:%M"), "order": ORDER, "views": V,
+    payload = {"generated": R.get("generated") or time.strftime("%Y-%m-%d %H:%M"), "order": order(R), "views": V,
                "examples": ex, "track_new": new}
     OUT.write_text(json.dumps(payload, separators=(",", ":"), default=str))
     print(f"[discord] {OUT} ({len(V)} views, {len(ex)} examples, {len(img)} charts)")

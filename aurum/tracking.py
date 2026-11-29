@@ -20,9 +20,31 @@ import pandas as pd
 from .config import STORE, CACHE, SPLITS, DESIGN_SPLITS
 from .stats import jsonable
 from . import opportunity as O
+from . import lexicon as LX
+
+
+def _words(lab, X: pd.DataFrame) -> list[dict] | None:
+    """The language's five words for each row (None for candidate sets without the inputs)."""
+    try:
+        from . import smc as SMC
+        if "idx" not in X or "rel_d_trend" not in X:
+            return None
+        W = LX.read(X, SMC.trade_features(X, SMC.smc_frame(lab.f)).set_index(X.index))
+        return W.to_dict("records")
+    except Exception:  # noqa: BLE001 - a reading is extra; it must never stop tracking
+        return None
 
 FROZEN = STORE / "opportunity_frozen.json"
 LOG = STORE / "opportunity_predictions.jsonl"
+
+
+def paths(market: str = "gold"):
+    """Gold's frozen record and log stay where they were; each other market has its own."""
+    if market == "gold":
+        return FROZEN, LOG
+    d = STORE / "markets" / market
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "opportunity_frozen.json", d / "opportunity_predictions.jsonl"
 
 TIER = [(10, "prioritise"), (8, "qualifies"), (4, "neutral"), (1, "reject")]
 
@@ -33,23 +55,24 @@ def tier(decile) -> str:
     return next(name for lo, name in TIER if decile >= lo)
 
 
-def frozen_version(data_end: str) -> dict:
+def frozen_version(data_end: str, market: str = "gold") -> dict:
     """The frozen record for the current model id, created the first time this id is seen.
     The first version is frozen at the start of the forward split; a later version is frozen at
     the data end when it first runs, so it is only ever scored on data it never saw."""
-    allv = json.loads(FROZEN.read_text()) if FROZEN.exists() else []
+    frozen, _ = paths(market)
+    allv = json.loads(frozen.read_text()) if frozen.exists() else []
     mid = O.model_id()
     for v in allv:
         if v["model_id"] == mid:
             return v
     at = SPLITS["forward"][0] if not allv else data_end
     v = {"model_id": mid, "frozen_at": at, "frozen_on": time.strftime("%Y-%m-%d"), "spec": O.MODEL_SPEC}
-    FROZEN.write_text(json.dumps(allv + [v], indent=1))
+    frozen.write_text(json.dumps(allv + [v], indent=1))
     return v
 
 
-def _models(D: pd.DataFrame, v: dict) -> dict:
-    p = CACHE / f"opp_frozen_{v['model_id']}.pkl"
+def _models(D: pd.DataFrame, v: dict, market: str = "gold") -> dict:
+    p = CACHE / f"opp_frozen_{'' if market == 'gold' else market + '_'}{v['model_id']}.pkl"
     if p.exists():
         return pickle.loads(p.read_bytes())
     d = O.prepare(D[D["split"] != "archive"])
@@ -58,8 +81,9 @@ def _models(D: pd.DataFrame, v: dict) -> dict:
     return M
 
 
-def _read() -> list[dict]:
-    return [json.loads(x) for x in LOG.read_text().splitlines() if x.strip()] if LOG.exists() else []
+def _read(market: str = "gold") -> list[dict]:
+    _, log = paths(market)
+    return [json.loads(x) for x in log.read_text().splitlines() if x.strip()] if log.exists() else []
 
 
 def compat_table(D: pd.DataFrame) -> pd.DataFrame:
@@ -95,12 +119,13 @@ def reasons(row: pd.Series, tax: dict, arch: dict, compat: pd.DataFrame) -> list
     return out
 
 
-def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict]) -> dict:
+def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict], market: str = "gold",
+          lexicon: dict | None = None) -> dict:
     """Log predictions for new forward candidates and outcomes for finished ones."""
     from .fingerprints import match_shape, PATH_COLS
     data_end = pd.Timestamp(lab.f["tc"].max())
-    v = frozen_version(str(data_end))
-    M = _models(D, v)
+    v = frozen_version(str(data_end), market)
+    M = _models(D, v, market)
     if not M:
         return {"status": "no_model"}
     tax = {r["id"]: r for r in taxonomy_rows}
@@ -110,10 +135,10 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict]) -> 
     bot = getattr(lab, "opp_bot", {}).get("base") if getattr(lab, "opp_bot", None) else None
     if bot is not None:
         sets["bot"] = bot.assign(tc=bot["sig_time"])
-    logged = _read()
+    logged = _read(market)
     seen = {(r["kind"], r["model_id"], r["trade_id"]) for r in logged}
     n_pred = n_out = 0
-    with open(LOG, "a") as fh:
+    with open(paths(market)[1], "a") as fh:
         for src, X in sets.items():
             fw = X[X["tc"] > pd.Timestamp(v["frozen_at"])]
             if not len(fw):
@@ -122,7 +147,8 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict]) -> 
             # the frozen model's estimate replaces any walk-forward estimate already on the row
             fw = fw.drop(columns=[c for c in P.columns if c in fw]).join(P)
             done = (fw["fill_time"] + pd.Timedelta(hours=O.HORIZON_H)) <= data_end
-            shape_j, unknown = match_shape(fw[PATH_COLS].fillna(0).values.astype(float))
+            shape_j, unknown = match_shape(fw[PATH_COLS].fillna(0).values.astype(float), market=market)
+            words = _words(lab, fw)
             for i, (_, r) in enumerate(fw.iterrows()):
                 base = {"model_id": v["model_id"], "trade_id": r["trade_id"], "source": src}
                 if ("prediction", v["model_id"], r["trade_id"]) not in seen:
@@ -134,7 +160,10 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict]) -> 
                         "decision_time": str(r["tc"]), "setup": r["setup"], "direction": int(r["direction"]),
                         "tier": tier(r["decile_pred"]), "decile": int(r["decile_pred"]),
                         "pred": {k: float(r[f"{k}_pred"]) for k in ("r", "hit1", "hit2", "ft", "inv", "mfe48", "mae48", "r_setup", "exec_q")},
-                        "anat_pred": r.get("anat_pred"), "reasons": reasons(r, tax, arch, compat)}), default=str) + "\n")
+                        "anat_pred": r.get("anat_pred"),
+                        "reading": words[i] if words else None,
+                        "reasons": reasons(r, tax, arch, compat) + (LX.reading_notes(words[i], lexicon) if words else [])}),
+                        default=str) + "\n")
                     n_pred += 1
                 if done.iloc[i] and ("outcome", v["model_id"], r["trade_id"]) not in seen:
                     truth = O.ANAT_GROUP.get(r["anatomy"], "never got going")
@@ -145,13 +174,13 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict]) -> 
                         "anat_group": truth, "anat_correct": bool(r.get("anat_pred") == truth),
                         "path_shape": int(shape_j[i]), "unknown_pattern": bool(unknown[i])}), default=str) + "\n")
                     n_out += 1
-    s = summary(v["model_id"])
+    s = summary(v["model_id"], market)
     s.update({"frozen": v, "new_predictions": n_pred, "new_outcomes": n_out, "data_end": str(data_end)})
     return s
 
 
-def summary(model_id: str | None = None) -> dict:
-    recs = _read()
+def summary(model_id: str | None = None, market: str = "gold") -> dict:
+    recs = _read(market)
     mid = model_id or (recs[-1]["model_id"] if recs else None)
     pr = {r["trade_id"]: r for r in recs if r["kind"] == "prediction" and r["model_id"] == mid}
     oc = {r["trade_id"]: r for r in recs if r["kind"] == "outcome" and r["model_id"] == mid}

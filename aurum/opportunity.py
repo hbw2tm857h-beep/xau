@@ -236,8 +236,11 @@ def feature_list(T: pd.DataFrame, setup_only: bool = False) -> list[str]:
     feats = [c for c in NUMERIC_FEATURES if c in T] + ["hour", "dow", "direction"]
     feats += [f"{k}_code" for k in CODES]
     feats += [c for c in EX_ANTE_FLAGS + ARCH_FLAGS + ["cost_frac", "entry_ext"] if c in T]
+    feats += sorted(c for c in T if c.startswith("ctx_"))   # market-specific context (other markets only)
     if setup_only:
         feats = [c for c in feats if c not in EXEC_FEATURES]
+    # a feature with no values at all (volume on markets without it) cannot be binned
+    feats = [c for c in feats if c not in T or T[c].notna().any()]
     return list(dict.fromkeys(feats))
 
 
@@ -524,11 +527,21 @@ def quadrant_report(D: pd.DataFrame) -> list[dict]:
 # ------------------------------------------------------------------ orchestration
 
 
-def build(lab, verbose: bool = True) -> pd.DataFrame:
+def _market(lab) -> str:
+    return getattr(lab, "market", "gold")
+
+
+def _mspec(spec: dict, market: str) -> dict:
+    """Gold keeps its original spec (and so its hypothesis ids); other markets are tagged."""
+    return spec if market == "gold" else {**spec, "market": market}
+
+
+def build(lab, verbose: bool = True, first_year: int = 2011) -> pd.DataFrame:
     """Labels + archetypes + walk-forward predictions for every candidate (cached by model id + data end)."""
     import pickle
     T = lab.trades
-    key = f"opportunity_{model_id()}_{str(T['tc'].max())[:13].replace(' ', '_').replace(':', '')}.pkl"
+    mk = _market(lab)
+    key = f"opportunity_{'' if mk == 'gold' else mk + '_'}{model_id()}_{str(T['tc'].max())[:13].replace(' ', '_').replace(':', '')}.pkl"
     p = CACHE / key
     if p.exists():
         D, lab.opp_models = pickle.loads(p.read_bytes())
@@ -539,7 +552,7 @@ def build(lab, verbose: bool = True) -> pd.DataFrame:
     D.index = T.index
     D = add_archetypes(D, lab.f)
     D["anatomy"] = anatomy(D)
-    P, models = walk_forward(D, keep_models=True, verbose=verbose)
+    P, models = walk_forward(D, first_year=first_year, keep_models=True, verbose=verbose)
     P = P.drop(columns=["year"]).rename(columns={k: k + "_pred" for k in TARGETS})
     lab.opp_models = models
     D = D.merge(P, on="trade_id", how="left")
@@ -592,33 +605,35 @@ def archetype_table(D: pd.DataFrame) -> list[dict]:
     return rows
 
 
-def run(lab, ledger=None, verbose: bool = True) -> dict:
+def run(lab, ledger=None, verbose: bool = True, first_year: int = 2011) -> dict:
     from .ledger import Ledger, hyp_id
     led = ledger or Ledger()
-    D = build(lab, verbose)
+    mk = _market(lab)
+    D = build(lab, verbose, first_year=first_year)
     sc = D[D["decile"].notna()]
     ev = {sp: evaluate(sc[sc["split"] == sp]) for sp in DESIGN_SPLITS}
     g = gate(ev["validation"], ev["discovery"])
-    spec = {"origin": "opportunity", "kind": "quality_model", "model_id": model_id(), "spec": MODEL_SPEC, "gate": GATE}
+    spec = _mspec({"origin": "opportunity", "kind": "quality_model", "model_id": model_id(), "spec": MODEL_SPEC, "gate": GATE}, mk)
+    tag = "" if mk == "gold" else f" ({mk})"
     hid = hyp_id(spec)
     if not led.tested(hid, "discovery"):
         led.append({"hyp_id": hid, "split": "discovery", "origin": "opportunity", "spec": spec,
-                    "description": "Opportunity quality model: top 30% by predicted net R beats the rest",
+                    "description": "Opportunity quality model: top 30% by predicted net R beats the rest" + tag,
                     "status": "tested", "trials": 1, "stats": {"n": ev["discovery"].get("n"),
                     "avg_r": ev["discovery"].get("top_minus_rest"), "t": ev["discovery"].get("top_minus_rest_t")}})
     if not led.tested(hid, "validation"):
         led.append({"hyp_id": hid, "split": "validation", "origin": "opportunity", "spec": spec,
-                    "description": "Opportunity quality model gate", "status": "passed_validation" if g["passed"] else "failed_validation",
+                    "description": "Opportunity quality model gate" + tag, "status": "passed_validation" if g["passed"] else "failed_validation",
                     "gate": g, "stats": {"n": ev["validation"].get("n"), "avg_r": ev["validation"].get("top_minus_rest"),
                                          "t": ev["validation"].get("top_minus_rest_t")}})
-    aspec = {"origin": "opportunity", "kind": "archetypes", "ids": [a for a, _, _ in ARCHETYPES]}
+    aspec = _mspec({"origin": "opportunity", "kind": "archetypes", "ids": [a for a, _, _ in ARCHETYPES]}, mk)
     if not led.tested(hyp_id(aspec), "discovery"):
         led.append({"hyp_id": hyp_id(aspec), "split": "discovery", "origin": "opportunity", "spec": aspec,
-                    "trials": len(ARCHETYPES), "status": "tested", "description": "Ex-ante archetypes A1-A7 vs net R"})
+                    "trials": len(ARCHETYPES), "status": "tested", "description": "Ex-ante archetypes A1-A7 vs net R" + tag})
     holdout = _holdout_once(led, hid, spec, g, sc)
     dd = D[D["split"].isin(DESIGN_SPLITS) & D["decile"].notna()]
     out = {
-        "model_id": model_id(), "hyp_id": hid, "spec": MODEL_SPEC, "gate_spec": GATE, "gate": g,
+        "market": mk, "model_id": model_id(), "hyp_id": hid, "first_test_year": first_year, "spec": MODEL_SPEC, "gate_spec": GATE, "gate": g,
         "evaluation": ev, "holdout": holdout,
         "anatomy": anatomy_table(D), "anatomy_defs": [{"id": a, "name": n, "definition": x} for a, n, x in ANATOMY],
         "archetypes": archetype_table(D),
@@ -634,9 +649,12 @@ def run(lab, ledger=None, verbose: bool = True) -> dict:
 
 def _holdout_once(led, hid: str, spec: dict, g: dict, sc: pd.DataFrame) -> dict:
     """The holdout is opened at most once for the whole quality-model family. Later versions of
-    the model are judged on forward data only, so the holdout cannot be mined by iteration."""
+    the model are judged on forward data only, so the holdout cannot be mined by iteration.
+    Each market has its own holdout, opened at most once."""
+    mk = spec.get("market", "gold")
     fam = [r for r in led.records() if r.get("origin") == "opportunity" and r.get("split") == "holdout"
-           and (r.get("spec") or {}).get("kind") == "quality_model"]
+           and (r.get("spec") or {}).get("kind") == "quality_model"
+           and (r.get("spec") or {}).get("market", "gold") == mk]
     if fam:
         r = fam[0]
         return {"status": "already_opened", "opened_by": r.get("hyp_id"), "opened_on": r.get("ts"),
@@ -651,7 +669,7 @@ def _holdout_once(led, hid: str, spec: dict, g: dict, sc: pd.DataFrame) -> dict:
     verdict = ("validated" if keep["top_minus_rest"] > 0 and keep["top_minus_rest_t"] >= 2 and keep["top30"]["avg_r"] > 0
                else "weak_holdout" if keep["top_minus_rest"] > 0 else "contradicted_holdout")
     led.append({"hyp_id": hid, "split": "holdout", "origin": "opportunity", "spec": spec, "status": verdict,
-                "description": "Opportunity quality model, holdout opened once", "result": keep,
+                "description": "Opportunity quality model, holdout opened once" + ("" if mk == "gold" else f" ({mk})"), "result": keep,
                 "stats": {"n": keep["n"], "avg_r": keep["top_minus_rest"], "t": keep["top_minus_rest_t"]}})
     return {"status": "opened_now", "verdict": verdict, "result": keep}
 

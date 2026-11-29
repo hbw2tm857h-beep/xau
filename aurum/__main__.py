@@ -10,7 +10,10 @@
   personal    ingest + personal edge report only (fast)
   history     rebuild aurum/HISTORY.json (the project explained, creation to now)
   cycle       one autonomous research cycle: update -> experiments -> forward test -> log  [--budget N] [--no-fetch]
-  opportunity opportunity intelligence only: quality model, fingerprints, bot near misses, forward tracking  [--no-fetch]
+  lexicon     the Aurum language (Tide, Pulse, Ground, Clock, Hand) on every market
+  smc         the SMC/ICT study for gold and every other market (also part of the weekly cycle)
+  opportunity opportunity intelligence only: quality model, fingerprints, bot near misses, forward tracking,
+              then the same layer for every other traded market (BTC, ETH, US indices)  [--no-fetch]
   discord     rebuild the Discord views (aurum/store/discord.json + charts)  [--post cycle|track]
 """
 from __future__ import annotations
@@ -22,7 +25,7 @@ import json
 def main():
     ap = argparse.ArgumentParser(prog="aurum")
     ap.add_argument("command", choices=["run", "experiment", "audit", "dashboard", "template", "update", "cycle", "history", "ingest", "personal",
-                                        "opportunity", "discord"])
+                                        "opportunity", "discord", "smc", "lexicon"])
     ap.add_argument("--budget", type=int, default=60)
     ap.add_argument("--rebuild", action="store_true")
     ap.add_argument("--trades", default=None)
@@ -86,6 +89,50 @@ def main():
         print(json.dumps({k: rep.get(k) for k in ("status", "n", "date_range", "r_basis")}, default=str))
         if rep.get("status") == "ok":
             print("Directional verdict:", rep["directional"]["verdict"])
+    elif a.command == "lexicon":
+        from .config import OUTPUT
+        from .pipeline import Lab
+        from .stats import jsonable
+        from . import markets as MK, opportunity as OP, lexicon as LX
+        p = OUTPUT / "lab_results.json"
+        R = json.loads(p.read_text()) if p.exists() else {}
+        lab = Lab()
+        lab.opp = OP.build(lab)
+        R["lexicon"] = {"gold": LX.run(lab)}
+        frames: dict = {}
+        for k in MK.ORDER[1:]:
+            mlab = MK.MarketLab(k, frames)
+            frames[k] = mlab.f
+            m = MK.MARKETS[k]
+            with MK.market_context(m):
+                mlab.opp = OP.build(mlab, first_year=m.first_year)
+                R["lexicon"][k] = LX.run(mlab, market=k)
+        R["lexicon_all"] = LX.consolidate(R["lexicon"])
+        p.write_text(json.dumps(jsonable(R), default=str))
+        from .discord_view import build as dbuild
+        dbuild(R)
+    elif a.command == "smc":
+        from .config import OUTPUT
+        from .pipeline import Lab, opportunity_block
+        from .stats import jsonable
+        from . import markets as MK, opportunity as OP, smc as SMC
+        p = OUTPUT / "lab_results.json"
+        R = json.loads(p.read_text()) if p.exists() else {}
+        lab = Lab()
+        lab.opp = OP.build(lab)
+        from .frame import load_m15_cached
+        R["smc"] = {"gold": SMC.run(lab, lower=load_m15_cached())}
+        frames: dict = {}
+        for k in MK.ORDER[1:]:
+            mlab = MK.MarketLab(k, frames)
+            frames[k] = mlab.f
+            m = MK.MARKETS[k]
+            with MK.market_context(m):
+                mlab.opp = OP.build(mlab, first_year=m.first_year)
+                R["smc"][k] = MK._smc(mlab, None, k)
+        p.write_text(json.dumps(jsonable(R), default=str))
+        from .discord_view import build as dbuild
+        dbuild(R)
     elif a.command == "opportunity":
         from .config import OUTPUT
         from .pipeline import Lab, opportunity_block
@@ -96,7 +143,11 @@ def main():
             grew = update().get("bars_added", 0) > 0
         p = OUTPUT / "lab_results.json"
         R = json.loads(p.read_text()) if p.exists() else {}
-        R.update(opportunity_block(Lab(rebuild=grew or a.rebuild), R))
+        R.update(opportunity_block(Lab(rebuild=grew or a.rebuild), R))  # tracking reads R["lexicon"] for readings
+        from . import markets as MK
+        if not a.no_fetch:
+            MK.update_all()
+        R["markets"] = MK.run_all(R)
         OUTPUT.mkdir(exist_ok=True)
         p.write_text(json.dumps(jsonable(R), default=str))
         from .discord_view import build as dbuild

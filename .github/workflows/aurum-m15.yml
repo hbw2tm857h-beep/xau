@@ -1,0 +1,46 @@
+name: Aurum 15-minute history
+
+# Research data only. Downloads 15-minute bars from Dukascopy for every market other than gold,
+# from each market's discovery start, so the SMC/ICT study can read them on the 15-minute chart.
+# The download resumes where it stopped and commits after each market, so it can simply be run
+# again if it times out. After the first full download, the daily and weekly runs extend the files.
+on:
+  workflow_dispatch:
+    inputs:
+      markets:
+        description: "Markets to download (space separated)"
+        default: "btc eth spx ndx dji rut"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aurum
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r aurum/requirements.txt
+      - name: Download and commit each market
+        env:
+          MARKETS: ${{ github.event.inputs.markets }}
+        run: |
+          git config user.name "aurum-bot"
+          git config user.email "aurum-bot@users.noreply.github.com"
+          for m in $MARKETS; do
+            python -c "import json, sys; from aurum import markets as MK; r = MK.fetch_lower(MK.MARKETS[sys.argv[1]], workers=3, pause=0.2); r['failed_days'] = len(r.get('failed_days', [])); print(json.dumps(r))" "$m" || true
+            git add data/markets/*_m15.csv.gz || true
+            git commit -m "Aurum 15-minute history: $m" || continue
+            for i in 1 2 3 4 5; do
+              git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 10))
+            done
+          done

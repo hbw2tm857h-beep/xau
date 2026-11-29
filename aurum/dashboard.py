@@ -202,6 +202,10 @@ details.disc>summary::-webkit-details-marker{display:none}
 details.disc>summary .def::after{content:" \2192";color:var(--muted)}
 details.disc[open]>summary .def::after{content:""}
 .disc .def{font-size:15px;font-weight:500}
+.disc-eq{margin-top:12px}
+.disc-eq h3{margin-bottom:4px}
+.disc a[data-tid]{color:var(--accent);text-decoration:none;font-size:13px}
+.disc a[data-tid]:hover{text-decoration:underline}
 dl.kv{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:0 24px;margin:0;font-size:14px}
 dl.kv dt,dl.kv dd{padding:10px 0;border-bottom:1px solid var(--line)}
 dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
@@ -432,12 +436,168 @@ function oppAfter() {
        margin:{l:52,r:10,t:10,b:10}});
   });
 }
+/* ------------------------------------------------------------------ every traded market */
+function mkRows() {
+  const rows = [{key:"gold", name:"Gold", op:D.opportunity||{}, tk:D.tracking||{}}];
+  Object.entries(D.markets||{}).forEach(([k,m]) => rows.push({key:k, name:m.name||k, op:m.opportunity||{}, tk:m.tracking||{}, cost:m.cost_note, splits:m.splits}));
+  return rows.map(r => { const v = ((r.op.evaluation||{}).validation)||{}; return {...r, v, g:r.op.gate||{}}; });
+}
+function marketsView() {
+  const rows = mkRows();
+  if (rows.length < 2) return `<h2>Every market</h2><p class="lead">No other market has been run yet. <span class="mono">python -m aurum opportunity</span> builds them.</p>`;
+  if (!R.mk || !rows.some(r=>r.key===R.mk && r.key!=="gold")) R.mk = rows[1].key;
+  const m = rows.find(r=>r.key===R.mk), v = m.v, O = m.op;
+  const chk = Object.entries(m.g.checks||{}).map(([k,x])=>`<span class="pill ${x?'good':'crit'}">${x?'✓':'✕'} ${esc(GATE_NAMES[k]||k)}</span>`).join(" ");
+  const yr = sp => sp ? String(sp[0]).slice(0,4)+"–"+String(sp[1]).slice(0,4) : "?";
+  const arch = (O.archetypes||[]).filter(a=>a.verdict && a.verdict!=="no measurable effect");
+  return `<h2>Every market, each on its own model</h2>
+  <p class="lead">Each traded market has its own candidates (the same setup archetypes on its own hourly chart), its own costs, its own years and its own quality model, trained only on that market. Nothing found on gold is carried over. Numbers are average net R a trade on each market's validation years.</p>
+  <div class="panel">${table(rows.filter(r=>!r.op.error), [
+    {label:"Market",f:r=>r.key==="gold"?"<b>Gold</b>":`<a href="#markets" data-mk="${r.key}">${esc(r.name)}</a>`,html:1,sort:r=>r.name},
+    {label:"Gate",html:1,f:r=>`<span class="pill ${r.g.passed?'good':'warn'}">${r.g.passed?'passed':'not passed'}</span>`},
+    {label:"Best 30%",num:1,f:r=>sgn((r.v.top30||{}).avg_r),cls:r=>cls((r.v.top30||{}).avg_r),sort:r=>(r.v.top30||{}).avg_r},
+    {label:"All",num:1,f:r=>sgn((r.v.all||{}).avg_r),cls:r=>cls((r.v.all||{}).avg_r)},
+    {label:"Poorest 30%",num:1,f:r=>sgn((r.v.bottom30||{}).avg_r),cls:r=>cls((r.v.bottom30||{}).avg_r)},
+    {label:"Best vs rest t",num:1,f:r=>num(r.v.top_minus_rest_t,1),sort:r=>r.v.top_minus_rest_t},
+    {label:"Rank agreement",num:1,f:r=>num(r.v.spearman_decile,2)},
+    {label:"Candidates",num:1,f:r=>((r.op.universe||{}).candidates||0).toLocaleString(),sort:r=>(r.op.universe||{}).candidates},
+    {label:"Forward",num:1,f:r=>(r.tk.predictions||0)+" / "+(r.tk.resolved||0)}])}
+    <p class="note">Forward = predictions logged before their outcome / resolved. ${rows.filter(r=>r.op.error).map(r=>esc(r.name)+" failed: "+esc(r.op.error)).join(" · ")}</p></div>
+  <div class="chips" role="group" aria-label="Market">${rows.filter(r=>r.key!=="gold").map(r=>`<button type="button" data-mk="${r.key}" aria-pressed="${r.key===R.mk}">${esc(r.name)}</button>`).join("")}</div>
+  ${O.error?`<p class="lead">${esc(m.name)}: the last run failed (${esc(O.error)}).</p>`:`
+  <div class="callout ${m.g.passed?'note':'warn'}"><b>${esc(m.name)}: gate ${m.g.passed?'passed':'not passed'}.</b> ${chk}<br>
+    Discovery ${yr((m.splits||{}).discovery)}, validation ${yr((m.splits||{}).validation)}, holdout from ${String(((m.splits||{}).holdout||["?"])[0]).slice(0,4)} (${esc((O.holdout||{}).status||"sealed")}${(O.holdout||{}).verdict?", "+esc(O.holdout.verdict):""}). First walk-forward test year ${O.first_test_year||"?"}. Costs: ${esc(m.cost||"")}.</div>
+  <div class="grid">
+    <div class="panel"><h3>Net R by quality decile (validation)</h3><div id="mk_dec" class="chart" style="min-height:300px"></div></div>
+    <div class="panel"><h3>How trades ended (design years)</h3>${table((O.anatomy||[]).slice().sort((a,b)=>b.share-a.share), [
+      {label:"Anatomy",f:r=>`<b>${esc(r.id)}</b> ${esc(r.name)}`,html:1},{label:"Share",num:1,f:r=>pct(r.share),sort:r=>r.share},
+      {label:"Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)},{label:"In best 30%",num:1,f:r=>pct(r.share_top30)}])}</div>
+  </div>
+  <div class="panel"><h3>Archetypes with a measurable effect on ${esc(m.name)}</h3>${arch.length?table(arch, [
+    {label:"Archetype",f:r=>`<b>${esc(r.id)}</b> ${esc(r.name)}`,html:1},
+    {label:"Δ R discovery",num:1,f:r=>sgn(r.discovery.delta_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.delta_r)},
+    {label:"Δ R validation",num:1,f:r=>sgn(r.validation.delta_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.delta_r)},{label:"Verdict",k:"verdict"}]):'<p class="note">None.</p>'}</div>
+  <div class="panel"><h3>Forward test</h3><p class="note">${m.tk.predictions||0} predictions logged before their outcome, ${m.tk.resolved||0} resolved${m.tk.resolved?`; predicted +1R first ${pct(m.tk.pred_hit1_mean)}, observed ${pct(m.tk.obs_hit1_mean)}`:""}.</p></div>`}`;
+}
+function marketsAfter() {
+  // switching market re-renders in place, keeping the scroll position
+  document.querySelectorAll("[data-mk]").forEach(b => b.onclick = e => { e.preventDefault(); R.mk = b.dataset.mk;
+    $("#main").innerHTML = `<section>${marketsView()}</section>`; marketsAfter(); });
+  const m = mkRows().find(r=>r.key===R.mk); if (!m || m.op.error) return;
+  const dec = m.v.deciles||[]; if (!dec.length) return;
+  plot("mk_dec", [{type:"bar", name:"actual", x:dec.map(r=>r.decile), y:dec.map(r=>r.avg_r), marker:{color:dec.map(r=>r.avg_r>0?css("--pos"):css("--mid"))},
+    customdata:dec.map(r=>[r.n,r.hit1]), hovertemplate:"decile %{x}: %{y:+.3f}R · n=%{customdata[0]} · +1R first %{customdata[1]:.0%}<extra></extra>"},
+    {type:"scatter", mode:"lines+markers", name:"predicted", x:dec.map(r=>r.decile), y:dec.map(r=>r.pred_r), line:{color:css("--gold")}}],
+    {xaxis:{title:"quality decile", dtick:1}, yaxis:{title:"avg net R"}});
+}
+/* ------------------------------------------------------------------ SMC / ICT */
+function smcView() {
+  const S = Object.entries(D.smc||{}).filter(([k,v]) => v && !v.error);
+  if (!S.length) return `<h2>Smart-money concepts, tested</h2><p class="lead">Not run yet. It runs with the weekly cycle, or <span class="mono">python -m aurum smc</span>.</p>`;
+  const MN = {gold:"Gold", ...Object.fromEntries(Object.entries(D.markets||{}).map(([k,m])=>[k,m.name||k]))};
+  if (!R.smcm || !S.some(([k])=>k===R.smcm)) R.smcm = S[0][0];
+  const v = (D.smc||{})[R.smcm], conds = v.conditions||[], sets = v.setups||[], mo = v.model||{};
+  const fam = r => r.family==="all" ? "all" : r.family.replace("_"," ");
+  const pillV = x => `<span class="pill ${/helps|passed val/.test(x)?'good':/hurts/.test(x)?'crit':'muted'}">${esc(x)}</span>`;
+  const shown = conds.filter(c => c.verdict!=="no measurable effect");
+  return `<h2>Smart-money concepts, tested</h2>
+  <p class="lead">Order blocks, fair value gaps, breaks of structure and changes of character, liquidity sweeps, premium and discount, OTE, kill zones, silver bullet, Judas swing and power of three, each written as an exact rule that uses only closed bars, then tested on each market's own data like every other idea: discovery years, validation years, a holdout opened once, every variant counted as a trial. Each concept is read on the hourly chart and, where 15-minute history exists, on the 15-minute chart too (entries simulated on 15-minute bars).</p>
+  <div class="panel">${table(S.map(([k,x])=>({k, name:MN[k]||k, x})), [
+    {label:"Market",f:r=>`<a href="#smc" data-smc="${r.k}">${esc(r.name)}</a>`,html:1,sort:r=>r.name},
+    {label:"Conditions that help",num:1,f:r=>(r.x.conditions||[]).filter(c=>c.verdict==="helps (replicated)").length},
+    {label:"Conditions that hurt",num:1,f:r=>(r.x.conditions||[]).filter(c=>c.verdict==="hurts (replicated)").length},
+    {label:"Setups passing validation",num:1,f:r=>(r.x.setups||[]).filter(x=>x.verdict==="passed validation").length+" of "+(r.x.setups||[]).length},
+    {label:"Fades passing validation",num:1,f:r=>(r.x.fades||[]).filter(x=>x.verdict==="passed validation").length+" of "+(r.x.fades||[]).length},
+    {label:"Repairs passing validation",num:1,f:r=>{const P=r.x.repairs||{}, all=[...(P.confirmed||[]),...(P.remedies||[]),...(P.inside||[])]; return all.filter(x=>x.verdict==="passed validation").length+" of "+all.length;}},
+    {label:"Quality model with SMC",num:1,f:r=>sgn((r.x.model||{}).gain_validation,3)+"R",cls:r=>cls((r.x.model||{}).gain_validation)},
+    {label:"Trials",num:1,k:"n",f:r=>r.x.n_trials}])}</div>
+  <div class="chips" role="group" aria-label="Market">${S.map(([k])=>`<button type="button" data-smc="${k}" aria-pressed="${k===R.smcm}">${esc(MN[k]||k)}</button>`).join("")}</div>
+  <div class="callout ${mo.adopt?'note':'warn'}"><b>${esc(MN[R.smcm]||R.smcm)}: adding the SMC features to the quality model ${mo.adopt?'improved it':'did not improve it'}.</b>
+    Best 30% vs rest on validation ${sgn(((mo.without||{}).validation||{}).top_minus_rest,3)}R without, ${sgn(((mo.with||{}).validation||{}).top_minus_rest,3)}R with (needs +0.020R and agreement in the discovery years).</div>
+  <div class="panel"><h3>Conditions with a measurable effect on net R (on vs off, existing candidates)</h3>${shown.length?table(shown, [
+    {label:"Condition",k:"name"},{label:"Chart",f:r=>r.timeframe||"H1"},{label:"Family",f:fam},
+    {label:"Share on",num:1,f:r=>pct(r.discovery.share)},
+    {label:"Δ R discovery",num:1,f:r=>sgn(r.discovery.delta_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.delta_r),sort:r=>r.discovery.delta_r},
+    {label:"Δ R validation",num:1,f:r=>sgn(r.validation.delta_r)+" (t "+num(r.validation.t,1)+")",cls:r=>cls(r.validation.delta_r),sort:r=>r.validation.delta_r},
+    {label:"Verdict",html:1,f:r=>pillV(r.verdict)}]):'<p class="note">No condition had a measurable effect in the discovery years.</p>'}
+    <p class="note">${conds.length} condition × family cells tested; at p &lt; 0.05 about ${Math.round(conds.length*0.05)} would pass discovery by luck, which is why only replicated ones count.</p></div>
+  <div class="panel"><h3>SMC setups as stand-alone trades (net R a trade)</h3>${table(sets.slice(), [
+    {label:"Setup",f:r=>esc(r.setup.replace(/_/g," ")),html:1,sort:r=>r.setup},{label:"Chart",f:r=>r.timeframe||"H1"},{label:"Side",f:r=>dirName(r.direction)},
+    {label:"Claim",k:"claim"},
+    {label:"Discovery",num:1,f:r=>sgn(r.discovery.avg_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.avg_r),sort:r=>r.discovery.avg_r},
+    {label:"Validation",num:1,f:r=>sgn(r.validation.avg_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.avg_r),sort:r=>r.validation.avg_r},
+    {label:"Holdout",f:r=>esc(r.holdout_status)},{label:"Verdict",html:1,f:r=>pillV(r.verdict)}])}</div>
+  <div class="panel"><h3>Trading the other way where a condition hurt</h3>
+    <p class="note">A condition that hurts makes trades lose more, not turn into winners when reversed: the reversed trade pays costs too and has its own stop. Each condition that hurt in the discovery years was traded the other way as a full trade (structural stop, 2R target, costs) and judged like a setup.</p>
+    ${(v.fades||[]).length?table(v.fades.slice(), [
+    {label:"Faded condition",k:"name"},{label:"Chart",k:"timeframe"},{label:"Family",f:fam},
+    {label:"Discovery",num:1,f:r=>sgn(r.discovery.avg_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.avg_r),sort:r=>r.discovery.avg_r},
+    {label:"Validation",num:1,f:r=>sgn(r.validation.avg_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.avg_r),sort:r=>r.validation.avg_r},
+    {label:"Holdout",f:r=>esc(r.holdout_status)},{label:"Verdict",html:1,f:r=>pillV(r.verdict)}]):'<p class="note">No condition hurt clearly enough in the discovery years to fade.</p>'}</div>
+  ${repairPanel(v.repairs||{}, fam)}`;
+}
+function repairPanel(P, fam) {
+  const cols = [{label:"Discovery",num:1,f:r=>sgn(r.discovery.avg_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.avg_r),sort:r=>r.discovery.avg_r},
+    {label:"Validation",num:1,f:r=>sgn(r.validation.avg_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.avg_r),sort:r=>r.validation.avg_r},
+    {label:"Holdout",f:r=>esc(r.holdout_status)},
+    {label:"Verdict",html:1,f:r=>`<span class="pill ${/passed val/.test(r.verdict)?'good':/passed disc/.test(r.verdict)?'warn':'muted'}">${esc(r.verdict)}</span>`}];
+  const top = (rows) => rows.slice().sort((a,b)=>(b.discovery.avg_r??-9)-(a.discovery.avg_r??-9)).slice(0,12);
+  const C = P.confirmed||[], E = P.remedies||[], I = P.inside||[];
+  if (!C.length && !E.length && !I.length) return "";
+  const pass = [...C,...E,...I].filter(r=>r.verdict==="passed validation").length;
+  return `<div class="panel"><h3>Repairs: can a condition that hurts be made to work?</h3>
+    <p class="note">Three ways to repair it, each chosen on the discovery years and checked once on validation: require a confirming condition (the ICT idea that discount or a gap only counts after structure turns), execute the same trade differently (best of 160 entry, stop and exit fixes, every one counted as a trial), or find the sub-group of winners inside the bucket. ${pass} of ${C.length+E.length+I.length} repairs passed validation. Strong discovery numbers that collapse on validation are what over-fitting looks like.</p>
+    ${C.length?`<h3 style="margin-top:16px">With a confirming condition</h3>${table(top(C), [{label:"Condition",k:"name"},{label:"Chart",k:"timeframe"},{label:"Family",f:fam},{label:"Only when",k:"confirm"},...cols])}`:""}
+    ${E.length?`<h3 style="margin-top:16px">Same trade, different execution</h3>${table(top(E), [{label:"Condition",k:"name"},{label:"Chart",k:"timeframe"},{label:"Family",f:fam},{label:"Best fix (chosen on discovery)",k:"remedy_text"},{label:"As taken",num:1,f:r=>sgn(r.as_taken_disc),cls:r=>cls(r.as_taken_disc)},...cols])}`:""}
+    ${I.length?`<h3 style="margin-top:16px">Winners inside the bucket</h3>${table(top(I), [{label:"Condition",k:"name"},{label:"Chart",k:"timeframe"},{label:"Sub-group",f:r=>esc(r.rule),html:1},...cols])}`:""}</div>`;
+}
+function smcAfter() {
+  document.querySelectorAll("[data-smc]").forEach(b => b.onclick = e => { e.preventDefault(); R.smcm = b.dataset.smc;
+    $("#main").innerHTML = `<section>${smcView()}</section>`; smcAfter(); });
+}
+/* ------------------------------------------------------------------ the language */
+function lexView() {
+  const C = D.lexicon_all||[], LM = D.lexicon||{};
+  if (!C.length) return `<h2>The language</h2><p class="lead">Not built yet. <span class="mono">python -m aurum lexicon</span> builds it.</p>`;
+  const mk = Object.keys(LM).filter(k=>LM[k] && !LM[k].error);
+  const MN = {gold:"Gold", ...Object.fromEntries(Object.entries(D.markets||{}).map(([k,m])=>[k,m.name||k]))};
+  if (!R.lexm || !mk.includes(R.lexm)) R.lexm = "gold";
+  const L = LM[R.lexm], slots = L.slots;
+  const gcls = g => g==="proven"?"good":g==="likely"?"warn":g==="refuted"?"crit":"muted";
+  const stat = st => `<span class="pill ${/virtue/.test(st)?'good':/fault/.test(st)?'crit':/mixed/.test(st)?'warn':'muted'}">${esc(st)}</span>`;
+  const pv = (L.phrases||[]).filter(x=>x.grade==="proven").sort((a,b)=>(b.validation.delta||0)-(a.validation.delta||0));
+  return `<h2>The language</h2>
+  <p class="lead">Every trade is read before entry as five words, one per slot: <b>Tide</b> (is the higher-timeframe current with it?), <b>Pulse</b> (what is the force right now?), <b>Ground</b> (how much room, how stretched?), <b>Clock</b> (when?) and <b>Hand</b> (how is it executed?). Each word is a fixed rule on what was known at the decision bar, the same on every market. Its meaning comes from the data: what trades carrying it earned, how they usually died, and whether that held on later years. Names are placeholders.</p>
+  <div class="panel"><h3>Every word, across markets</h3>${table(C.slice(), [
+    {label:"Slot",f:r=>esc(slots[r.slot].name)},{label:"Word",f:r=>`<b>${esc(r.word)}</b>`,html:1},{label:"Means",k:"definition"},
+    ...mk.map(k=>({label:MN[k]||k, num:1, html:1, f:r=>{const x=r.markets[k]; if(!x) return "–"; return `<span class="${cls(x.delta)}">${sgn(x.delta)}</span> <span class="pill ${gcls(x.grade)}">${esc(x.grade[0])}</span>`;}})),
+    {label:"Verdict",html:1,f:r=>stat(r.status),sort:r=>r.status}])}
+    <p class="note">Numbers are the validation-years difference in net R a trade between trades with and without the word. p = proven, l = likely, r = refuted, u = unproven.</p></div>
+  <div class="chips" role="group" aria-label="Market">${mk.map(k=>`<button type="button" data-lexm="${k}" aria-pressed="${k===R.lexm}">${esc(MN[k]||k)}</button>`).join("")}</div>
+  <div class="panel"><h3>${esc(MN[R.lexm]||R.lexm)}: each word's meaning</h3>${table((L.words||[]).slice(), [
+    {label:"Slot",f:r=>esc(slots[r.slot].name)},{label:"Word",f:r=>`<b>${esc(r.word)}</b>`,html:1},
+    {label:"Share",num:1,f:r=>pct(r.discovery.share)},
+    {label:"Δ R discovery",num:1,f:r=>sgn(r.discovery.delta),cls:r=>cls(r.discovery.delta),sort:r=>r.discovery.delta},
+    {label:"Δ R validation",num:1,f:r=>sgn(r.validation.delta)+" (t "+num(r.validation.t,1)+")",cls:r=>cls(r.validation.delta),sort:r=>r.validation.delta},
+    {label:"+1R first",num:1,f:r=>pct(r.discovery.hit1)},
+    {label:"Usually dies",f:r=>{const d=(r.deaths||[]).slice().sort((a,b)=>(b.lift||0)-(a.lift||0))[0]; return d?esc(d.death)+" ("+num(d.lift,2)+"×)":"–";},html:1},
+    {label:"Grade",html:1,f:r=>`<span class="pill ${gcls(r.grade)}">${esc(r.grade)}</span>`}])}</div>
+  <div class="panel"><h3>Proven two-word phrases</h3>${pv.length?table(pv, [{label:"Phrase",k:"text"},
+    {label:"Discovery",num:1,f:r=>sgn(r.discovery.avg_r)+" (n "+r.discovery.n+")",cls:r=>cls(r.discovery.avg_r)},
+    {label:"Validation",num:1,f:r=>sgn(r.validation.avg_r)+" (n "+r.validation.n+")",cls:r=>cls(r.validation.avg_r),sort:r=>r.validation.avg_r},
+    {label:"Δ vs rest",num:1,f:r=>sgn(r.validation.delta),cls:r=>cls(r.validation.delta),sort:r=>r.validation.delta}]):'<p class="note">None proven on this market.</p>'}
+    <p class="note">${(L.phrases||[]).length} phrases with at least 150 discovery trades were tested; each counts as a trial. Full five-word sentences are too specific to judge (${L.n_sentences_seen} distinct sentences), so meaning is read from words and phrases.</p></div>`;
+}
+function lexAfter() {
+  document.querySelectorAll("[data-lexm]").forEach(b => b.onclick = e => { e.preventDefault(); R.lexm = b.dataset.lexm;
+    $("#main").innerHTML = `<section>${lexView()}</section>`; lexAfter(); });
+}
 /* ------------------------------------------------------------------ tabs */
 const GROUPS = [
-  ["overview","Overview",["overview"]], ["opportunity","Opportunities",["opportunity"]],
-  ["research","Research",["setups","mistakes","atlas","counterfactuals","lookalikes","events","behaviour"]],
+  ["overview","Overview",["overview"]], ["opportunity","Opportunities",["opportunity","markets"]],
+  ["research","Research",["lexicon","smc","setups","mistakes","atlas","counterfactuals","lookalikes","events","behaviour"]],
   ["hypotheses","Hypotheses",["discoveries","experiments"]], ["bot","The bot",["bot"]], ["inspector","Trades",["inspector"]]];
-const SUB = {setups:"Setups", mistakes:"Mistakes", atlas:"Fixes", counterfactuals:"What-ifs", lookalikes:"Look-alikes",
+const SUB = {lexicon:"The language", smc:"SMC / ICT", opportunity:"Gold", markets:"Every market", setups:"Setups", mistakes:"Mistakes", atlas:"Fixes", counterfactuals:"What-ifs", lookalikes:"Look-alikes",
   events:"After the signal", behaviour:"How gold moves", discoveries:"Hypotheses", experiments:"Ledger"};
 const R = {};
 
@@ -788,12 +948,13 @@ function discoveries() {
       {label:"Split",k:"k"},{label:"4 · n",num:1,k:"n"},{label:"5 · Win",num:1,f:r=>pct(r.win)},{label:"6 · Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)},
       {label:"7 · EV R",num:1,f:r=>sgn(r.ev)},{label:"8 · Max DD R",num:1,f:r=>num(r.max_dd,1)},{label:"t",num:1,f:r=>num(r.t,2)},
       {label:"Lift vs base",num:1,f:r=>sgn(r.lift_r)},{label:"DSR",num:1,f:r=>num(r.dsr,2)}])}
+    <div class="disc-eq"><h3>Equity (R)</h3><div id="deq${i}" class="chart" style="min-height:220px"></div></div>
     <div class="grid"><div><h3>9 · Regimes</h3>${table((d.regimes||[]).filter(r=>r.dimension!=="session"), [{label:"Dim",k:"dimension"},{label:"Regime",k:"regime"},{label:"n",num:1,k:"n"},{label:"Avg R",num:1,f:r=>sgn(r.avg_r),cls:r=>cls(r.avg_r)}])}</div>
-    <div><h3>10 · Out-of-sample (${d.holdout_revealed?"validation + holdout":"validation only"})</h3><dl class="kv"><dt>n</dt><dd>${o.n}</dd><dt>avg R</dt><dd class="${cls(o.avg_r)}">${sgn(o.avg_r)}</dd><dt>block-bootstrap 95% CI</dt><dd>[${num(d.oos_bootstrap_ci[0])}, ${num(d.oos_bootstrap_ci[1])}]</dd><dt>max DD</dt><dd>${num(o.max_dd,1)}R</dd><dt>trials at test</dt><dd>${d.n_trials_at_test}</dd></dl>
+    <div><h3>10 · Out-of-sample (${d.holdout_revealed?"validation + holdout":"validation only"})</h3><dl class="kv"><dt>n</dt><dd>${o.n}</dd><dt>avg R</dt><dd class="${cls(o.avg_r)}">${sgn(o.avg_r)}</dd><dt>block-bootstrap 95% CI</dt><dd>[${num(d.oos_bootstrap_ci[0])}, ${num(d.oos_bootstrap_ci[1])}]</dd><dt>max DD</dt><dd>${num(o.max_dd,1)}R</dd><dt>trials at test</dt><dd>${Number(d.n_trials_at_test).toLocaleString()}</dd></dl>
     <h3 style="margin-top:10px">2 · Examples / 3 · counterexamples</h3><p class="mono">${(d.examples||[]).map(x=>`<a href="#inspector" data-tid="${x}">${x}</a>`).join(" ")}</p><p class="mono">${(d.counterexamples||[]).map(x=>`<a href="#inspector" data-tid="${x}">${x}</a>`).join(" ")}</p>
     ${stressHtml(d.stress)}
     ${(d.relations||[]).map(r=>`<p class="note">⟂ ${esc(r.type)}${r.with?" with "+esc(r.with):""}: ${esc(r.note)}</p>`).join("")}</div>
-    <div><h3>Equity (R)</h3><div id="deq${i}" style="min-height:200px"></div></div></div></details>`;}).join("")}`;
+    </div></details>`;}).join("")}`;
 }
 function stressHtml(st) {
   if (!st || st.error) return "";
@@ -986,7 +1147,7 @@ function show() {
 
 const VIEWS = {overview:[overview,overviewAfter], setups:[setups,setupsAfter], mistakes:[mistakes,mistakesAfter],
   atlas:[atlasView,atlasAfter], counterfactuals:[counterfactuals,counterfactualsAfter], lookalikes:[lookalikes,null], events:[events,eventsAfter], behaviour:[behaviour,behaviourAfter],
-  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], opportunity:[oppView,oppAfter], bot:[botView,botAfter], inspector:[inspector,inspectorAfter]};
+  discoveries:[discoveries,discoveriesAfter], experiments:[experiments,experimentsAfter], opportunity:[oppView,oppAfter], markets:[marketsView,marketsAfter], smc:[smcView,smcAfter], lexicon:[lexView,lexAfter], bot:[botView,botAfter], inspector:[inspector,inspectorAfter]};
 function route() {
   let id = (location.hash||"#overview").slice(1);
   const grp = GROUPS.find(g => g[0] === id && !VIEWS[id]); if (grp) id = grp[2][0];

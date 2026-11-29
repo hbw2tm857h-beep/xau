@@ -33,7 +33,11 @@ DIRECTIONAL = ["body", "clv", "dist_ema20", "dist_ema50", "dist_ema200", "ema20_
 CODE = {"breakout": "BRK", "range_breakout": "RBO", "sweep_reversal": "SWP", "pullback_ema": "PBE", "bb_fade": "BBF",
         "bb_squeeze_breakout": "BBS", "ma_cross": "MAX", "wick_rejection": "WCK", "retest": "RTS", "failed_break": "FBK",
         "exhaustion_fade": "EXH", "momentum_bar": "MOM", "rsi_extreme": "RSI", "session_breakout": "SES",
-        "double_top_bottom": "DTB", "engulfing": "ENG", "momentum_burst": "BUR", "burst_pullback": "BPB"}
+        "double_top_bottom": "DTB", "engulfing": "ENG", "momentum_burst": "BUR", "burst_pullback": "BPB",
+        # SMC/ICT setups (smc.py) and faded conditions
+        "choch_after_sweep": "CAS", "fvg_retrace": "FVR", "ob_retest": "OBR", "silver_bullet": "SLB",
+        "judas_swing": "JDS", "sweep_choch_fvg": "SCF", "sweep_choch_ote": "SCO", "sweep_choch_ob": "SCB",
+        "fade": "FAD"}
 
 
 def add_relative(t: pd.DataFrame) -> pd.DataFrame:

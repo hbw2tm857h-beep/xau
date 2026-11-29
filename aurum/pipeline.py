@@ -261,7 +261,19 @@ def run(budget: int = 60, rebuild: bool = False, user_trades: str | None = None,
         print(f"[bot-transfer] failed: {e}")
 
     # ------------------------------------------------------------- opportunity intelligence
-    R.update(opportunity_block(lab, R, led))
+    R.update(opportunity_block(lab, R, led, smc=True))
+    R["smc"] = {"gold": R.pop("smc_gold", None)}
+    R["lexicon"] = {"gold": R.pop("lexicon_gold", None)}
+    try:
+        from . import markets as MK
+        from . import lexicon as LX
+        R["markets"] = MK.run_all(R, led, smc=True)
+        R["smc"].update(MK.split_smc(R["markets"]))
+        R["lexicon"].update({k: v.pop("lexicon") for k, v in R["markets"].items() if isinstance(v, dict) and "lexicon" in v})
+        R["lexicon_all"] = LX.consolidate(R["lexicon"])
+    except Exception as e:  # noqa: BLE001 - the other markets must not stop gold's cycle
+        R["markets"] = {}
+        print(f"[markets] failed: {e}")
 
     # ------------------------------------------------------------- audits
     audit_p = STORE / "leakage_audit.json"
@@ -276,20 +288,26 @@ def run(budget: int = 60, rebuild: bool = False, user_trades: str | None = None,
     return R
 
 
-def opportunity_block(lab, R: dict, led: Ledger | None = None) -> dict:
+def opportunity_block(lab, R: dict, led: Ledger | None = None, smc: bool = False) -> dict:
     """Opportunity quality model, fingerprints, the bot's signals and near misses, forward
     tracking and examples. A failure here is reported, never allowed to stop a research cycle."""
     import traceback
-    from . import opportunity as OP, fingerprints as FP, nearmiss as NM, tracking as TK, examples as EX
+    from . import opportunity as OP, fingerprints as FP, nearmiss as NM, tracking as TK, examples as EX, smc as SMC
     led = led or Ledger()
     out: dict = {}
     steps = [
         ("opportunity", lambda: OP.run(lab, led)),
         ("fingerprints", lambda: FP.run(lab.opp, led)),
         ("nearmiss", lambda: NM.run(lab)),
-        ("tracking", lambda: TK.track(lab, lab.opp, out.get("opportunity", {}), R.get("taxonomy", []))),
+        ("tracking", lambda: TK.track(lab, lab.opp, out.get("opportunity", {}), R.get("taxonomy", []),
+                                      lexicon=(R.get("lexicon") or {}).get("gold"))),
         ("opp_examples", lambda: EX.build(lab, lab.opp, R.get("taxonomy", []), out.get("opportunity", {}))),
     ]
+    if smc:  # refits the quality model with the SMC/ICT features: weekly cycle only
+        from .frame import load_m15_cached
+        from . import lexicon as LX
+        steps.append(("smc_gold", lambda: SMC.run(lab, led, lower=load_m15_cached())))
+        steps.append(("lexicon_gold", lambda: LX.run(lab, led)))
     for name, fn in steps:
         t0 = time.time()
         try:
