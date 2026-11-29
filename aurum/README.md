@@ -501,17 +501,21 @@ proven (discovery p < 0.05 and validation t >= 1.5 the same way), likely, refute
 on three or more markets is universal. Two-word phrases are tested too (each a trial); full five-word sentences are too
 specific to judge (about 1,000 distinct ones on gold).
 
-First result across seven markets:
+Results across seven markets (version 2, 2026-11-29):
 * **Universal faults:** a *fading pulse* (price moved 1.5 ATR against the trade in 6 hours; proven on 6 of 7 markets,
-  -0.08 to -0.18R), a *tight hand* (stop inside the signal bar's noise; 6 of 7), *open ground* (5 of 7) and an
-  *against tide* (Bitcoin, S&P, Nasdaq; refuted on gold and Ether).
-* **Universal virtues:** a *clean hand* (6 of 7, +0.04 to +0.12R), a *wall* close ahead (4 of 7) and *stretched* ground
-  (price already more than 2 ATR beyond its 20-hour average the trade's way; 4 of 7).
+  -0.08 to -0.18R), a *tight hand* (stop inside the signal bar's noise; 6 of 7) and an *against tide* (Bitcoin, S&P,
+  Nasdaq; refuted on gold and Ether).
+* **Universal virtues:** a *clean hand* (6 of 7, +0.04 to +0.12R) and *stretched* ground (price already more than
+  2 ATR beyond its 20-hour average the trade's way; 4 of 7).
 * **Market-specific:** a *driving pulse* and a *late hand* help on crypto; a *turning pulse* helps on gold.
 
-The common thread: go with force that is already moving, execute cleanly, never against a fading pulse. "Open ground"
-and "wall" read against intuition and need a closer look: the level ahead is measured on significant (higher-timeframe)
-levels, and many trades near a wall are breakouts through it.
+The common thread: go with force that is already moving, execute cleanly, never against a fading pulse.
+
+Version 1 measured Ground in R (room divided by the stop) and found "open ground" a universal fault and "a wall
+ahead" a universal virtue. Both were the stop size in disguise: open-ground trades had stops of 0.92 ATR on average and
+wall trades 1.83 ATR. Version 2 measures room in ATR, and both effects disappear on every market. Each version's tests
+stay counted in the ledger; `lexicon.overlap` now reports how much any two slots measure the same thing (largest
+overlap on gold: 0.27, Pulse with Ground and Pulse with Hand).
 
 Every forward prediction now carries its reading and the proven virtues and faults in it, so the language itself is
 being tested on data it has never seen. `python -m aurum lexicon` rebuilds it; the dashboard (Research, The language)
