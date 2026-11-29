@@ -498,4 +498,24 @@ def run(tfs=("H1", "H4", "D")) -> dict:
                           "pairs": pair_hits[:100]}   # the strongest 100; nearly all are cells to stand aside
         print(f"{tf}: {len(frames)} markets, {time.time() - t0:.0f}s", flush=True)
     OUT.write_text(json.dumps(jsonable(out), indent=1, default=str))
+    record(out)
     return out
+
+
+def record(out: dict, ledger=None) -> int:
+    """Count every atlas comparison in the ledger, once per timeframe: IC rows, shape tests, decile cells
+    and pair cells. The atlas reads discovery and validation only."""
+    from .ledger import Ledger, hyp_id
+    led = ledger or Ledger()
+    total = 0
+    for tf, d in out["tfs"].items():
+        n = len(d["ic"]) + 2 * len(FEATURES) * len(CELL_TARGETS) + 10 * len(FEATURES) * 2 + int(d["pair_tests"])
+        spec = {"origin": "lenses", "tf": tf, "version": 1}
+        hid = hyp_id(spec)
+        if not led.tested(hid, "discovery"):
+            led.append({"hyp_id": hid, "split": "discovery", "origin": "lenses", "spec": spec, "trials": n,
+                        "description": f"Lens atlas {tf}: IC, shapes, deciles and pair cells",
+                        "status": "measured", "stats": {"real_ic": sum(r["real"] for r in d["ic"]),
+                                                        "pairs_positive": len(d["pairs_positive"])}})
+        total += n
+    return total

@@ -120,4 +120,18 @@ def run(judge: bool = False) -> dict:
                 h.get("mean_r", -1) > 0 and h.get("t_month", 0) >= 2.24 and v.get("mean_r", -1) > 0
                 and h.get("groups", 0) > 0 and h["groups_positive"] >= 0.6 * h["groups"]) else "fail"
     OUT.write_text(json.dumps(jsonable(out), indent=1, default=str))
+    record(out)
     return out
+
+
+def record(out: dict, ledger=None) -> None:
+    from .ledger import Ledger, hyp_id
+    led = ledger or Ledger()
+    for test in TESTS:
+        d = out["results"].get(f"{test} discovery", {})
+        spec = {"origin": "fear", "test": test, "version": 1}
+        hid = hyp_id(spec)
+        if not led.tested(hid, "discovery"):
+            led.append({"hyp_id": hid, "split": "discovery", "origin": "fear", "spec": spec, "trials": 1,
+                        "description": f"Fear rebound {test}", "status": "rejected_discovery",
+                        "stats": {k: v for k, v in d.items() if k in ("trades", "mean_r", "t_month")}})

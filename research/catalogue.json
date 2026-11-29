@@ -2313,6 +2313,50 @@
         "takeaway": "Charts carry energy strongly and direction barely. Most named methods measure the same short-term stretch. Next test: whether the energy reading improves the live gold strategies' stops or sizing.",
         "files": [],
         "status": "merged to main"
+      },
+      {
+        "round": "A13",
+        "date": "29 Nov 2026",
+        "title": "Energy on the bot's own trades",
+        "question": "Does the atlas's energy reading improve the live gold strategies as a filter or as sizing?",
+        "method": "Pre-registered (aurum/ENERGY_PLAN.md). 1,968 trades of the bot's trend, 4-hour and inside-day strategies replayed with its own code; energy ratio (ATR / 100-bar mean) and compression age ranked against trailing 2,000 H1 bars; Welch t >= 2.13 in discovery, >= 1.5 in validation, holdout once.",
+        "ideas": [
+          {
+            "id": "N1",
+            "idea": "Trades in expanded energy do better",
+            "how_tested": "Favoured vs rest",
+            "result": "+0.138 vs +0.079R (t 0.89), validation +0.093 vs +0.056R (t 0.35)",
+            "verdict": "fail",
+            "why": "Right direction, far too small."
+          },
+          {
+            "id": "N2",
+            "idea": "Trades long after the last compression do better",
+            "how_tested": "Favoured vs rest",
+            "result": "discovery the opposite way (t -2.94), validation flat",
+            "verdict": "fail",
+            "why": "The inverse (soon after compression) helped in discovery only; the atlas's direction came from generic test trades, not the bot's exits."
+          },
+          {
+            "id": "N3",
+            "idea": "Size by energy (0.5/1/1.5x by tercile)",
+            "how_tested": "Monthly weighted minus plain",
+            "result": "Sharpe 0.88 vs 0.97 discovery, 0.64 vs 0.57 validation",
+            "verdict": "fail",
+            "why": "Noise."
+          },
+          {
+            "id": "N1-trend",
+            "idea": "Expanded energy on the live trend strategy alone",
+            "how_tested": "Post-hoc subgroup",
+            "result": "+0.21 vs +0.06R discovery, +0.24 vs +0.11R validation",
+            "verdict": "near miss",
+            "why": "Found after the result, so only a lead to record on live trend trades."
+          }
+        ],
+        "takeaway": "Energy is predictable but doesn't improve the bot's trades on its own; holdout stays sealed.",
+        "files": [],
+        "status": "merged to main"
       }
     ]
   },
@@ -2344,20 +2388,20 @@
     ],
     "honest_state": "All gold history has been used several times. The only test that never runs out is live data, so new ideas go to silent tracking (nursery candidates, factory candidates, live_watch.py, Aurum's forward split) and are promoted only on live evidence and Bradley's decision.",
     "suggested_next": [
-      "Test the energy reading (ATR against its average, compression age) on the live gold strategies' stops and sizing, pre-registered.",
+      "Record the energy ratio on live trend trades (round A13 lead) and check it after about 30 trades.",
       "Let the six factory candidates and the shadow strategies collect 30 live trades each.",
       "Add a personal trade history to Aurum so the anatomy and language can be tested on discretionary decisions."
     ]
   },
   "totals": {
     "research_rounds": 41,
-    "aurum_rounds": 12,
+    "aurum_rounds": 13,
     "factory_batches": 2,
-    "idea_entries": 186,
+    "idea_entries": 190,
     "by_verdict": {
-      "fail": 137,
+      "fail": 140,
       "pass": 18,
-      "near miss": 21,
+      "near miss": 22,
       "measurement": 7,
       "void": 3
     },
