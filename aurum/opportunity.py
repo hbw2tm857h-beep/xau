@@ -239,6 +239,8 @@ def feature_list(T: pd.DataFrame, setup_only: bool = False) -> list[str]:
     feats += sorted(c for c in T if c.startswith("ctx_"))   # market-specific context (other markets only)
     if setup_only:
         feats = [c for c in feats if c not in EXEC_FEATURES]
+    # a feature with no values at all (volume on markets without it) cannot be binned
+    feats = [c for c in feats if c not in T or T[c].notna().any()]
     return list(dict.fromkeys(feats))
 
 

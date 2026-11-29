@@ -380,10 +380,10 @@ Everything runs on GitHub Actions; no Claude session is needed:
 
 Both activate once merged to `main` (GitHub runs schedules from the default branch only).
 
-In Discord, `/aurum` (staff only: needs Manage Server; replies only you can see) opens any of 14 views with a menu to
-move between them: overview, quality deciles, calibration, failure anatomy, poor vs strong, fingerprints, good/bad x
+In Discord, `/aurum` (staff only: needs Manage Server; replies only you can see) opens any view with a menu to
+move between them (16 fixed views plus one per market): overview, quality deciles, calibration, failure anatomy, poor vs strong, fingerprints, good/bad x
 won/lost, rejections, the bot's signals, long vs short, hypotheses, forward test, evidence and limits, and random
-examples whose outcome stays hidden behind a spoiler until tapped. It reads `aurum/store/discord.json` and the charts in
+examples whose outcome stays hidden behind a spoiler until tapped, all markets, and SMC / ICT. It reads `aurum/store/discord.json` and the charts in
 `aurum/store/discord/` from `main`. Research is never posted to public channels.
 
 One-time setup:
@@ -394,8 +394,128 @@ One-time setup:
 
 ```
 python -m aurum opportunity [--no-fetch]   # this round only (about 10 minutes from cold caches)
+python -m aurum smc                        # SMC/ICT study, every market (also weekly)
+python -m aurum lexicon                    # the Aurum language, every market (also weekly)
 python -m aurum discord [--post cycle|track]
 ```
+
+## Every traded market (`markets.py`)
+
+Aurum now reads every market LumnFx trades, each in its own context: Bitcoin, Ether, the S&P 500, Nasdaq 100, Dow and
+Russell 2000, alongside gold. Each market gets the opportunity-intelligence layer on its own data and nothing is
+carried over from gold:
+* its own candidates: the same 18 setup archetypes on that market's hourly chart (Dukascopy CFD bars in `data/markets/`,
+  extended daily; flat filler bars dropped; crypto keeps its weekends);
+* its own costs (crypto 4-6 bp spread, indices 0.8-1.5 bp, slippage a share of the hourly ATR, doubled or tripled in
+  US news windows) and its own chronological splits (crypto: discovery 2018-21, validation 2022-23, holdout 2024+;
+  S&P and Nasdaq: 2012-18, 2019-21, 2022+; Dow from 2014; Russell from 2019);
+* its own quality model, anatomy, archetype verdicts, fingerprints and forward log (`store/markets/<market>/`), with
+  market context the model can use: a weekend flag for crypto, Bitcoin's 20-day trend for Ether, and whether the US cash
+  session is open for the indices;
+* its own holdout, opened at most once per market. Gold's ledger identifiers are unchanged.
+
+First results (2026-11-29, validation years of each market, net R a trade):
+
+| Market | Candidates | Best 30% | All | Poorest 30% | Best vs rest t | Gate |
+|---|---|---|---|---|---|---|
+| Gold | 78,392 | -0.02 | -0.10 | -0.22 | 5.0 | not passed (best 30% not profitable) |
+| Bitcoin | 40,702 | -0.03 | -0.16 | -0.34 | 6.7 | not passed (best 30% not profitable; discovery years disagree) |
+| Ether | 39,057 | +0.01 | -0.16 | -0.31 | 7.8 | passed; holdout opened once: weak (best 30% -0.05R on 2024-26) |
+| S&P 500 | 43,030 | -0.02 | -0.11 | -0.21 | 4.7 | not passed (best 30% not profitable) |
+| Nasdaq 100 | 42,176 | -0.02 | -0.10 | -0.18 | 3.8 | not passed |
+| Dow | 40,194 | -0.10 | -0.11 | -0.15 | 0.4 | not passed (the model does not rank Dow candidates) |
+| Russell 2000 | 25,971 | -0.10 | -0.18 | -0.27 | 2.7 | not passed |
+
+The pattern holds across markets: the model ranks opportunities well (except on the Dow), but on no market is the best
+30% of mechanical candidates clearly profitable after costs. The archetypes that replicate are the same harmful ones
+almost everywhere: A5 (stop inside the signal bar's noise) on five of six markets, A7 (reversal into a strong move) on
+four, A3 (weak displacement) on Ether and the Nasdaq.
+
+In Discord, `/aurum view: All markets` compares them and the menu opens each market; the dashboard has the same under
+Opportunities, "Every market".
+
+## Round 7: smart-money and ICT concepts, tested (`smc.py`)
+
+The concepts discretionary SMC/ICT traders use were written as exact rules that read only closed bars, then tested
+under the same protocol as everything else, on every market. Definitions are in the module docstring; in short:
+market structure (BOS and CHoCH from confirmed swings), fair value gaps, order blocks (first touch, spent on a close
+through), liquidity sweeps of the previous day, the Asia range, swings and equal highs/lows, premium/discount and OTE,
+kill zones and silver bullet windows on the New York clock, the Judas swing, and power of three.
+
+Three tests per market:
+1. **Conditions:** 16 conditions, alone and within each setup family, on the existing candidates (64 cells per
+   timeframe, all counted as trials). Replicated = discovery p < 0.05 with at least 100 trades, and the same sign on
+   validation with t >= 1.5.
+2. **Setups:** eight SMC setups as stand-alone trades, long and short: sweep then change of character, fair value gap
+   retrace, order-block retest, silver bullet, Judas swing, and the full ICT model (sweep, change of character, then
+   the retrace into a fair value gap, the OTE zone or an order block). Pass = positive net R with t >= 2 in discovery and t >= 1.5
+   in validation; only then is the holdout opened, once.
+3. **Model:** the quality model refitted with the SMC features, adopted only if best 30% minus the rest improves by
+   at least 0.02R on validation and the discovery years agree.
+
+Gold is also read on 15-minute bars (2008-26): the same concepts on M15 as conditions, and the setups entered and
+simulated on 15-minute bars. Fifteen-minute history for the other markets is being downloaded from Dukascopy; until a
+market's history is complete it is studied on hourly bars only. The study runs with the weekly cycle
+(`python -m aurum smc` runs it alone).
+
+### Round 7 results (2026-11-29)
+
+* **Conditions.** Power of three (entering on the manipulation side of the day's open) hurts on all seven markets
+  (-0.09 to -0.14R a trade on validation). Buying discount / selling premium hurts on gold, Bitcoin, Ether and the Dow,
+  and entering into a fair value gap hurts on Bitcoin, Ether and gold M15. What helps, on gold: trading with H1 and M15
+  structure (+0.06 to +0.10R), a recent change of character in the trade's direction (+0.07 to +0.10R) and, on M15, a
+  recent sweep of the liquidity behind the trade (+0.08R).
+* **Setups.** None of the eight SMC/ICT setups (including the full ICT model: sweep, change of character, then the
+  retrace into a fair value gap, the OTE zone or an order block) passed on any market or timeframe: 0 of 128 setup
+  sides. The full-model sequences did not even pass discovery.
+* **Model.** Adding the SMC features improved the quality model nowhere (best: S&P +0.019R against the +0.02R bar).
+* **Fading what hurts.** Every condition that hurt in discovery was traded the other way as a full trade with its own
+  stop and costs: 0 of 64 passed; most lost 0.05-0.18R a trade. A condition that hurts makes trades lose more; the
+  other side pays costs too and is not a winner.
+* **Repairs (round 7b).** Each harmful condition was then repaired three ways, chosen on discovery and checked once on
+  validation: with a confirming condition (249 tries), with the best of 160 execution fixes (64 cells, 10,240
+  variants counted), and by the winning sub-group inside the bucket (108 sub-groups). None passed validation on any
+  market. Execution fixes picked on past data looked strong in discovery (up to +0.44R) and failed on validation, which
+  is what over-fitting looks like and what the protocol is there to catch.
+
+Reading: the SMC/ICT ideas carry information mainly as warnings, and the warnings point the opposite way to the
+entry-location teaching: trades that buy cheap against the day's flow do worse, trades with structure and momentum do
+better. None of it is a stand-alone edge after costs.
+
+## The Aurum language (`lexicon.py`)
+
+The aim of Aurum is a language for trade anatomy: read any trade before entry as a sentence, know what that sentence
+tends to become and how it usually dies. Every candidate is read in five slots, one word each, using the same fixed
+rules on every market (names are placeholders):
+
+| Slot | Asks | Words |
+|---|---|---|
+| Tide | Is the higher-timeframe current with the trade? | with, against, split |
+| Pulse | What is the force right now? | turning, driving, fading, dead |
+| Ground | How much room, how stretched? | wall, stretched, cramped, open, fair |
+| Clock | When? | news, asia, london, new york, late |
+| Hand | How is it executed? | tight, late, costly, clean |
+
+Each word's meaning (average net R, chance of +1R first, how its trades die) is measured per market and graded:
+proven (discovery p < 0.05 and validation t >= 1.5 the same way), likely, refuted or unproven. A word proven the same way
+on three or more markets is universal. Two-word phrases are tested too (each a trial); full five-word sentences are too
+specific to judge (about 1,000 distinct ones on gold).
+
+First result across seven markets:
+* **Universal faults:** a *fading pulse* (price moved 1.5 ATR against the trade in 6 hours; proven on 6 of 7 markets,
+  -0.08 to -0.18R), a *tight hand* (stop inside the signal bar's noise; 6 of 7), *open ground* (5 of 7) and an
+  *against tide* (Bitcoin, S&P, Nasdaq; refuted on gold and Ether).
+* **Universal virtues:** a *clean hand* (6 of 7, +0.04 to +0.12R), a *wall* close ahead (4 of 7) and *stretched* ground
+  (price already more than 2 ATR beyond its 20-hour average the trade's way; 4 of 7).
+* **Market-specific:** a *driving pulse* and a *late hand* help on crypto; a *turning pulse* helps on gold.
+
+The common thread: go with force that is already moving, execute cleanly, never against a fading pulse. "Open ground"
+and "wall" read against intuition and need a closer look: the level ahead is measured on significant (higher-timeframe)
+levels, and many trades near a wall are breakouts through it.
+
+Every forward prediction now carries its reading and the proven virtues and faults in it, so the language itself is
+being tested on data it has never seen. `python -m aurum lexicon` rebuilds it; the dashboard (Research, The language)
+and `/aurum view: The language` show it.
 
 ## Limitations
 

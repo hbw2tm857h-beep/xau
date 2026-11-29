@@ -41,7 +41,7 @@ const AURUM_VIEWS = [
   ["causes", "Poor vs strong"], ["fingerprints", "Fingerprints"], ["quadrants", "Good/bad x won/lost"],
   ["rejection", "Rejections"], ["bot", "The bot's signals"], ["sides", "Long vs short"], ["hypotheses", "Hypotheses"],
   ["forward", "Forward test"], ["limits", "Evidence and limits"], ["example", "Example"],
-  ["markets", "All markets"],
+  ["markets", "All markets"], ["smc", "SMC / ICT"], ["lexicon", "The language"],
 ].map(([value, name]) => ({ name, value }));
 
 const MARKETS = [

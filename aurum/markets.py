@@ -229,11 +229,116 @@ def update_market(m: Market, until: date | None = None, max_days: int = 60, verb
     return {"market": m.key, "bars_added": int(n_added), "failed_days": failed, "last_bar": merged["time_utc"].iloc[-1]}
 
 
+def _fetch_day(inst: str, day: date, freq: str = "h") -> pd.DataFrame | None:
+    """One UTC day of Dukascopy minute candles, aggregated to ``freq`` (None on a failed request)."""
+    from .updater import _get
+    b = _get(URL.format(inst=inst, y=day.year, m=day.month - 1, d=day.day))
+    if b is None:
+        return None
+    if not b:
+        return pd.DataFrame(columns=["t", "o", "h", "l", "c"])
+    raw = lzma.decompress(b)
+    rows = [struct.unpack(">5if", raw[i:i + 24]) for i in range(0, len(raw) - 23, 24)]
+    x = pd.DataFrame(rows, columns=["s", "o", "c", "l", "h", "v"])
+    x = x[x["v"] > 0]
+    if not len(x):
+        return pd.DataFrame(columns=["t", "o", "h", "l", "c"])
+    x["t"] = pd.Timestamp(day) + pd.to_timedelta(x["s"], unit="s")
+    g = x.groupby(x["t"].dt.floor(freq))
+    return pd.DataFrame({"o": g["o"].first(), "h": g["h"].max(), "l": g["l"].min(), "c": g["c"].last()}).reset_index()
+
+
+def lower_file(m: Market):
+    return MDATA / m.file.replace("_h1.", "_m15.")
+
+
+def _scale(new: pd.DataFrame, m: Market) -> int | None:
+    """Price scale of the raw feed, calibrated so the :45 bar's close equals the hourly close."""
+    h1 = pd.read_csv(MDATA / m.file)
+    ref = h1.assign(t=pd.to_datetime(h1["time_utc"])).set_index("t")["close"]
+    q = new[new["t"].dt.minute == 45].assign(t=lambda x: x["t"].dt.floor("h")).set_index("t")["c"]
+    both = q.reindex(ref.index).dropna()
+    for sc in (1, 10, 100, 1000, 10000, 100000):
+        if len(both) and np.median(np.abs(both / sc / ref.reindex(both.index) - 1)) < 2e-4:
+            return sc
+    return None
+
+
+def fetch_lower(m: Market, start: str | None = None, until: date | None = None, workers: int = 1,
+                chunk_days: int = 20, pause: float = 0.5, verbose: bool = True) -> dict:
+    """Download (or extend) 15-minute bars for a market, from its discovery start or the day after
+    the last stored bar. Saves after every ``chunk_days`` so an interrupted download resumes where
+    it stopped; failed days are retried once at the end. Dukascopy throttles bursts, so the
+    default is one request at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    p = lower_file(m)
+    until = until or (datetime.now(timezone.utc).date() - timedelta(days=1))
+    old = pd.read_csv(p) if p.exists() else None
+    cursor = (pd.Timestamp(old["time_utc"].iloc[-1]).date() + timedelta(days=1) if old is not None
+              else pd.Timestamp(start or m.splits["discovery"][0]).date())
+    n0 = 0 if old is None else len(old)
+    state = {"scale": None, "failed": []}
+
+    def get(d):
+        x = _fetch_day(m.duka, d, "15min")
+        time.sleep(pause)
+        return x
+
+    def save(days):
+        with ThreadPoolExecutor(workers) as ex:
+            res = list(ex.map(get, days))
+        bad = [d for d, x in zip(days, res) if x is None]
+        got = [x for x in res if x is not None and len(x)]
+        if got:
+            new = pd.concat(got, ignore_index=True).sort_values("t")
+            state["scale"] = state["scale"] or _scale(new, m)
+            if state["scale"] is None:
+                raise ValueError("price scale could not be calibrated against the hourly file")
+            sc = state["scale"]
+            add = pd.DataFrame({"time_utc": new["t"].dt.strftime("%Y-%m-%d %H:%M"), "open": new["o"] / sc,
+                                "high": new["h"] / sc, "low": new["l"] / sc, "close": new["c"] / sc})
+            cur = pd.read_csv(p) if p.exists() else None
+            merged = add if cur is None else pd.concat([cur, add], ignore_index=True)
+            merged = merged.drop_duplicates("time_utc", keep="last").sort_values("time_utc")
+            buf = io.StringIO()
+            merged.to_csv(buf, index=False)
+            with gzip.open(p, "wt") as fh:
+                fh.write(buf.getvalue())
+        return bad
+
+    while cursor <= until:
+        days = [cursor + timedelta(days=i) for i in range(min(chunk_days, (until - cursor).days + 1))]
+        try:
+            state["failed"] += save(days)
+        except ValueError as e:
+            return {"market": m.key, "error": str(e)}
+        cursor = days[-1] + timedelta(days=1)
+        if verbose:
+            print(f"[m15 {m.key}] through {days[-1]} ({len(state['failed'])} failed days)", flush=True)
+    retry = state["failed"]
+    state["failed"] = save(retry) if retry else []
+    n1 = len(pd.read_csv(p)) if p.exists() else 0
+    return {"market": m.key, "bars_added": int(n1 - n0), "failed_days": [str(d) for d in state["failed"]]}
+
+
+def load_lower(m: Market) -> pd.DataFrame | None:
+    p = lower_file(m)
+    if not p.exists():
+        return None
+    df = pd.read_csv(p)
+    df["t"] = pd.to_datetime(df["time_utc"])
+    df = df[df["high"] != df["low"]].sort_values("t").drop_duplicates("t", keep="last").reset_index(drop=True)
+    df["tc"] = df["t"] + pd.Timedelta(minutes=15)
+    return df[["t", "tc", "open", "high", "low", "close"]]
+
+
 def update_all(verbose: bool = True) -> list[dict]:
     out = []
     for k in ORDER[1:]:
         try:
             out.append(update_market(MARKETS[k], verbose=verbose))
+            if lower_file(MARKETS[k]).exists():
+                out.append(fetch_lower(MARKETS[k], verbose=verbose))
         except Exception as e:  # noqa: BLE001 - one market's feed must not stop the others
             out.append({"market": k, "error": str(e)})
             print(f"[update {k}] failed: {e}")
@@ -243,8 +348,8 @@ def update_all(verbose: bool = True) -> list[dict]:
 # ------------------------------------------------------------------ orchestration
 
 
-def run_market(key: str, frames: dict, R_gold: dict, ledger=None) -> dict:
-    from . import opportunity as OP, fingerprints as FP, tracking as TK, examples as EX
+def run_market(key: str, frames: dict, R_gold: dict, ledger=None, smc: bool = False) -> dict:
+    from . import opportunity as OP, fingerprints as FP, tracking as TK, examples as EX, smc as SMC, lexicon as LX
     from .ledger import Ledger
     from .stats import jsonable
     led = ledger or Ledger()
@@ -257,9 +362,14 @@ def run_market(key: str, frames: dict, R_gold: dict, ledger=None) -> dict:
             ("opportunity", lambda: OP.run(lab, led, first_year=MARKETS[key].first_year)),
             ("fingerprints", lambda: FP.run(lab.opp, led, market=key)),
             # gold's warning-sign verdicts are not carried over: reasons cite only this market's own findings
-            ("tracking", lambda: TK.track(lab, lab.opp, out.get("opportunity", {}), [], market=key)),
+            ("tracking", lambda: TK.track(lab, lab.opp, out.get("opportunity", {}), [], market=key,
+                                          lexicon=(R_gold.get("lexicon") or {}).get(key))),
             ("examples", lambda: EX.build(lab, lab.opp, [], out.get("opportunity", {}), per_quadrant=2)),
         ]
+        if smc:  # the SMC/ICT study refits the quality model, so it runs with the weekly cycle only
+            m = MARKETS[key]
+            steps.append(("smc", lambda: _smc(lab, led, key)))
+            steps.append(("lexicon", lambda: LX.run(lab, led, market=key)))
         for name, fn in steps:
             t0 = time.time()
             try:
@@ -273,9 +383,29 @@ def run_market(key: str, frames: dict, R_gold: dict, ledger=None) -> dict:
     return out
 
 
-def run_all(R_gold: dict, ledger=None, only: list[str] | None = None) -> dict:
+def _smc(lab, led, key: str) -> dict:
+    """The SMC/ICT study for one market, on hourly bars and on 15-minute bars when they exist."""
+    from . import smc as SMC
+    from .simulator import Path
+    m = MARKETS[key]
+    low = load_lower(m)
+    # only a complete history is used: a download still in progress would leave the later years out
+    if low is not None and low["tc"].max() < lab.f["tc"].max() - pd.Timedelta(days=7):
+        print(f"[smc {key}] 15-minute history ends {low['tc'].max()}: hourly only until it is complete")
+        low = None
+    lp = Path.build(lab.f, low) if low is not None else None
+    return SMC.run(lab, led, market=key, first_year=m.first_year, cfg=LabConfig(costs=m.costs, trade=m.trade),
+                   lower=low, lower_path=lp)
+
+
+def run_all(R_gold: dict, ledger=None, only: list[str] | None = None, smc: bool = False) -> dict:
     frames: dict = {}
     res = {}
     for k in (only or ORDER[1:]):
-        res[k] = run_market(k, frames, R_gold, ledger)
+        res[k] = run_market(k, frames, R_gold, ledger, smc=smc)
     return res
+
+
+def split_smc(markets: dict) -> dict:
+    """Move each market's SMC study out of the market results (it is kept under R["smc"])."""
+    return {k: v.pop("smc") for k, v in markets.items() if isinstance(v, dict) and "smc" in v}

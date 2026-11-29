@@ -20,6 +20,19 @@ import pandas as pd
 from .config import STORE, CACHE, SPLITS, DESIGN_SPLITS
 from .stats import jsonable
 from . import opportunity as O
+from . import lexicon as LX
+
+
+def _words(lab, X: pd.DataFrame) -> list[dict] | None:
+    """The language's five words for each row (None for candidate sets without the inputs)."""
+    try:
+        from . import smc as SMC
+        if "idx" not in X or "rel_d_trend" not in X:
+            return None
+        W = LX.read(X, SMC.trade_features(X, SMC.smc_frame(lab.f)).set_index(X.index))
+        return W.to_dict("records")
+    except Exception:  # noqa: BLE001 - a reading is extra; it must never stop tracking
+        return None
 
 FROZEN = STORE / "opportunity_frozen.json"
 LOG = STORE / "opportunity_predictions.jsonl"
@@ -106,7 +119,8 @@ def reasons(row: pd.Series, tax: dict, arch: dict, compat: pd.DataFrame) -> list
     return out
 
 
-def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict], market: str = "gold") -> dict:
+def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict], market: str = "gold",
+          lexicon: dict | None = None) -> dict:
     """Log predictions for new forward candidates and outcomes for finished ones."""
     from .fingerprints import match_shape, PATH_COLS
     data_end = pd.Timestamp(lab.f["tc"].max())
@@ -134,6 +148,7 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict], mar
             fw = fw.drop(columns=[c for c in P.columns if c in fw]).join(P)
             done = (fw["fill_time"] + pd.Timedelta(hours=O.HORIZON_H)) <= data_end
             shape_j, unknown = match_shape(fw[PATH_COLS].fillna(0).values.astype(float), market=market)
+            words = _words(lab, fw)
             for i, (_, r) in enumerate(fw.iterrows()):
                 base = {"model_id": v["model_id"], "trade_id": r["trade_id"], "source": src}
                 if ("prediction", v["model_id"], r["trade_id"]) not in seen:
@@ -145,7 +160,10 @@ def track(lab, D: pd.DataFrame, opp_report: dict, taxonomy_rows: list[dict], mar
                         "decision_time": str(r["tc"]), "setup": r["setup"], "direction": int(r["direction"]),
                         "tier": tier(r["decile_pred"]), "decile": int(r["decile_pred"]),
                         "pred": {k: float(r[f"{k}_pred"]) for k in ("r", "hit1", "hit2", "ft", "inv", "mfe48", "mae48", "r_setup", "exec_q")},
-                        "anat_pred": r.get("anat_pred"), "reasons": reasons(r, tax, arch, compat)}), default=str) + "\n")
+                        "anat_pred": r.get("anat_pred"),
+                        "reading": words[i] if words else None,
+                        "reasons": reasons(r, tax, arch, compat) + (LX.reading_notes(words[i], lexicon) if words else [])}),
+                        default=str) + "\n")
                     n_pred += 1
                 if done.iloc[i] and ("outcome", v["model_id"], r["trade_id"]) not in seen:
                     truth = O.ANAT_GROUP.get(r["anatomy"], "never got going")
