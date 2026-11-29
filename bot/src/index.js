@@ -16,7 +16,7 @@
 //
 // Data comes from the public repo's state.json, journal.json and nursery.json,
 // which the hourly run commits, so answers match #track-record.
-// Secrets (set with `wrangler secret put`): DISCORD_BOT_TOKEN.
+// Secrets (set with `wrangler secret put`): DISCORD_BOT_TOKEN, ADMIN_KEY (for POST /admin/register).
 // Vars (wrangler.toml): DISCORD_APP_ID, DISCORD_PUBLIC_KEY, GUILD_ID.
 
 import {
@@ -230,10 +230,23 @@ async function register(env) {
     body: JSON.stringify(COMMANDS),
   });
   console.log(`register commands: HTTP ${r.status}`);
+  return r.status;
+}
+
+// Re-registers the commands without a trip to the developer portal (new /aurum views, say).
+// Needs the ADMIN_KEY secret; anything else is refused.
+async function admin(req, env) {
+  if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Forbidden", { status: 403 });
+  if (new URL(req.url).pathname === "/admin/register" && req.method === "POST") {
+    const status = await register(env);
+    return json({ ok: status === 200, discord_status: status, commands: COMMANDS.length });
+  }
+  return new Response("Not found", { status: 404 });
 }
 
 export default {
   async fetch(req, env, ctx) {
+    if (new URL(req.url).pathname.startsWith("/admin/")) return admin(req, env);
     if (req.method !== "POST") return new Response("LumnFx bot", { status: 200 });
     const signature = req.headers.get("x-signature-ed25519");
     const timestamp = req.headers.get("x-signature-timestamp");
