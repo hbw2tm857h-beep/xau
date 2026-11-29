@@ -4,3 +4,5 @@ research/reddit_raw/
 .env
 aurum/store/cache/
 aurum/store/atlas_validation.csv
+data/macro/gld_holdings.csv
+data/volume/gc_daily_yahoo.csv
