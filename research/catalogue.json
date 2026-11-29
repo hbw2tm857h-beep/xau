@@ -1,0 +1,2367 @@
+{
+  "title": "Every idea tested for the LumnFx bot",
+  "generated": "2026-11-29",
+  "sources": [
+    "research/README.md (main and open PRs #71, #73)",
+    "research/FACTORY.md and batch reports (PRs #75, #76)",
+    "aurum/README.md",
+    "aurum/*_PLAN.md",
+    "aurum/LENSES.md",
+    "nursery.json",
+    "signals.py"
+  ],
+  "verdict_key": {
+    "pass": "met every pre-set bar",
+    "fail": "did not",
+    "near miss": "pointed the right way but missed the bar; watched on live data where possible",
+    "void": "invalid test or not yet runnable, recorded so it isn't repeated",
+    "measurement": "a measurement, not a rule search"
+  },
+  "project": {
+    "name": "LumnFx signals bot (repository: xau)",
+    "what_it_is": "An alert-only trading-signals bot. It never places trades. It reads gold (XAUUSD) and other markets every hour, posts setups with entry, stop and targets to Discord as LumnFx, manages them (TP1, stop to entry, TP2, close) and keeps a public track record. Research runs alongside it in research/ (rounds 1-41, the strategy factory) and aurum/ (the Aurum lab).",
+    "how_it_runs": "signals.py runs hourly on GitHub Actions, started by the Metronome workflow at :06 each hour (no outside scheduler or Claude session needed). A Cloudflare Worker serves the Discord slash commands. Aurum runs weekly (aurum.yml) and daily tracking (aurum-track.yml) on Actions and posts research only to the staff channel.",
+    "live_strategy": {
+      "origin": "The 'How to Trade Gold - Ride Massive Trends' video (The Moving Average): daily chart for direction, hourly Heikin Ashi candles for entries.",
+      "trend (live)": "Daily trend (daily Heikin Ashi colour plus close against the 50 EMA) must agree. Entry on the first hourly Heikin Ashi candle after a colour change with no wick on the entry side and a bigger body than the previous candle. The 4-hour Heikin Ashi colour must agree (round 1) and the last closed 4-hour candle must close beyond the Ichimoku cloud (round 4). Stop-order entry just beyond the signal candle, stop beyond the 5-candle swing, half off at +1R with the stop moved to entry, rest at +2R.",
+      "inside_day (live, half size)": "Breakout of a daily inside candle (round 5), at half the normal risk.",
+      "context shown on alerts (information only)": "Session, ADX, ATR band and news-nearby checks; timeframe agreement and 4-hour swing structure notes from Aurum round 4/5; similar-setups history line."
+    },
+    "strategy_tiers_now": {
+      "live": [
+        "trend (gold)",
+        "inside_day (gold)"
+      ],
+      "shadow (paper alerts, no size)": [
+        "btc_trend",
+        "eth_inside_day",
+        "us_ibs"
+      ],
+      "candidate (silent journal)": [
+        "h4_trend",
+        "ndx_noise",
+        "us_ibs_200",
+        "us_gap_fill",
+        "gold_m15",
+        "gold_fixes",
+        "btc_monday",
+        "btc_skipped"
+      ],
+      "factory candidates (silent, staff channel, open PR #76)": [
+        "Nasdaq 100 55-hour breakout",
+        "five London first-hour range-break rules (EURUSD, EURJPY, GBPUSD, WTI, gold)"
+      ]
+    },
+    "headline_numbers": {
+      "gold trend rules, 2008-2026": "about 720 trades, about 57-60% winners, +0.18R a trade after costs with the cloud filter; positive in 15 of 19 years; positive for longs and shorts and in gold's down years.",
+      "gold trend rules, 2004-07 sealed test": "+0.057R a trade on 121 trades (positive but not significant; costs were a far bigger share of small stops then).",
+      "inside-day breakout, 2008-2026": "about 722 trades, +0.10R a trade.",
+      "shuffle test": "Replaying gold's real candles in random order destroys the edge (0 of 30 shuffles reached it, 5.7 standard deviations), so the rules read real sequence, not the shape of returns.",
+      "counted hypotheses": "1,459 in research/ (after factory batch 2; 268,128 factory rules generated, only those sent to the cut counted), plus millions of counted trials in Aurum (about 2 million in the mistake atlas, about 2.5 million in the language sweep, about 270,000 cells in the lens atlas)."
+    }
+  },
+  "protocol": {
+    "costs": "Every result is net of costs. Gold: $0.35 a trade (rounds 1-27), later a per-market model (spread plus slippage as a share of ATR, wider around news).",
+    "fills": "Entries are stop orders at the signal's level. If a stop and a target fall inside the same candle, the stop is assumed hit first (later rounds replay on 15-minute candles to know the order).",
+    "pre_registration": "From round 6 onwards every round's rules, data, costs and pass mark were committed to git before any result was seen. Deviations (data-reader fixes) are written up in the round.",
+    "multiple_testing": "Every configuration ever tried is counted (hypotheses_tested). Each round's p-value bar is 0.05 divided by the number of tests in that round (Bonferroni). Round 8 measured the cost of the whole count with the deflated Sharpe ratio. Aurum uses Benjamini-Hochberg, White's Reality Check and Romano-Wolf over all of its trials.",
+    "periods": {
+      "research rounds (gold)": "TUNE 2016-22, VALIDATE 2023-24, HOLDOUT 2025-26 (opened once), then a sealed 2008-15 lockbox (round 2), then a second sealed period 2004-07 (round 27). Every gold year has now been used.",
+      "Aurum lab": "Discovery 2008-2017, validation 2018-2021, holdout 2022-01-01 to 2026-11-23 (opened at most once per hypothesis that passes validation), forward = data after 2026-11-23 that no test has seen.",
+      "strategy factory": "Build test 2008-2019, cut 2020-Nov 2026, then silent live tracking."
+    },
+    "live_route": "A backtest pass earns only a 'candidate' slot in nursery.json (journalled silently). After about 30 live trades the gate reports whether it can move to 'shadow' (paper alerts, no size) and then 'live'. Every promotion is Bradley's decision. Nothing is promoted on backtest evidence alone.",
+    "look_ahead": "Features use only closed bars. Aurum's audit rebuilds every feature on data cut at random bars and checks nothing changes (0 mismatches). Macro data is lagged to its publication time."
+  },
+  "research_rounds": [
+    {
+      "round": 1,
+      "date": "Nov 2026",
+      "title": "Finding a version of the video's strategy with a real edge",
+      "question": "Does the video's gold strategy work, and can it reach a 70% win rate without curve-fitting?",
+      "method": "About 64,000 Dukascopy XAUUSD hourly candles 2016-26. Settings chosen on 2016-22 only, checked on 2023-24 without re-tuning, holdout 2025-26 looked at once. 840 combinations logged.",
+      "ideas": [
+        {
+          "id": "1a",
+          "idea": "The video's rules as published",
+          "how_tested": "Run over 10 years with costs",
+          "result": "482 trades, 36% winners, -0.00R",
+          "verdict": "fail",
+          "why": "No edge: the +0.06R seen on 2 years of data was noise."
+        },
+        {
+          "id": "1b",
+          "idea": "Asia-range breakout or fade (336 variants)",
+          "how_tested": "Grid search on tune, checked on validate",
+          "result": "best +0.04R tune, -0.01R validate",
+          "verdict": "fail",
+          "why": "Edge vanished out of sample: fitted noise."
+        },
+        {
+          "id": "1c",
+          "idea": "Trend pullback to the 20 EMA (336 variants)",
+          "how_tested": "Same",
+          "result": "best +0.05R tune, -0.00R validate",
+          "verdict": "fail",
+          "why": "Same."
+        },
+        {
+          "id": "1d",
+          "idea": "Heikin Ashi trigger plus 4-hour Heikin Ashi agreement, half off at +1R, rest at +2R",
+          "how_tested": "Same, then holdout 2025-26 once",
+          "result": "460 trades, 57% winners, +0.13R, PF 1.30; holdout +0.30R on 91 trades",
+          "verdict": "pass",
+          "why": "Requiring the 4-hour candle to agree made the signal profitable at every nearby setting in both periods. Became the live rule."
+        },
+        {
+          "id": "1e",
+          "idea": "Fixed take-profits versus the opposite-colour exit",
+          "how_tested": "Same signals, different exits",
+          "result": "+0.13R against +0.02R",
+          "verdict": "pass",
+          "why": "Fixed targets bank the move before Heikin Ashi colour lags give it back."
+        },
+        {
+          "id": "1f",
+          "idea": "A 70% win rate",
+          "how_tested": "Take-profit at +0.5R",
+          "result": "70.5% winners, +0.01R (break-even)",
+          "verdict": "fail",
+          "why": "A high win rate is reachable only by giving up the edge; best expectancy is at about 57% winners."
+        }
+      ],
+      "takeaway": "The edge comes from the timeframes agreeing. Expect losing years (2017, 2019) and 5-10R losing runs.",
+      "files": [
+        "research/stage1.py",
+        "stage2.py",
+        "stage3.py",
+        "holdout.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 2,
+      "date": "Nov 2026",
+      "title": "Looking for more edge, then a sealed 2008-15 test",
+      "question": "Does any single change improve the chosen rules?",
+      "method": "36 single changes tested one at a time on 2016-24; kept only if average R improved by more than 0.02 in both tune and validate without cutting trades below 60%. 2008-15 downloaded as a new sealed lockbox, run once.",
+      "ideas": [
+        {
+          "id": "2a",
+          "idea": "36 single changes (stop placement, ATR stops, targets, partial sizes, time stops, trailing, trend definitions, body size, room, freshness of the flip, 4-hour wick, ADX, volatility, hours, order expiry, breakout requirement, entry buffer)",
+          "how_tested": "One at a time against the live rules",
+          "result": "only the entry buffer passed",
+          "verdict": "fail",
+          "why": "The rules already sit on a plateau; small changes are noise."
+        },
+        {
+          "id": "2b",
+          "idea": "Entry buffer of 0.3x hourly ATR",
+          "how_tested": "Buffer sweep and greedy combinations, then the 2008-15 lockbox",
+          "result": "+0.13R tune, +0.24R validate, then +0.04R on 2008-15 against the live rules' +0.10R",
+          "verdict": "fail",
+          "why": "Fitted to 2016-24; did not survive unseen years."
+        },
+        {
+          "id": "2c",
+          "idea": "The live rules on the sealed 2008-15 lockbox",
+          "how_tested": "Run once",
+          "result": "345 trades, 58% winners, +0.10R, PF 1.24, 2 losing years of 8",
+          "verdict": "pass",
+          "why": "The rules held on 8 years they had never seen. The video's original rules lost (-0.05R)."
+        }
+      ],
+      "takeaway": "All gold data has now been seen; the honest tests from here are live results and other markets.",
+      "files": [
+        "research/round2.py",
+        "round3.py",
+        "lockbox.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 3,
+      "date": "Nov 2026",
+      "title": "Do the gold rules work on other markets?",
+      "question": "Is the edge gold-specific?",
+      "method": "Exact live rules on silver and four FX majors, 2008-26. Pass: +0.05R or better, 300+ trades, positive in both 2008-16 and 2017-26. Plus a check of longs vs shorts and gold's down years.",
+      "ideas": [
+        {
+          "id": "3a",
+          "idea": "Same rules on silver, EURUSD, GBPUSD, USDJPY, AUDUSD",
+          "how_tested": "Unchanged rules and costs",
+          "result": "silver -0.09R, EURUSD -0.03R, GBPUSD -0.07R, USDJPY +0.01R, AUDUSD -0.04R; gold +0.16R",
+          "verdict": "fail",
+          "why": "The edge does not travel; FX and silver do not trend as cleanly when timeframes line up."
+        },
+        {
+          "id": "3b",
+          "idea": "Is gold's edge just the bull market?",
+          "how_tested": "Split by direction and by gold's down years",
+          "result": "longs +0.14R, shorts +0.12R, down years +0.17R",
+          "verdict": "pass",
+          "why": "Works both ways and in down years, so it is not just drift."
+        }
+      ],
+      "takeaway": "Edge specific to gold; bot stays gold-first.",
+      "files": [
+        "research/cross_market.py",
+        "gold_direction.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 4,
+      "date": "16 Nov 2026",
+      "title": "20 popular TradingView indicators",
+      "question": "Do the best-known open-source TradingView indicators add anything?",
+      "method": "20 scripts ported from published Pine code with the authors' default settings, each as an hourly filter, a 4-hour filter and a replacement trigger (60 tests). Pass: +0.02R better in both 2016-22 and 2023-24 keeping 60% of trades, then better in 2008-15 and 2025-26 too.",
+      "ideas": [
+        {
+          "id": "4a",
+          "idea": "Ichimoku cloud on 4-hour as a filter",
+          "how_tested": "As above",
+          "result": "+0.136/+0.156/+0.168/+0.326 vs live +0.094/+0.088/+0.104/+0.299; removes 110 trades averaging -0.17R; better in 15 of 19 years; random drops never matched it in 5,000 tries",
+          "verdict": "pass",
+          "why": "Adopted. It measures the same thing that makes the edge work: the 4-hour trend."
+        },
+        {
+          "id": "4b",
+          "idea": "Chandelier Exit 4-hour",
+          "how_tested": "As above",
+          "result": "passed all four periods",
+          "verdict": "near miss",
+          "why": "Not stacked: it measures the same 4-hour trend as the cloud, and a second filter picked from the same 60 tests is how curve-fitting starts."
+        },
+        {
+          "id": "4c",
+          "idea": "Hull Suite H1, Stoch RSI 4H",
+          "how_tested": "As above",
+          "result": "Hull flat on 2008-15; Stoch RSI cut 36% of trades so total R fell",
+          "verdict": "fail",
+          "why": "Did not hold in every period, or bought average with fewer trades."
+        },
+        {
+          "id": "4d",
+          "idea": "All 20 as replacement triggers (SuperTrend, UT Bot, SSL, Squeeze, WaveTrend, QQE, Range Filter, HalfTrend, LuxAlgo SMC, MACD, RSI, EMA200, PSAR, DMI, Donchian...)",
+          "how_tested": "As above",
+          "result": "all worse than the Heikin Ashi trigger; best was SMC swing structure at +0.085R on 34 trades",
+          "verdict": "fail",
+          "why": "The Heikin Ashi first-candle trigger is the best entry tested."
+        },
+        {
+          "id": "4e",
+          "idea": "Hourly filters (RSI, MACD, EMA 200, DMI, Donchian)",
+          "how_tested": "As above",
+          "result": "within +/-0.02R",
+          "verdict": "fail",
+          "why": "More confirmation on the same hourly chart adds nothing; the edge is cross-timeframe."
+        }
+      ],
+      "takeaway": "Ichimoku 4H cloud adopted; nothing else.",
+      "files": [
+        "research/tv_indicators.py",
+        "round4_tradingview.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 5,
+      "date": "16 Nov 2026",
+      "title": "Everything else open-source",
+      "question": "Is there any other indicator, calendar effect, market relationship or well-known standalone strategy with an edge on gold?",
+      "method": "Raised bar: stage 1 as round 4; stage 2 better in 2008-15 and 2025-26; stage 3 total R must not fall and random drops must match the gain under 0.1% of 10,000 tries. Standalone strategies: positive in all four periods, PF above 1.15, 100+ trades.",
+      "ideas": [
+        {
+          "id": "5a",
+          "idea": "21 more indicators (Aroon, CCI, Williams %R, Vortex, TRIX, Fisher, Elder Impulse, KAMA, Schaff, Alligator, Awesome, Ultimate, OTT, McGinley, Coral, Laguerre RSI, Pivot SuperTrend, LuxAlgo S/R, EMA 9/21, ZLSMA, Kijun) plus Choppiness and squeeze regimes",
+          "how_tested": "Filter H1, filter 4H, trigger",
+          "result": "1 of 77 passed stage 1 (Vortex H1); it failed stage 3 (random drops matched it 1.1% of the time)",
+          "verdict": "fail",
+          "why": "Gains this size come from removing trades at random as often as from the filter."
+        },
+        {
+          "id": "5b",
+          "idea": "Calendar: skip Mondays, Fridays, 28th onwards, jobs-report Friday; intraday 'hat' seasonality",
+          "how_tested": "As filters",
+          "result": "none passed; skipping Mondays helped 2023-24 only",
+          "verdict": "fail",
+          "why": "Calendar effects on gold are noise."
+        },
+        {
+          "id": "5c",
+          "idea": "A USD index (EUR, GBP, AUD, JPY) trend/momentum/4H colour, silver trend",
+          "how_tested": "As filters",
+          "result": "none passed; USD filters made 2023-24 worse",
+          "verdict": "fail",
+          "why": "The dollar's direction is already in gold's own trend."
+        },
+        {
+          "id": "5d",
+          "idea": "Turtle System 1 (20/10)",
+          "how_tested": "Standalone",
+          "result": "+0.03R, fails 2008-15 and 2016-22",
+          "verdict": "fail",
+          "why": "Breakout systems on gold hourly don't pay after costs."
+        },
+        {
+          "id": "5e",
+          "idea": "Turtle System 2 (55/20) and 50/200 cross",
+          "how_tested": "Standalone",
+          "result": "+0.51R on 86 trades; +4.46R on 25 trades",
+          "verdict": "near miss",
+          "why": "Slow trends pay on gold but are too rare to prove. This theme recurs (rounds 25, 27, 28)."
+        },
+        {
+          "id": "5f",
+          "idea": "Connors RSI-2, Bollinger reversion",
+          "how_tested": "Standalone",
+          "result": "+0.01R and -0.19R",
+          "verdict": "fail",
+          "why": "Mean reversion loses on gold: gold trends."
+        },
+        {
+          "id": "5g",
+          "idea": "NR7 breakout, Turtle Soup, London opening-range breakout, Eastern-hours long",
+          "how_tested": "Standalone",
+          "result": "+0.09R (fails 2016-24), -0.02R, -0.06R, -0.01R",
+          "verdict": "fail",
+          "why": "Opening-range and time-of-day trades are flat after costs."
+        },
+        {
+          "id": "5h",
+          "idea": "Inside-day breakout",
+          "how_tested": "Standalone, then cost, year, direction, neighbour-setup and bootstrap checks",
+          "result": "726 trades, +0.10R, PF 1.32, positive in all four periods, t 2.8, 13 of 19 years; monthly correlation with trend rules 0.08",
+          "verdict": "pass",
+          "why": "Adopted as a second live setup at half size: a thin but genuine, uncorrelated edge about the daily decision cycle."
+        }
+      ],
+      "takeaway": "41 popular indicators tested over rounds 4-5; only the 4H cloud adds anything. Inside-day breakout became the second live strategy.",
+      "files": [
+        "research/round5.py",
+        "round5_standalone.py",
+        "round5_insideday_checks.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 6,
+      "date": "17 Nov 2026",
+      "title": "Six pre-registered ideas",
+      "question": "With 1,063 configurations already tried, test only six ideas with mechanical reasons, Bonferroni p < 0.0083.",
+      "method": "Pre-registered; tune 2016-22 and validate 2023-24.",
+      "ideas": [
+        {
+          "id": "6-H1",
+          "idea": "Trade only outside London/New York hours (the complement of the grade's session check)",
+          "how_tested": "Filter",
+          "result": "+0.190 tune, -0.020 validate",
+          "verdict": "fail",
+          "why": "The alert grade was inverted (grade A did worse), but its complement isn't good either: those checks carry little information either way."
+        },
+        {
+          "id": "6-H2",
+          "idea": "Quiet trend only (ADX < 20)",
+          "how_tested": "Filter",
+          "result": "-0.027 tune, +0.187 validate, keeps 34% of trades",
+          "verdict": "fail",
+          "why": "Same."
+        },
+        {
+          "id": "6-H3",
+          "idea": "Cap the target at a nearby daily level",
+          "how_tested": "Exit change",
+          "result": "worse in both",
+          "verdict": "fail",
+          "why": "Winners that run through levels pay for the ones that stall."
+        },
+        {
+          "id": "6-H4",
+          "idea": "Skip the trade after a loss",
+          "how_tested": "Filter",
+          "result": "-0.012 tune",
+          "verdict": "fail",
+          "why": "Losses don't cluster usefully."
+        },
+        {
+          "id": "6-H5",
+          "idea": "Stop at the signal candle only",
+          "how_tested": "Stop change",
+          "result": "edge collapses from +0.181R to +0.013R",
+          "verdict": "fail",
+          "why": "The 5-candle swing stop does real work; stop width isn't a free parameter."
+        },
+        {
+          "id": "6-H6",
+          "idea": "Stop at two candles",
+          "how_tested": "Stop change",
+          "result": "+0.138R overall, negative validate",
+          "verdict": "fail",
+          "why": "Same."
+        },
+        {
+          "id": "6b",
+          "idea": "Inside-day risk weight",
+          "how_tested": "Sweep 0 to 1.5x over two validated streams",
+          "result": "Sharpe flat from 0.5 to 1.0",
+          "verdict": "measurement",
+          "why": "No change: 0.5 is a drawdown preference, not an optimum."
+        }
+      ],
+      "takeaway": "Nothing adopted. Remaining honest routes: live evidence (nursery tiers), the feature ledger, execution quality.",
+      "files": [
+        "research/round6.py",
+        "round6b_allocation.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 7,
+      "date": "18 Nov 2026",
+      "title": "Shuffle test: does the edge read structure?",
+      "question": "Is the edge real sequence or just the shape of gold's returns?",
+      "method": "113,133 real hourly candles replayed in random order (each candle's shape and return kept), 30 times, live rules run on each. A random-walk control was also tried.",
+      "ideas": [
+        {
+          "id": "7a",
+          "idea": "Shuffle test",
+          "how_tested": "As above",
+          "result": "real +0.181R; shuffled mean -0.036R, best +0.079R; 0 of 30 reached it, 5.7 sd",
+          "verdict": "pass",
+          "why": "Destroying the order destroys the edge: strongest evidence the rules read genuine sequence."
+        },
+        {
+          "id": "7b",
+          "idea": "Random-walk (GBM) control",
+          "how_tested": "Rules on synthetic series",
+          "result": "+0.091R / +0.034R",
+          "verdict": "void",
+          "why": "A GBM can't be driftless in both price and log price; the rules traded the drift. Recorded so nobody repeats it."
+        }
+      ],
+      "takeaway": "The edge is structural.",
+      "files": [
+        "research/round7_synthetic.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 8,
+      "date": "18 Nov 2026",
+      "title": "Multiple-testing haircut",
+      "question": "With 1,070 logged trials, is the in-sample Sharpe worth anything?",
+      "method": "Deflated Sharpe ratio (Bailey and Lopez de Prado) using the measured spread of all logged trials.",
+      "ideas": [
+        {
+          "id": "8a",
+          "idea": "Deflated Sharpe of the live rules",
+          "how_tested": "False Strategy Theorem with N = 10 to 1,070",
+          "result": "at N = 10 the luck bar already exceeds the observed Sharpe; at 1,070 luck alone gives 3.5x it; DSR about 0",
+          "verdict": "measurement",
+          "why": "The in-sample Sharpe is worthless as evidence. The edge rests on the sealed lockbox and the shuffle test, which selection bias can't explain. Justifies the nursery: backtests earn a candidate slot only."
+        }
+      ],
+      "takeaway": "Any idea selected in sample is assumed worthless until confirmed out of sample.",
+      "files": [
+        "research/round8_multiple_testing.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 9,
+      "date": "18 Nov 2026",
+      "title": "Four new entry mechanisms",
+      "question": "Any entry not already ruled out? (672 of 1,070 trials were non-Heikin-Ashi entries and both families lost.)",
+      "method": "Four pre-registered entries, all four periods, Bonferroni.",
+      "ideas": [
+        {
+          "id": "E1",
+          "idea": "H1 inside bar",
+          "how_tested": "Standalone",
+          "result": "11,558 trades, -0.200R",
+          "verdict": "fail",
+          "why": "The inside-day works on daily candles, but the same mechanism on H1 loses: it's about the daily decision cycle, not compression in general."
+        },
+        {
+          "id": "E2",
+          "idea": "4-hour Heikin Ashi trigger with daily trend",
+          "how_tested": "Standalone",
+          "result": "526 trades, +0.143R, all four periods positive, p 0.0017",
+          "verdict": "pass",
+          "why": "The project's own trigger one timeframe up. Correlated +0.395 with the live rules, so a candidate only (h4_trend)."
+        },
+        {
+          "id": "E3",
+          "idea": "Rolling 12-hour squeeze breakout",
+          "how_tested": "Standalone",
+          "result": "-0.010R",
+          "verdict": "fail",
+          "why": "Compression breakouts are flat on gold hourly."
+        },
+        {
+          "id": "E4",
+          "idea": "Sunday gap fill",
+          "how_tested": "Standalone",
+          "result": "81 trades, -0.224R",
+          "verdict": "fail",
+          "why": "Gaps don't fill reliably."
+        }
+      ],
+      "takeaway": "Mean reversion, failed breakouts, opening range, channel breakout and MA crosses are dead on gold.",
+      "files": [
+        "research/round9_entries.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 10,
+      "date": "19 Nov 2026",
+      "title": "Gold strategies on 21 other markets",
+      "question": "Does the edge travel? (Every result is out of sample for the rules.)",
+      "method": "Trend, inside-day and 4-hour trigger on 11 FX pairs, silver, WTI, Brent, six indices and Bitcoin, unchanged. Pass: 150+ trades, +0.05R, positive in every period with 10+ trades, p < 0.05/63.",
+      "ideas": [
+        {
+          "id": "10a",
+          "idea": "11 FX pairs",
+          "how_tested": "As above",
+          "result": "best AUDJPY trend +0.075R (p 0.03)",
+          "verdict": "fail",
+          "why": "FX doesn't trend cleanly when timeframes line up."
+        },
+        {
+          "id": "10b",
+          "idea": "Silver, oil, indices",
+          "how_tested": "As above",
+          "result": "Nikkei trend +0.126R (p 0.0033) and Nasdaq 4H +0.181R (p 0.0012) near misses",
+          "verdict": "near miss",
+          "why": "Positive in every period but not significant after correction."
+        },
+        {
+          "id": "10c",
+          "idea": "Bitcoin trend",
+          "how_tested": "Plus realistic checks: weekday signals, trades managed through weekends, costs to 20bp, shuffle test",
+          "result": "+0.180R, 375 trades, p 0.00078; 9 of 10 years; shuffle 0 of 20; uncorrelated with gold",
+          "verdict": "pass",
+          "why": "Bitcoin trends like gold. Added as shadow strategy btc_trend."
+        },
+        {
+          "id": "10d",
+          "idea": "Bitcoin inside-day",
+          "how_tested": "Realistic weekend test",
+          "result": "+0.170R but 2025-26 -0.023R, p 0.009",
+          "verdict": "fail",
+          "why": "Passed only because the first test dropped weekend candles."
+        }
+      ],
+      "takeaway": "2 of 63 passed, both Bitcoin; the trend rules on Bitcoin are a shadow strategy.",
+      "files": [
+        "research/round10_markets.py",
+        "round10_btc_checks.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 11,
+      "date": "19 Nov 2026",
+      "title": "Published anomalies (SSRN and literature)",
+      "question": "Do documented intraday effects work here?",
+      "method": "Nine pre-registered tests from papers, rules as published on hourly candles, p < 0.05/9.",
+      "ideas": [
+        {
+          "id": "L1",
+          "idea": "Gold intraday momentum (Gao et al. 2018)",
+          "how_tested": "As published",
+          "result": "-2.2bp, 1 of 19 years",
+          "verdict": "fail",
+          "why": "Documented on stocks, not gold; gold's edge is multi-timeframe trend, not intraday flow."
+        },
+        {
+          "id": "L2",
+          "idea": "Bitcoin intraday momentum",
+          "how_tested": "As published",
+          "result": "-4.9bp",
+          "verdict": "fail",
+          "why": "Same."
+        },
+        {
+          "id": "L3",
+          "idea": "Bitcoin 21-23 UTC long",
+          "how_tested": "As published",
+          "result": "+2.2bp, negative 2025-26",
+          "verdict": "fail",
+          "why": "Faded after publication."
+        },
+        {
+          "id": "L4",
+          "idea": "Bitcoin Monday Asia open (Concretum)",
+          "how_tested": "As published",
+          "result": "+37.7bp, p 0.019",
+          "verdict": "near miss",
+          "why": "Positive but not significant; tracked silently as btc_monday."
+        },
+        {
+          "id": "L5",
+          "idea": "Gold long between the London fixes (Bell)",
+          "how_tested": "As published",
+          "result": "+3.3bp, p 0.007",
+          "verdict": "near miss",
+          "why": "Tracked silently as gold_fixes."
+        },
+        {
+          "id": "L6/L7",
+          "idea": "Noise-area momentum on gold and Bitcoin (Zarattini et al.)",
+          "how_tested": "As published",
+          "result": "-2.1bp / -1.0bp",
+          "verdict": "fail",
+          "why": "Doesn't work outside indices."
+        },
+        {
+          "id": "L8",
+          "idea": "Noise-area momentum on Nasdaq 100",
+          "how_tested": "As published, then costs, shuffle, 09:30 candles to match a live feed",
+          "result": "+5.7bp, 14 of 15 years, p 0.000008; still passes on 09:30 candles at realistic costs",
+          "verdict": "pass",
+          "why": "Replicates the paper on its own market type. Silent candidate ndx_noise (needs on-time runs and alert code to go further)."
+        },
+        {
+          "id": "L9",
+          "idea": "Bitcoin at a 20-day high or low",
+          "how_tested": "As published",
+          "result": "+26.4bp, 2025-26 negative",
+          "verdict": "fail",
+          "why": "Not every period."
+        }
+      ],
+      "takeaway": "Published edges fade; the pass replicates the paper's own market.",
+      "files": [
+        "research/round11_literature.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 12,
+      "date": "19 Nov 2026",
+      "title": "Documented edges beyond gold",
+      "question": "Edges documented on each market itself, not gold's rules.",
+      "method": "Nine pre-registered rules with costs and CFD financing, p < 0.05/9.",
+      "ideas": [
+        {
+          "id": "M1",
+          "idea": "Time-series momentum, 22 markets (Moskowitz, Ooi, Pedersen)",
+          "how_tested": "Monthly, vol-scaled",
+          "result": "+9.3bp, p 0.17",
+          "verdict": "fail",
+          "why": "Too noisy at monthly frequency to clear the bar."
+        },
+        {
+          "id": "M2/M3",
+          "idea": "FX time-of-day effects (Breedon and Ranaldo)",
+          "how_tested": "As published",
+          "result": "-0.8 / -1.1bp",
+          "verdict": "fail",
+          "why": "Now slightly negative after costs."
+        },
+        {
+          "id": "M4",
+          "idea": "FX month-end hedge flows",
+          "how_tested": "As published",
+          "result": "-2.3bp",
+          "verdict": "fail",
+          "why": "Gone."
+        },
+        {
+          "id": "M5",
+          "idea": "Turn of the month, indices",
+          "how_tested": "As published",
+          "result": "+10.8bp, p 0.24",
+          "verdict": "fail",
+          "why": "Noisy; negative 2023-24."
+        },
+        {
+          "id": "M6",
+          "idea": "US overnight drift",
+          "how_tested": "After financing",
+          "result": "+0.3bp",
+          "verdict": "fail",
+          "why": "Real before financing; a long CFD pays about 2bp a night, which takes it all."
+        },
+        {
+          "id": "M7",
+          "idea": "European-open drift, US indices",
+          "how_tested": "As published",
+          "result": "+0.1bp",
+          "verdict": "fail",
+          "why": "Nothing left."
+        },
+        {
+          "id": "M8",
+          "idea": "IBS band reversion, US indices",
+          "how_tested": "Plus random entries, execution, clustering checks",
+          "result": "+36.6bp, 13 of 15 years, p 2.6e-07; S&P, Nasdaq, Dow each significant alone",
+          "verdict": "pass",
+          "why": "Persistent buying of US index dips. Shadow strategy us_ibs; no stop, so the 2020 tail must be decided before it carries size."
+        },
+        {
+          "id": "M9",
+          "idea": "USDJPY into the Tokyo fix",
+          "how_tested": "As published",
+          "result": "-0.3bp",
+          "verdict": "fail",
+          "why": "Smaller than the spread."
+        }
+      ],
+      "takeaway": "US IBS rebound is the one market-specific edge.",
+      "files": [
+        "research/round12_beyond_gold.py",
+        "round12_ibs_checks.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 13,
+      "date": "19 Nov 2026",
+      "title": "Does IBS travel?",
+      "question": "IBS on other asset classes and four more ideas.",
+      "method": "Seven tests, p < 0.05/7.",
+      "ideas": [
+        {
+          "id": "N1-N3",
+          "idea": "IBS band on FX, commodities, Bitcoin",
+          "how_tested": "As round 12",
+          "result": "FX -0.8bp, commodities -23.2bp, Bitcoin +120.8bp on 118 trades",
+          "verdict": "fail",
+          "why": "Not a general mean-reversion edge; Bitcoin too few trades."
+        },
+        {
+          "id": "N4",
+          "idea": "Nasdaq intraday momentum",
+          "how_tested": "As published",
+          "result": "-0.9bp",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "N5",
+          "idea": "Bitcoin weekly momentum (Liu and Tsyvinski)",
+          "how_tested": "As published",
+          "result": "+35.6bp, p 0.21",
+          "verdict": "fail",
+          "why": "Noisy."
+        },
+        {
+          "id": "N6",
+          "idea": "Lower-low/high reversal, US indices",
+          "how_tested": "Reddit idea",
+          "result": "+3.3bp, p 0.051",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "N7",
+          "idea": "Daily gap fill, US indices",
+          "how_tested": "Reddit idea",
+          "result": "+24.9bp, p 0.041",
+          "verdict": "near miss",
+          "why": "Tracked silently as us_gap_fill."
+        }
+      ],
+      "takeaway": "IBS is a US index effect only.",
+      "files": [
+        "research/round13_more_markets.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 14,
+      "date": "19 Nov 2026",
+      "title": "Relative value and cross-sectional",
+      "question": "Pairs and cross-sectional momentum at textbook settings.",
+      "method": "Six tests, p < 0.05/6.",
+      "ideas": [
+        {
+          "id": "P1",
+          "idea": "FX cross-sectional momentum",
+          "how_tested": "Menkhoff et al.",
+          "result": "-16.3bp",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "P2-P5",
+          "idea": "Pairs: Brent/WTI, AUD/NZD, Nasdaq/Dow, gold/silver (z = 2, 20 days)",
+          "how_tested": "Textbook",
+          "result": "+12.9 / -3.9 / -16.4 / -32.8bp",
+          "verdict": "fail",
+          "why": "No relative-value edge at textbook settings."
+        },
+        {
+          "id": "P6",
+          "idea": "Weekly reversal, six indices",
+          "how_tested": "Textbook",
+          "result": "+4.8bp, p 0.22",
+          "verdict": "fail",
+          "why": ""
+        }
+      ],
+      "takeaway": "No relative-value edge.",
+      "files": [
+        "research/round14_relative_value.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 15,
+      "date": "19 Nov 2026",
+      "title": "IBS on ten unseen indices",
+      "question": "Confirmatory test of the unchanged round 12 rule.",
+      "method": "Ten newly downloaded indices, one test, p < 0.05.",
+      "ideas": [
+        {
+          "id": "15a",
+          "idea": "IBS band reversion on Russell 2000, Euro Stoxx, FTSE MIB, Hang Seng, WIG, ASX, AEX, IBEX, Singapore, China A50",
+          "how_tested": "Unchanged rule",
+          "result": "pooled +1.75bp, p 0.41; Russell +43bp the best",
+          "verdict": "fail",
+          "why": "IBS is a US effect (persistent buying of US dips); the candidate is US indices only."
+        }
+      ],
+      "takeaway": "Non-US IBS ruled out.",
+      "files": [
+        "research/round15_ibs_new_indices.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 16,
+      "date": "19 Nov 2026",
+      "title": "Gold strategies on 16 more markets (commodities and crypto)",
+      "question": "Round 10 again on new markets.",
+      "method": "48 tests, p < 0.05/48, committed before download.",
+      "ideas": [
+        {
+          "id": "16a",
+          "idea": "Ether inside-day breakout",
+          "how_tested": "Plus realistic 24/7 weekday test, costs, shuffle, live-code replay",
+          "result": "+0.226R, 327 trades, p 0.0001; shuffle 0 of 20; live code matches",
+          "verdict": "pass",
+          "why": "Shadow strategy eth_inside_day."
+        },
+        {
+          "id": "16b",
+          "idea": "Copper, platinum, palladium, gas, softs, diesel, other altcoins",
+          "how_tested": "As above",
+          "result": "near misses: orange juice inside-day p 0.0038, coffee trend p 0.056",
+          "verdict": "fail",
+          "why": "Flat or negative."
+        }
+      ],
+      "takeaway": "Across rounds 3, 10, 16, 17 the gold rules ran on 67 markets: two survived (Bitcoin trend, Ether inside-day).",
+      "files": [
+        "research/round16_commodities_crypto.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 17,
+      "date": "19 Nov 2026",
+      "title": "Gold strategies on 30 more markets (FX and indices)",
+      "question": "Finish the sweep.",
+      "method": "90 tests, p < 0.05/90.",
+      "ideas": [
+        {
+          "id": "17a",
+          "idea": "20 more FX pairs and 10 indices",
+          "how_tested": "Unchanged rules",
+          "result": "0 of 90; best FTSE MIB 4H +0.216R p 0.0046",
+          "verdict": "fail",
+          "why": "FX never works with these rules."
+        }
+      ],
+      "takeaway": "Sweep complete.",
+      "files": [
+        "research/round17_more_fx_indices.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 18,
+      "date": "19 Nov 2026",
+      "title": "Does volume help?",
+      "question": "Can a volume-based probability pick better trades?",
+      "method": "Dukascopy hourly volume (a broker proxy; spot gold has no exchange volume). Five tests, p < 0.01.",
+      "ideas": [
+        {
+          "id": "V1",
+          "idea": "US IBS with capitulation volume",
+          "how_tested": "Filter",
+          "result": "+43bp vs +61bp",
+          "verdict": "fail",
+          "why": "Wrong way."
+        },
+        {
+          "id": "V2",
+          "idea": "Gold trend, high-volume trigger candle",
+          "how_tested": "Filter",
+          "result": "+0.156R vs +0.223R",
+          "verdict": "fail",
+          "why": "Big volume often ends a move."
+        },
+        {
+          "id": "V3",
+          "idea": "Gold trend, high VPIN",
+          "how_tested": "Filter",
+          "result": "+0.132R vs +0.257R",
+          "verdict": "fail",
+          "why": "VPIN warns of volatility and toxic flow, not direction."
+        },
+        {
+          "id": "V4",
+          "idea": "Gold inside-day on quiet days",
+          "how_tested": "Filter",
+          "result": "+0.088R vs +0.146R",
+          "verdict": "fail",
+          "why": "Wrong way."
+        },
+        {
+          "id": "V5",
+          "idea": "Ether inside-day on quiet days",
+          "how_tested": "Filter",
+          "result": "+0.288R vs +0.117R, p 0.073",
+          "verdict": "near miss",
+          "why": "Better in all periods but not significant; live journal watches it."
+        }
+      ],
+      "takeaway": "Volume adds nothing usable.",
+      "files": [
+        "research/round18_volume.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 19,
+      "date": "19 Nov 2026",
+      "title": "The five strategies as one portfolio",
+      "question": "What are they worth together? (Not a rule search; nothing counted.)",
+      "method": "Live code replays, monthly R, 104 months, equal, risk parity and mean-variance weights, fitted on the first half and judged on the second.",
+      "ideas": [
+        {
+          "id": "19a",
+          "idea": "Combining gold trend, gold inside-day, Bitcoin trend, Ether inside-day, US IBS",
+          "how_tested": "Portfolio maths",
+          "result": "gold only Sharpe 1.28; risk parity 1.81; out of sample risk parity 1.80, mean-variance 1.65",
+          "verdict": "measurement",
+          "why": "Breadth is the lever: low correlations (max +0.22) lift Sharpe about 40% with no rule changes. US IBS should be sized about 0.4% per R."
+        }
+      ],
+      "takeaway": "Diversification beats rule tweaking.",
+      "files": [
+        "research/round19_portfolio.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 20,
+      "date": "19 Nov 2026",
+      "title": "Tail protection, gold macro filters, sizing",
+      "question": "Protect US IBS's tail; do macro drivers sort gold trades; does sizing help?",
+      "method": "Nine tests, committed before macro data was downloaded.",
+      "ideas": [
+        {
+          "id": "A1/A2",
+          "idea": "Time stop / 3R catastrophe stop on US IBS",
+          "how_tested": "Exit change",
+          "result": "worse, much worse",
+          "verdict": "fail",
+          "why": "Stops sell the dips a rebound strategy buys; losers recover."
+        },
+        {
+          "id": "A3",
+          "idea": "US IBS only above the 200-day average",
+          "how_tested": "Filter",
+          "result": "+0.541R vs +0.478R, worst run 23.2R vs 36.4R, worst trade only 6% better (25% required)",
+          "verdict": "near miss",
+          "why": "Tracked silently as us_ibs_200."
+        },
+        {
+          "id": "B1-B4",
+          "idea": "Gold trend with real yields, the dollar, COT crowd, gold volatility agreeing",
+          "how_tested": "Filters",
+          "result": "all within noise (p 0.49 to 0.98)",
+          "verdict": "fail",
+          "why": "Multi-timeframe agreement already reflects the macro drivers."
+        },
+        {
+          "id": "C1/C2",
+          "idea": "Volatility targeting, drawdown brake",
+          "how_tested": "Portfolio sizing",
+          "result": "Sharpe 1.60 / 1.81 vs 1.82",
+          "verdict": "fail",
+          "why": "Constant risk-parity sizing is hard to beat."
+        }
+      ],
+      "takeaway": "0 of 9.",
+      "files": [
+        "research/round20_risk_macro_sizing.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 21,
+      "date": "20 Nov 2026",
+      "title": "Futures positioning and one filter per market",
+      "question": "Should the CFTC COT report feed decisions?",
+      "method": "Eight tests, p < 0.00625.",
+      "ideas": [
+        {
+          "id": "P1-P5",
+          "idea": "Follow or fade hedge-fund positioning on Bitcoin, Ether, US rebounds",
+          "how_tested": "Filters",
+          "result": "none better; following the funds made Bitcoin worse",
+          "verdict": "fail",
+          "why": "Weekly positioning is too slow for these entries; six positioning tests with no edge."
+        },
+        {
+          "id": "F1",
+          "idea": "Bitcoin trend in US hours only",
+          "how_tested": "Filter",
+          "result": "worse",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "F2",
+          "idea": "Ether tight inside days",
+          "how_tested": "Filter",
+          "result": "+0.381R vs +0.106R, p 0.021",
+          "verdict": "near miss",
+          "why": "Ahead in all periods, short of the bar; the live alert line reports tight vs wide."
+        },
+        {
+          "id": "F3",
+          "idea": "US rebounds from a fresh 5-day low",
+          "how_tested": "Filter",
+          "result": "+0.483R vs +0.470R",
+          "verdict": "fail",
+          "why": ""
+        }
+      ],
+      "takeaway": "COT stays out of alerts.",
+      "files": [
+        "research/round21_positioning_and_market_filters.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 22,
+      "date": "20 Nov 2026",
+      "title": "David Paul's springs and upthrusts on gold",
+      "question": "Does the Wyckoff spring/upthrust work mechanically on 4-hour gold?",
+      "method": "Price-only versions (volume not available), two tests.",
+      "ideas": [
+        {
+          "id": "S1/S2",
+          "idea": "Spring long, upthrust short",
+          "how_tested": "Stop order beyond the bar, 2R target",
+          "result": "-0.080R and -0.099R",
+          "verdict": "fail",
+          "why": "The edge in his method is his volume reading and judgement, which a rule can't copy. What's kept is his discipline: one mechanical rule set, judged in batches of 30."
+        }
+      ],
+      "takeaway": "0 of 2.",
+      "files": [
+        "research/round22_springs_upthrusts.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 23,
+      "date": "20 Nov 2026",
+      "title": "News timing, funding, cross-market confirmation, sessions, a learned filter",
+      "question": "Deeper search of published ideas.",
+      "method": "Seven tests, p < 0.00714.",
+      "ideas": [
+        {
+          "id": "E1",
+          "idea": "Gold trend with no FOMC/jobs report in the next 24h",
+          "how_tested": "Filter",
+          "result": "+0.185R vs +0.120R, p 0.35",
+          "verdict": "fail",
+          "why": "Avoiding news before a trade doesn't help."
+        },
+        {
+          "id": "E2",
+          "idea": "Gold trend signal within 24h after FOMC or jobs report",
+          "how_tested": "Filter",
+          "result": "+0.601R vs +0.157R on 40 trades, p 0.0031",
+          "verdict": "near miss",
+          "why": "Clears p but 40 trades in 18 years is too few. Looked at again in rounds 27, 31, 38 and the Current study; it never firmed up."
+        },
+        {
+          "id": "E3",
+          "idea": "Pre-FOMC drift on US indices",
+          "how_tested": "Lucca and Moench",
+          "result": "+17bp a meeting, p 0.0024, 2025-26 negative",
+          "verdict": "fail",
+          "why": "Real but fading."
+        },
+        {
+          "id": "E4",
+          "idea": "Bitcoin trend against the funding crowd",
+          "how_tested": "Filter",
+          "result": "worse",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "E5",
+          "idea": "Ether inside-day when Bitcoin agrees",
+          "how_tested": "Filter",
+          "result": "+0.275R vs +0.163R, p 0.18",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "E6",
+          "idea": "Gold Asia session minus US session",
+          "how_tested": "StoneX description",
+          "result": "-1.0bp a day",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "E7",
+          "idea": "Walk-forward meta-label (logistic, 5 features)",
+          "how_tested": "Lopez de Prado",
+          "result": "+0.081R kept vs +0.273R rejected",
+          "verdict": "fail",
+          "why": "The learned filter picked worse trades: simple price features can't tell winners from losers."
+        }
+      ],
+      "takeaway": "0 of 7.",
+      "files": [
+        "research/round23_events_funding_metalabel.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 24,
+      "date": "20 Nov 2026",
+      "title": "Three exit changes",
+      "question": "Are the stop and targets as efficient as they can be?",
+      "method": "Every live trade re-run from its fill; judged on the 396 trades round 2 never used.",
+      "ideas": [
+        {
+          "id": "X1",
+          "idea": "First partial at 1.5R",
+          "how_tested": "Paired re-run",
+          "result": "-0.021R",
+          "verdict": "fail",
+          "why": "Its round-2 promise was luck on one sample."
+        },
+        {
+          "id": "X2",
+          "idea": "Chandelier trail 3x ATR on the second half",
+          "how_tested": "Paired re-run",
+          "result": "+0.032R, p 0.093, lost 2025-26",
+          "verdict": "fail",
+          "why": "Close but not there, and harder for members to follow."
+        },
+        {
+          "id": "X3",
+          "idea": "Volatility-scaled second target",
+          "how_tested": "Paired re-run",
+          "result": "-0.007R",
+          "verdict": "fail",
+          "why": ""
+        }
+      ],
+      "takeaway": "The exits stay: 5-candle swing stop, half at 1R with stop to entry, rest at 2R.",
+      "files": [
+        "research/round24_exits.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 25,
+      "date": "20 Nov 2026",
+      "title": "Quantitative-finance regime filters",
+      "question": "Do trend trades do better when slower measures say the market is trending?",
+      "method": "Four tests, p < 0.0125.",
+      "ideas": [
+        {
+          "id": "Q1",
+          "idea": "Gold's 12-month return agrees with the trade",
+          "how_tested": "Filter",
+          "result": "+0.239R vs +0.085R, ahead in all 4 periods, p 0.039",
+          "verdict": "near miss",
+          "why": "Most consistent near miss in 25 rounds; also right way in 2004-07 (round 27, p 0.065). Never significant."
+        },
+        {
+          "id": "Q2",
+          "idea": "Variance ratio above 1",
+          "how_tested": "Filter",
+          "result": "worse",
+          "verdict": "fail",
+          "why": "Short-term 'trendiness' is already captured by the timeframe agreement."
+        },
+        {
+          "id": "Q3",
+          "idea": "Positive hourly autocorrelation",
+          "how_tested": "Filter",
+          "result": "+0.193R vs +0.174R",
+          "verdict": "fail",
+          "why": "Same."
+        },
+        {
+          "id": "Q4",
+          "idea": "Bitcoin 28-day return agrees",
+          "how_tested": "Filter",
+          "result": "p 0.32",
+          "verdict": "fail",
+          "why": "Already agrees with nearly every trade."
+        }
+      ],
+      "takeaway": "0 of 4.",
+      "files": [
+        "research/round25_quant_regimes.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 26,
+      "date": "21 Nov 2026",
+      "title": "Free order-flow proxies",
+      "question": "Can free COT and volume proxies stand in for order flow?",
+      "method": "Five filters, round 5's bar. Overlaps rounds 18 and 20 (stated up front).",
+      "ideas": [
+        {
+          "id": "C1-C3",
+          "idea": "Hedge funds adding, crowded positioning, net agreeing",
+          "how_tested": "Filters",
+          "result": "none beat the live rules in all periods",
+          "verdict": "fail",
+          "why": "Positioning changes weekly, too slow for an hourly entry."
+        },
+        {
+          "id": "V1",
+          "idea": "Signal candle volume above average",
+          "how_tested": "Filter",
+          "result": "sharply worse in two periods",
+          "verdict": "fail",
+          "why": "High volume often marks the end of a move."
+        },
+        {
+          "id": "V2",
+          "idea": "Price on the trade's side of VWAP",
+          "how_tested": "Filter",
+          "result": "98% already are",
+          "verdict": "fail",
+          "why": "Already built in."
+        }
+      ],
+      "takeaway": "Real order flow would need paid tick data and a different, seconds-scale strategy.",
+      "files": [
+        "research/round26_flow.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 27,
+      "date": "21 Nov 2026",
+      "title": "Sealed test on 2004-07",
+      "question": "Settle near misses on years no round had used.",
+      "method": "Dukascopy gold from May 2003; six tests committed after only counting rows; p < 0.0083.",
+      "ideas": [
+        {
+          "id": "L1",
+          "idea": "Gold trend rules hold",
+          "how_tested": "Unchanged",
+          "result": "+0.057R, 121 trades, 3 of 4 years positive, p 0.28",
+          "verdict": "fail",
+          "why": "Positive but small: $0.35 costs were 0.07R on $5 stops at $400 gold."
+        },
+        {
+          "id": "L2",
+          "idea": "Inside-day holds",
+          "how_tested": "Unchanged",
+          "result": "+0.194R, p 0.061",
+          "verdict": "fail",
+          "why": "Mostly one year (2006)."
+        },
+        {
+          "id": "L3",
+          "idea": "12-month trend filter",
+          "how_tested": "Filter",
+          "result": "+0.181R vs -0.165R, p 0.065",
+          "verdict": "near miss",
+          "why": "Right way for the third time; still unproven."
+        },
+        {
+          "id": "L4/L5",
+          "idea": "1.5R partial, chandelier trail",
+          "how_tested": "Exit re-run",
+          "result": "+0.000R, -0.024R",
+          "verdict": "fail",
+          "why": "Exits settled."
+        },
+        {
+          "id": "L6",
+          "idea": "After-news signals",
+          "how_tested": "Filter",
+          "result": "9 trades",
+          "verdict": "fail",
+          "why": "Too few."
+        }
+      ],
+      "takeaway": "Both live strategies made money in a third independent period, too little to prove on four years.",
+      "files": [
+        "research/round27_lockbox_2004_07.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 28,
+      "date": "21 Nov 2026",
+      "title": "A new daily gold edge from 2004",
+      "question": "Find a new daily edge, then add parts of the live edge.",
+      "method": "Four daily edges searched on 2004-15, confirmed on 2016-26, drift-adjusted.",
+      "ideas": [
+        {
+          "id": "N1",
+          "idea": "52-week closing breakout",
+          "how_tested": "Daily",
+          "result": "+1.58R adj (16 trades) then +0.68R (21)",
+          "verdict": "near miss",
+          "why": "Gold's long trends pay but are too rare (37 trades in 22 years)."
+        },
+        {
+          "id": "N2",
+          "idea": "Shock continuation",
+          "how_tested": "Daily",
+          "result": "+0.01R then +0.25R",
+          "verdict": "fail",
+          "why": "Only worked after 2016: the bull market."
+        },
+        {
+          "id": "N3",
+          "idea": "Daily Heikin Ashi trend ride",
+          "how_tested": "Daily",
+          "result": "-0.08R then +0.15R",
+          "verdict": "fail",
+          "why": "The hourly timing is what makes the live strategy work."
+        },
+        {
+          "id": "N4",
+          "idea": "Keltner breakout",
+          "how_tested": "Daily",
+          "result": "-0.09R then +0.04R",
+          "verdict": "fail",
+          "why": ""
+        }
+      ],
+      "takeaway": "0 of 4; stage 2 not run.",
+      "files": [
+        "research/round28_new_edge.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 29,
+      "date": "21 Nov 2026",
+      "title": "52-week breakout on 67 other markets",
+      "question": "Is round 28's breakout a general edge?",
+      "method": "Identical rule, own costs, drift-adjusted, pass across markets and months, both halves, 3 of 4 asset classes, double costs.",
+      "ideas": [
+        {
+          "id": "29a",
+          "idea": "52-week breakout everywhere",
+          "how_tested": "As above",
+          "result": "-0.077R adj over 1,842 trades; FX -0.128R, indices -0.338R, commodities +0.236R, crypto +0.809R",
+          "verdict": "fail",
+          "why": "Works where markets trend one way for long (gold, silver, some commodities, crypto) and fails where they snap back (FX, indices). 'Commodities and crypto only' is a lead picked after seeing the table."
+        }
+      ],
+      "takeaway": "Not a general rule.",
+      "files": [
+        "research/round29_52wk_markets.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 30,
+      "date": "22 Nov 2026",
+      "title": "Reverse after a breakeven stop",
+      "question": "Could the bot catch the turn after a trade is stopped at entry?",
+      "method": "Four tests, gold 2004-26 and Bitcoin.",
+      "ideas": [
+        {
+          "id": "V1/V2",
+          "idea": "Stop-and-reverse, optionally with 4H agreement",
+          "how_tested": "Gold and Bitcoin",
+          "result": "gold -0.029R / +0.029R; Bitcoin +0.097R / +0.102R, halves disagree",
+          "verdict": "fail",
+          "why": "A breakeven stop isn't a reliable sign of a turn; the period swings are noise."
+        }
+      ],
+      "takeaway": "0 of 4.",
+      "files": [
+        "research/round30_reverse_after_breakeven.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 31,
+      "date": "22 Nov 2026",
+      "title": "Macro context and horizon forecasts",
+      "question": "Do yields, inflation, VIX and 3/6/12-hour direction models help?",
+      "method": "14 tests, walk-forward models 2012-26, p < 0.0036.",
+      "ideas": [
+        {
+          "id": "A1-A6",
+          "idea": "10y and 2y yields, breakevens, VIX, silver, S&P risk-off agreeing with gold trades",
+          "how_tested": "Filters",
+          "result": "+0.00 to +0.05R lift, not significant",
+          "verdict": "fail",
+          "why": "Ten macro filters now, none helps: the trend checks already carry it."
+        },
+        {
+          "id": "A7",
+          "idea": "FOMC, jobs or CPI in the 24h before",
+          "how_tested": "Filter",
+          "result": "+0.375R vs +0.143R, p 0.024",
+          "verdict": "near miss",
+          "why": "Same trades as round 23 E2; not independent."
+        },
+        {
+          "id": "B1-B7",
+          "idea": "3/6/12-hour direction models on gold, EURUSD, GBPUSD",
+          "how_tested": "Walk-forward machine learning",
+          "result": "hit rates 49.8-52.5%, every one loses after costs",
+          "verdict": "fail",
+          "why": "A small hit-rate edge is smaller than a spread, and price moves 15-35bp against the call first."
+        }
+      ],
+      "takeaway": "0 of 14.",
+      "files": [
+        "research/round31_macro_horizon.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 32,
+      "date": "23 Nov 2026",
+      "title": "Setups the live rules skip",
+      "question": "Are setups skipped while a trade is open worth taking?",
+      "method": "Each skipped setup run through the live state machine.",
+      "ideas": [
+        {
+          "id": "S1",
+          "idea": "Gold skipped setups",
+          "how_tested": "As above",
+          "result": "+0.036R, lost 2004-15",
+          "verdict": "fail",
+          "why": "Late in the move."
+        },
+        {
+          "id": "S2",
+          "idea": "Bitcoin skipped setups",
+          "how_tested": "As above",
+          "result": "+0.116R, p 0.064",
+          "verdict": "near miss",
+          "why": "Tracked silently as btc_skipped; doubles risk on one move."
+        }
+      ],
+      "takeaway": "0 of 2.",
+      "files": [
+        "research/round32_skipped_setups.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 33,
+      "date": "23 Nov 2026",
+      "title": "Gold rules with a 15-minute trigger",
+      "question": "Does a faster trigger add trades with edge?",
+      "method": "Live state machine on 15-minute candles, 2008-26.",
+      "ideas": [
+        {
+          "id": "F1",
+          "idea": "15-minute trigger",
+          "how_tested": "As above",
+          "result": "+0.003R",
+          "verdict": "fail",
+          "why": "No edge alone."
+        },
+        {
+          "id": "F2",
+          "idea": "15-minute trigger plus hourly Heikin Ashi agreement",
+          "how_tested": "As above",
+          "result": "+0.074R, p 0.0032, lost 2023-24",
+          "verdict": "near miss",
+          "why": "Tracked silently as gold_m15."
+        }
+      ],
+      "takeaway": "0 of 2.",
+      "files": [
+        "research/round33_m15_trigger.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 34,
+      "date": "23 Nov 2026",
+      "title": "New rules for 15-minute gold",
+      "question": "Do intraday rule families work on M15?",
+      "method": "Best of 15 variants per family picked on 2008-18, judged once on 2019-26.",
+      "ideas": [
+        {
+          "id": "34",
+          "idea": "RSI pullback, Donchian breakout, Asian-range breakout, New York opening range",
+          "how_tested": "As above",
+          "result": "-0.034R, +0.030R, -0.004R, -0.013R",
+          "verdict": "fail",
+          "why": "Buying 15-minute dips in gold's trend is the wrong side; opening-range breakouts are flat after costs."
+        }
+      ],
+      "takeaway": "0 of 4.",
+      "files": [
+        "research/round34_m15_new_rules.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": 35,
+      "date": "24 Nov 2026",
+      "title": "Swing high/low strategies on 31 FX pairs",
+      "question": "Does a swing strategy work on forex?",
+      "method": "Daily confirmed swings, own costs, drift-adjusted.",
+      "ideas": [
+        {
+          "id": "W1",
+          "idea": "Break of the last swing with the 50-day trend",
+          "how_tested": "As above",
+          "result": "-0.020R over 6,146 trades, 14 of 31 pairs up",
+          "verdict": "fail",
+          "why": "Coin flip minus the spread."
+        },
+        {
+          "id": "W2",
+          "idea": "Sweep and reclaim (liquidity grab)",
+          "how_tested": "As above",
+          "result": "-0.016R over 7,392 trades",
+          "verdict": "fail",
+          "why": "The liquidity-grab reversal doesn't work on daily FX."
+        }
+      ],
+      "takeaway": "FX: eight failed strategy families at this point.",
+      "files": [
+        "research/round35_fx_swings.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": "36a",
+      "date": "25 Nov 2026",
+      "title": "Kalman-filter pairs trading",
+      "question": "Would HP, band-pass or Kalman filters work?",
+      "method": "HP rejected (two-sided, uses the future), band-pass rejected (no stable cycle). Kalman hedge ratio on ten fixed pairs, trade the gap at 2 sd.",
+      "ideas": [
+        {
+          "id": "36a",
+          "idea": "Kalman pairs",
+          "how_tested": "Ten pairs, both legs costed",
+          "result": "+0.042R, 4 of 10 pairs up, p 0.34",
+          "verdict": "fail",
+          "why": "No significance; WTI/Brent's +0.34R would be cherry-picking; gold/silver loses."
+        }
+      ],
+      "takeaway": "Fail.",
+      "files": [
+        "research/round36_kalman_pairs.py"
+      ],
+      "status": "merged to main"
+    },
+    {
+      "round": "36b",
+      "date": "25 Nov 2026",
+      "title": "Exit the second half when the trend turns after TP1",
+      "question": "Should members get a 'consider taking profits' heads-up?",
+      "method": "Every trade re-run, second half closed at the turn.",
+      "ideas": [
+        {
+          "id": "T1/T2",
+          "idea": "4-hour or hourly Heikin Ashi turns after TP1",
+          "how_tested": "Paired re-run",
+          "result": "+0.002R and +0.008R",
+          "verdict": "fail",
+          "why": "After TP1 the worst case is breakeven; cutting early swaps small locked gains for TP2 hits and they cancel."
+        }
+      ],
+      "takeaway": "No heads-up alert.",
+      "files": [
+        "research/round36_trend_shift_exit.py"
+      ],
+      "status": "open PR #71"
+    },
+    {
+      "round": 37,
+      "date": "25 Nov 2026",
+      "title": "Five inputs the candles don't contain",
+      "question": "Information beyond price, or flows forced by a schedule.",
+      "method": "Five tests, p < 0.01 and same direction in every period including 2004-07.",
+      "ideas": [
+        {
+          "id": "T1",
+          "idea": "Trade agrees with the last 5 days of GLD ETF flows",
+          "how_tested": "Filter",
+          "result": "+0.260R vs +0.008R on 2008-26, p 0.0031; reversed in 2004-07",
+          "verdict": "near miss",
+          "why": "Strongest lead in 37 rounds; failed the pre-set 2004-07 check (GLD's launch years). Only live trades can settle it (live_watch.py tracks it)."
+        },
+        {
+          "id": "T2",
+          "idea": "Move stops beyond round numbers",
+          "how_tested": "Exit re-run",
+          "result": "+0.014R",
+          "verdict": "fail",
+          "why": "Round-number stop runs don't hurt these stops."
+        },
+        {
+          "id": "T3",
+          "idea": "COMEX options expiry",
+          "how_tested": "Filter",
+          "result": "bad only in 2016-24",
+          "verdict": "fail",
+          "why": "One period carrying the result is noise."
+        },
+        {
+          "id": "T4",
+          "idea": "Chinese New Year / Golden Week",
+          "how_tested": "Filter",
+          "result": "p 0.23, reversed 2004-07",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "T5",
+          "idea": "Gold catches up after a big dollar hour",
+          "how_tested": "Standalone",
+          "result": "-2.2bp",
+          "verdict": "fail",
+          "why": "Any lag is gone within the hour."
+        }
+      ],
+      "takeaway": "0 of 5.",
+      "files": [
+        "research/round37_new_inputs.py"
+      ],
+      "status": "open PR #71"
+    },
+    {
+      "round": 38,
+      "date": "27 Nov 2026",
+      "title": "Headline posts, news surprise size, shock hours",
+      "question": "Does headline risk hurt the trend trades?",
+      "method": "Two post archives (90,554 and 29,469 posts); surprise measured from gold's own release-hour move.",
+      "ideas": [
+        {
+          "id": "N1",
+          "idea": "Market-relevant post in the 2 hours before a signal",
+          "how_tested": "Filter",
+          "result": "+0.431R vs +0.167R (wrong way to justify a pause)",
+          "verdict": "fail",
+          "why": "A post that moves gold tends to start the move the rules follow."
+        },
+        {
+          "id": "N2",
+          "idea": "Signal after a big-surprise release",
+          "how_tested": "Filter",
+          "result": "+0.508R vs +0.163R, p 0.019, worse in 2025-26 and 2004-07",
+          "verdict": "fail",
+          "why": "Same near miss as round 23, not new evidence."
+        },
+        {
+          "id": "N3",
+          "idea": "Signal after any 3x hour",
+          "how_tested": "Filter",
+          "result": "+0.191R vs +0.162R",
+          "verdict": "fail",
+          "why": ""
+        }
+      ],
+      "takeaway": "No news pause.",
+      "files": [
+        "research/round38_headlines_shocks.py"
+      ],
+      "status": "open PR #73"
+    },
+    {
+      "round": 39,
+      "date": "27 Nov 2026",
+      "title": "GBPJPY with ideas researched for yen crosses",
+      "question": "An edge on GBPJPY from how carry crosses work.",
+      "method": "Four tests, p < 0.0125, financing included.",
+      "ideas": [
+        {
+          "id": "G1",
+          "idea": "GBPJPY lags the S&P 500",
+          "how_tested": "Catch-up trade",
+          "result": "-1.43bp",
+          "verdict": "fail",
+          "why": "No lag after the hour."
+        },
+        {
+          "id": "G2",
+          "idea": "Carry unwinds keep going",
+          "how_tested": "Sell after a 2-sd down day",
+          "result": "-1.1bp",
+          "verdict": "fail",
+          "why": "Bounces in 2008-15, follow-through in 2016-24: nets to zero."
+        },
+        {
+          "id": "G3",
+          "idea": "Carry only when VIX is calm",
+          "how_tested": "Hold long",
+          "result": "+1.68bp a day vs -0.26bp, p 0.15, 2025-26 reversed",
+          "verdict": "fail",
+          "why": "Economically sound but slow and unproven."
+        },
+        {
+          "id": "G4",
+          "idea": "Gotobi days into the Tokyo fix",
+          "how_tested": "Overnight hold",
+          "result": "2.7bp better than other days (p 0.008) but only breaks even",
+          "verdict": "fail",
+          "why": "Importers' buying is visible but smaller than the spread."
+        }
+      ],
+      "takeaway": "FX: twelve failed families.",
+      "files": [
+        "research/round39_gbpjpy.py"
+      ],
+      "status": "open PR #73"
+    },
+    {
+      "round": "40-41",
+      "date": "27 Nov 2026",
+      "title": "Real COMEX gold volume",
+      "question": "Does real futures volume help where proxy volume didn't?",
+      "method": "Yahoo GC=F daily volume. Round 40 void (pre-2020 data is one thin contract); round 41 re-run on Sep 2020-26.",
+      "ideas": [
+        {
+          "id": "Q1",
+          "idea": "Trend trade after high-volume day",
+          "how_tested": "Filter",
+          "result": "p 0.50, periods disagree",
+          "verdict": "fail",
+          "why": ""
+        },
+        {
+          "id": "Q2",
+          "idea": "Inside-day after a quiet inside day",
+          "how_tested": "Filter",
+          "result": "worse",
+          "verdict": "fail",
+          "why": "Same as round 18."
+        },
+        {
+          "id": "Q3",
+          "idea": "Trend trade after volume dried up",
+          "how_tested": "Filter",
+          "result": "+0.429R vs +0.190R on 48 trades, p 0.16",
+          "verdict": "near miss",
+          "why": "Only lead; free data too short to settle it."
+        }
+      ],
+      "takeaway": "0 of 3; round 40 void.",
+      "files": [
+        "research/round41_real_volume_2020.py"
+      ],
+      "status": "open PR #73"
+    }
+  ],
+  "strategy_factory": {
+    "what": "A machine that builds thousands of rule combinations from fixed building blocks (entries, up to two filters, one exit), cuts them hard on newer data and sends survivors to silent live tracking.",
+    "how_tested": "Build test 2008-2019 (200+ trades, +0.05R, positive at double costs, positive in 2008-11, 2012-15 and 2016-19, a plateau of neighbouring settings, beats 500 random-entry shuffles). Top 20 go to the cut 2020-Nov 2026 (p < 0.05/20, positive in both halves, correlation under 0.3 with live strategies).",
+    "batches": [
+      {
+        "batch": 1,
+        "result": "268,128 rules generated on 19 markets; 8,587 passed the build test; 20 sent to the cut; 0 passed.",
+        "why": "All 20 were the same idea (London first-hour range break), so the batch tested one family. Top-of-list results shrank by half or more out of sample, which is what a search's winners do."
+      },
+      {
+        "batch": 2,
+        "result": "Part A: the 5 London first-hour near misses all held at 1.5x costs. Part B (max 3 per family): 1 of 18 passed, Nasdaq 100 55-hour breakout, long only, 12-month return up, 2-ATR trail: +0.262R on 568 trades in 2020-26.",
+        "why": "A post-hoc check found about 40% of the Nasdaq rule's average is Nasdaq's rise (beats random buys with p 0.013). It and the five London rules go to silent tracking; live data decides."
+      }
+    ],
+    "status": "Design PR #75 and live runner PR #76 open; six candidates tracked silently in #candidate-tracking."
+  },
+  "aurum_lab": {
+    "what": "A research lab inside the repo (aurum/) that never trades. Its first aim was the anatomy of bad trades versus good ones, as a language a trader can read before entry; later it scored opportunity quality, then searched every market and timeframe for structure.",
+    "protocol": "Discovery 2008-17, validation 2018-21, holdout 2022-01-01 to 2026-11-23 opened once per hypothesis, forward after. Append-only ledger counts every trial including the 1,430 legacy research trials. Benjamini-Hochberg, White's Reality Check, Romano-Wolf, deflated Sharpe. Look-ahead audit: 0 mismatches.",
+    "rounds": [
+      {
+        "round": "A1",
+        "date": "27 Nov 2026",
+        "title": "First run: 18 discretionary setups, 58 mistakes",
+        "question": "Why do discretionary gold trades succeed or fail?",
+        "method": "72,981 reconstructed trades from 18 textbook setup archetypes, replayed on 15-minute bars with realistic costs; 58-category mistake taxonomy; 20 counterfactuals per trade; winner vs look-alike loser matching; exhaustive condition scan; walk-forward meta-model.",
+        "ideas": [
+          {
+            "id": "A1.1",
+            "idea": "16 textbook setups (breakouts, pullbacks, reversals, double tops, sweeps...)",
+            "how_tested": "Out of sample, net and gross",
+            "result": "every OOS gross t below 2; net about 0 or below",
+            "verdict": "fail",
+            "why": "Most chart setups are coin flips that pay the spread."
+          },
+          {
+            "id": "A1.2",
+            "idea": "Single-feature condition scan",
+            "how_tested": "Every cell counted",
+            "result": "35 cells at p < 0.05 against 241 expected by chance; none survived FDR",
+            "verdict": "fail",
+            "why": "Conditioning on one feature finds nothing."
+          },
+          {
+            "id": "A1.3",
+            "idea": "'Late entry' as a mistake",
+            "how_tested": "Taxonomy test",
+            "result": "entries after 3+ ATR of move did +0.17R/+0.19R better",
+            "verdict": "fail",
+            "why": "Folklore refuted: momentum continues in gold."
+          },
+          {
+            "id": "A1.4",
+            "idea": "Real mistakes",
+            "how_tested": "Taxonomy test, replicated",
+            "result": "stops under 0.75 ATR, fading RSI/BB extremes against an aligned trend, reversing before the liquidity pool is swept",
+            "verdict": "pass",
+            "why": "These three replicate; about 30 other 'mistakes' have no measurable effect."
+          },
+          {
+            "id": "A1.5",
+            "idea": "Look-alike winners vs losers",
+            "how_tested": "Nearest-neighbour matching",
+            "result": "differ by a few hundredths of a standard deviation",
+            "verdict": "measurement",
+            "why": "At H1, identical-looking setups diverge on noise."
+          },
+          {
+            "id": "A1.6",
+            "idea": "Take the opposite trade",
+            "how_tested": "Counterfactual",
+            "result": "rescues 49% of losers in hindsight, adds about 0R as a rule",
+            "verdict": "fail",
+            "why": "Hindsight is a trap."
+          },
+          {
+            "id": "A1.7",
+            "idea": "Walk-forward model",
+            "how_tested": "Gradient boosting with embargo",
+            "result": "AUC 0.52-0.54; top quintile -0.01R",
+            "verdict": "fail",
+            "why": "Signal real but doesn't cover costs."
+          },
+          {
+            "id": "A1.8",
+            "idea": "Long momentum bar in the Asia session",
+            "how_tested": "Full gates",
+            "result": "+0.30R disc, +0.22R val, +0.05R holdout",
+            "verdict": "fail",
+            "why": "Faded on the holdout; lost in 2003-07."
+          }
+        ],
+        "takeaway": "No textbook setup has an edge; momentum continues; three mistakes are real.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A2",
+        "date": "27 Nov 2026",
+        "title": "Exits, momentum, family-wise controls",
+        "question": "Do exits or momentum setups rescue anything?",
+        "method": "Trailing and partial exits, momentum setups, H4/daily levels, two-feature scan, Reality Check over 2,091 hypotheses.",
+        "ideas": [
+          {
+            "id": "A2.1",
+            "idea": "The whole hypothesis family",
+            "how_tested": "White's Reality Check",
+            "result": "best t 3.7 vs 4.2 luck bar; p 0.23; nothing survives Romano-Wolf",
+            "verdict": "fail",
+            "why": "Anything mined from these setups is unproven."
+          },
+          {
+            "id": "A2.2",
+            "idea": "Momentum setups",
+            "how_tested": "Gates",
+            "result": "gross t 1.5, net about 0",
+            "verdict": "fail",
+            "why": "Moves continue 0.1-0.3 ATR but the stop is 1-2 ATR plus costs."
+          },
+          {
+            "id": "A2.3",
+            "idea": "Model's long picks with a 3-ATR trail after +1R",
+            "how_tested": "Gates, frozen",
+            "result": "+0.13/+0.10/+0.22R but holdout contaminated by exit choice; bull regimes only",
+            "verdict": "near miss",
+            "why": "Frozen for forward scoring only."
+          }
+        ],
+        "takeaway": "Five replicated real mistakes: tight stops, fading an aligned trend, catching a knife against a strong 20-day trend, trading against H4 swing structure, reversing before liquidity is swept.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A3",
+        "date": "27 Nov 2026",
+        "title": "Mistake x remedy atlas",
+        "question": "Can a remedy turn a mistake into a winner?",
+        "method": "Every mistake, pair and triple x 162 remedies: 2,035,040 cells, about 11 million re-simulated trades.",
+        "ideas": [
+          {
+            "id": "A3.1",
+            "idea": "Remedies improving trades with a mistake",
+            "how_tested": "Discovery then validation",
+            "result": "25,192 replicate vs about 4,220 expected; 71% sign agreement",
+            "verdict": "pass",
+            "why": "Remedies are real defences: they turn -0.05 to -0.18R into about breakeven."
+          },
+          {
+            "id": "A3.2",
+            "idea": "Mistake + remedy becoming profitable",
+            "how_tested": "Same",
+            "result": "43% sign agreement, worse than a coin flip",
+            "verdict": "fail",
+            "why": "Profit doesn't generalise."
+          },
+          {
+            "id": "A3.3",
+            "idea": "Best remedy ingredients",
+            "how_tested": "Across cells",
+            "result": "confirming close helps 87% of cells; 3-ATR trail after +1R 79%; waiting 3 bars hurts",
+            "verdict": "measurement",
+            "why": "Signals decay fast; confirmation filters noise."
+          }
+        ],
+        "takeaway": "Remedies are defences, not edges.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A4",
+        "date": "28 Nov 2026",
+        "title": "Anatomy of the live bot's losing trades",
+        "question": "What separates the bot's own losers from winners?",
+        "method": "signals.py replayed (1,968 trades since 2008); 40 context features; holdout opened once for three pre-declared rules.",
+        "ideas": [
+          {
+            "id": "A4.1",
+            "idea": "Context features separating losers",
+            "how_tested": "Both periods",
+            "result": "none, except timeframes disagreeing (trend +0.07R vs +0.19R aligned)",
+            "verdict": "measurement",
+            "why": "The bot's rules already remove visible mistakes. Timeframe agreement shown on alerts as a note."
+          },
+          {
+            "id": "A4.2",
+            "idea": "Cut trades that aren't working after 3 hours",
+            "how_tested": "18 versions",
+            "result": "all lowered expectancy (t -2.5 to -3.8)",
+            "verdict": "fail",
+            "why": "Slow starters still win often; exiting locks in about -0.3R."
+          },
+          {
+            "id": "A4.3",
+            "idea": "Trail at 3 ATR after +1R; skip conflicted 4H setups",
+            "how_tested": "Holdout once",
+            "result": "+0.06/+0.09/+0.02R; +0.01/+0.12/-0.04R",
+            "verdict": "near miss",
+            "why": "Positive or neutral, too weak to change live trading."
+          }
+        ],
+        "takeaway": "Losses mostly never get going (68% never reach +0.5R).",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A5",
+        "date": "28 Nov 2026",
+        "title": "Personal edge reconstruction and bot knowledge transfer",
+        "question": "Can a trader's own history be tested, and do lab findings improve the bot?",
+        "method": "Broker file ingestion with clock detection; 54 candidate bot improvements on its own trades.",
+        "ideas": [
+          {
+            "id": "A5.1",
+            "idea": "54 bot improvements",
+            "how_tested": "Both 2008-17 and 2018-21",
+            "result": "14 improved both (frozen, grade B), 28 didn't",
+            "verdict": "near miss",
+            "why": "Nothing applied; one warning (4-hour swing structure against the trade) shown on alerts as information."
+          },
+          {
+            "id": "A5.2",
+            "idea": "Personal short-side edge",
+            "how_tested": "Built to disprove the claim",
+            "result": "no personal trades supplied yet",
+            "verdict": "void",
+            "why": "Runs on a demo of the bot's own trades until real trades are added."
+          }
+        ],
+        "takeaway": "Pipeline built; waiting for personal data.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A6",
+        "date": "28 Nov 2026",
+        "title": "Market opportunity intelligence (7 markets)",
+        "question": "How good was each opportunity before the outcome was known?",
+        "method": "Calibrated walk-forward quality model, first-passage labels, 12 outcome anatomies, fingerprints, pre-registered ranking gate, per-market splits.",
+        "ideas": [
+          {
+            "id": "A6.1",
+            "idea": "Rank opportunities",
+            "how_tested": "Gate: best 30% beats rest by +0.05R with t >= 2 and is net positive",
+            "result": "ranks well (best vs rest +0.12R, t 5.0, calibration 2.1%) but best 30% -0.02R on gold; same on S&P, Nasdaq, Bitcoin; Ether passed then weak on holdout (-0.05R)",
+            "verdict": "fail",
+            "why": "Rejecting bad trades is easier than selecting profitable ones; no profitable 30% after costs."
+          },
+          {
+            "id": "A6.2",
+            "idea": "Harmful archetypes",
+            "how_tested": "Both periods",
+            "result": "stop inside the signal bar's noise, stop sized for calmer volatility, reversal into a 3-ATR move",
+            "verdict": "pass",
+            "why": "Replicate on most markets: warnings, not entries."
+          }
+        ],
+        "takeaway": "Quality is predictable; profit isn't.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A7",
+        "date": "29 Nov 2026",
+        "title": "Smart-money and ICT concepts",
+        "question": "Do SMC/ICT ideas work as exact rules?",
+        "method": "16 conditions, 8 setups x 2 sides on 7 markets and gold M15; fading what hurts; three repair methods.",
+        "ideas": [
+          {
+            "id": "A7.1",
+            "idea": "Eight SMC/ICT setups including the full ICT model",
+            "how_tested": "Discovery/validation/holdout",
+            "result": "0 of 128 setup sides passed",
+            "verdict": "fail",
+            "why": "No stand-alone edge after costs."
+          },
+          {
+            "id": "A7.2",
+            "idea": "Conditions",
+            "how_tested": "As filters",
+            "result": "power of three hurts on all 7 markets; buying discount/selling premium hurts; trading with structure and a change of character helps a little",
+            "verdict": "measurement",
+            "why": "Warnings point opposite to the entry-location teaching."
+          },
+          {
+            "id": "A7.3",
+            "idea": "Fade what hurts",
+            "how_tested": "Opposite trade with own stop and costs",
+            "result": "0 of 64",
+            "verdict": "fail",
+            "why": "A condition that makes trades lose doesn't make the other side win: both sides pay costs."
+          },
+          {
+            "id": "A7.4",
+            "idea": "Repairs",
+            "how_tested": "249 confirmations, 10,240 execution variants, 108 sub-groups",
+            "result": "none passed validation",
+            "verdict": "fail",
+            "why": "Strong discovery results that fail validation are what over-fitting looks like."
+          }
+        ],
+        "takeaway": "SMC/ICT carries information as warnings only.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A8",
+        "date": "29 Nov 2026",
+        "title": "The Aurum language (lexicon)",
+        "question": "Read any trade as a five-word sentence (Tide, Pulse, Ground, Clock, Hand).",
+        "method": "Each word graded per market as proven, likely, refuted or unproven; universal if proven on 3+ markets.",
+        "ideas": [
+          {
+            "id": "A8.1",
+            "idea": "Universal faults",
+            "how_tested": "Per market",
+            "result": "fading pulse (6 of 7 markets, -0.08 to -0.18R), tight hand (6 of 7), against tide (3)",
+            "verdict": "pass",
+            "why": "Real warnings."
+          },
+          {
+            "id": "A8.2",
+            "idea": "Universal virtues",
+            "how_tested": "Per market",
+            "result": "clean hand (6 of 7, +0.04 to +0.12R), stretched ground (4 of 7)",
+            "verdict": "pass",
+            "why": "Real but small: go with force already moving, execute cleanly."
+          },
+          {
+            "id": "A8.3",
+            "idea": "Version 1 'open ground' and 'wall ahead'",
+            "how_tested": "Re-measured in ATR",
+            "result": "disappeared",
+            "verdict": "void",
+            "why": "They were stop size in disguise."
+          }
+        ],
+        "takeaway": "The language describes trades; it doesn't make them profitable on its own.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A9",
+        "date": "29 Nov 2026",
+        "title": "Silver study",
+        "question": "Does silver have an edge of its own?",
+        "method": "Pre-registered S1-S4, 11 variants.",
+        "ideas": [
+          {
+            "id": "S1",
+            "idea": "Bot's gold rules on silver",
+            "how_tested": "Replay with costs",
+            "result": "+0.24R discovery on 66 trades (t 1.87), flat validation",
+            "verdict": "fail",
+            "why": "Repeats round 10."
+          },
+          {
+            "id": "S2",
+            "idea": "Silver catches up after gold runs",
+            "how_tested": "Standalone",
+            "result": "-0.08 to -0.10R",
+            "verdict": "fail",
+            "why": "No catch-up."
+          },
+          {
+            "id": "S3",
+            "idea": "Gold/silver ratio as a one-legged silver trade",
+            "how_tested": "Standalone",
+            "result": "fails",
+            "verdict": "fail",
+            "why": ""
+          },
+          {
+            "id": "S4",
+            "idea": "Gold confirms a silver London breakout",
+            "how_tested": "Standalone",
+            "result": "-0.16R",
+            "verdict": "fail",
+            "why": ""
+          }
+        ],
+        "takeaway": "0 of 11; S5 waits for the full silver download.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A10",
+        "date": "29 Nov 2026",
+        "title": "The language sweep (every chart, every timeframe)",
+        "question": "Exhaustive search of all chart data for tradeable phrases.",
+        "method": "68 markets on M15, M30, H1, H4, D; ten slots; every phrase of up to three words; three fixed test trades; cluster-robust t; FDR; data-quality filter added after round 1 flagged frozen CADJPY data.",
+        "ideas": [
+          {
+            "id": "A10.1",
+            "idea": "About 2.5 million phrase tests",
+            "how_tested": "Rounds 1, 1b, 2",
+            "result": "round 1: 98 discovery passes, all data artefacts; 1b: 6; round 2: 0; none validated",
+            "verdict": "fail",
+            "why": "Price shape alone, read through these words, holds no entry that survives. Nearest: daily S&P 500 momentum at a 100-day high (t 4.8, then 2.0)."
+          }
+        ],
+        "takeaway": "Next step must be information beyond price.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A11",
+        "date": "29 Nov 2026",
+        "title": "The Current study (information beyond price)",
+        "question": "Do flows, positioning, rates, fear, news or cross-asset data predict direction standalone?",
+        "method": "29 pre-registered tests, BH q 0.05, trailing 3-year extremes only.",
+        "ideas": [
+          {
+            "id": "F1/F2",
+            "idea": "GLD flows",
+            "how_tested": "Standalone gold trades",
+            "result": "discovery negative, validation +0.40 (t 2.6)",
+            "verdict": "fail",
+            "why": "Flips between eras; live tracking judges it."
+          },
+          {
+            "id": "C1-C12",
+            "idea": "CFTC crowd changes and fading crowd extremes on 10 commodities",
+            "how_tested": "Standalone",
+            "result": "rejected or too little history",
+            "verdict": "fail",
+            "why": ""
+          },
+          {
+            "id": "R1-R5",
+            "idea": "Real yields, dollar, breakevens, 2-year yield on gold, USDJPY, USD majors",
+            "how_tested": "Standalone",
+            "result": "all rejected",
+            "verdict": "fail",
+            "why": ""
+          },
+          {
+            "id": "V1-V4",
+            "idea": "VIX spikes, VIX curve inversion, gold volatility, yen crosses",
+            "how_tested": "Standalone",
+            "result": "V2 +1.64 ATR on 56 trades (t 2.8) too few; others rejected",
+            "verdict": "fail",
+            "why": ""
+          },
+          {
+            "id": "E1-E4",
+            "idea": "Trade with a big release hour's move",
+            "how_tested": "Standalone",
+            "result": "drifts in discovery, gives it back in validation",
+            "verdict": "fail",
+            "why": "The post-release lead doesn't stand alone."
+          },
+          {
+            "id": "X1/X2",
+            "idea": "Oil vs USDCAD; Bitcoin funding",
+            "how_tested": "Standalone",
+            "result": "rejected / too little history",
+            "verdict": "fail",
+            "why": ""
+          }
+        ],
+        "takeaway": "0 of 29. Two seen leads (GLD flows, post-release trend) are judged forward only by live_watch.py.",
+        "files": [],
+        "status": "merged to main"
+      },
+      {
+        "round": "A12",
+        "date": "29 Nov 2026",
+        "title": "The lens atlas (every discipline that reads a chart)",
+        "question": "Derive structure from scratch by correlation, including inverse relations, psychology and The Strat.",
+        "method": "Survey of 15 disciplines. 65 measures on 68 markets, H1/H4/D: rank IC with direction, energy (24-bar range), path and test trades; deciles (one-sided, U-shaped and inverse effects); every feature pair x fifths (about 92,000 cells per timeframe); redundancy clustering. Real = same sign in 75% of markets and |t| >= 3 in discovery and validation.",
+        "ideas": [
+          {
+            "id": "L.1",
+            "idea": "Direction from any chart reading",
+            "how_tested": "IC",
+            "result": "only small inverse effects on H1: close near the bar's high reverses (IC -0.023, t -9.8/-9.3), streaks reverse, negative skew precedes higher returns",
+            "verdict": "fail",
+            "why": "Real but an IC of 0.02 is far below what pays a spread."
+          },
+          {
+            "id": "L.2",
+            "idea": "Energy (how far price travels next)",
+            "how_tested": "IC",
+            "result": "ATR vs its average IC -0.43 (t -36/-35); Bollinger width, compression age, crowd energy, VIX change all strong",
+            "verdict": "pass",
+            "why": "Volatility mean-reverts and compression precedes expansion in nearly every market: the most reliable reading found. Useful for stops and sizing, not direction."
+          },
+          {
+            "id": "L.3",
+            "idea": "Market psychology (overhang, trapped buyers, climax, acceleration, crowd energy, VIX)",
+            "how_tested": "IC and cells",
+            "result": "predicts energy, not direction",
+            "verdict": "fail",
+            "why": "Overhang and trapped buyers are the same reading as RSI and 20-bar position."
+          },
+          {
+            "id": "L.4",
+            "idea": "The Strat (inside-bar breaks, 2-2 and 1-2-2 reversals, full timeframe continuity, A+)",
+            "how_tested": "IC and cells",
+            "result": "no direction on any timeframe; continuity clusters with RSI/20-bar range",
+            "verdict": "fail",
+            "why": "Same short-term stretch under another name."
+          },
+          {
+            "id": "L.5",
+            "idea": "Cycles (lunar phase, turn of month, Friday, hour)",
+            "how_tested": "IC and shapes",
+            "result": "lunar phase: a tiny real U-shape on daily ranges only",
+            "verdict": "fail",
+            "why": "No direction."
+          },
+          {
+            "id": "L.6",
+            "idea": "Pair cells on H1/H4",
+            "how_tested": "Both splits",
+            "result": "84,441 and 16,916 cells hold, none positive",
+            "verdict": "fail",
+            "why": "After costs the test trades lose nearly everywhere; cells only say where to stand aside."
+          },
+          {
+            "id": "L.7",
+            "idea": "Fear rebound: buy a 100-day/52-week low when VIX is in its top fifth (12 positive daily cells)",
+            "how_tested": "Rebuilt with trailing thresholds, one trade at a time, month-clustered t",
+            "result": "discovery +0.02R t 0.16, validation +0.12R t 0.87; inverse (short) loses",
+            "verdict": "fail",
+            "why": "The cells were inflated by overlapping entries and every market rebounding in the same crisis months. Killed before the holdout."
+          }
+        ],
+        "takeaway": "Charts carry energy strongly and direction barely. Most named methods measure the same short-term stretch. Next test: whether the energy reading improves the live gold strategies' stops or sizing.",
+        "files": [],
+        "status": "merged to main"
+      }
+    ]
+  },
+  "synopsis": {
+    "one_line": "One real, modest, gold-specific edge (hourly Heikin Ashi trend entries confirmed by the 4-hour trend and cloud, plus a daily inside-day breakout) has survived everything thrown at it; almost nothing else has.",
+    "what_works_and_why": [
+      "Gold trend rules: +0.18R a trade over 2008-26, positive in a sealed 2008-15 test and (weakly) in 2004-07, both directions, down years too, and destroyed by shuffling the candles. They work because gold trends smoothly once the daily, 4-hour and hourly timeframes agree.",
+      "Inside-day breakout on gold: +0.10R, thin but uncorrelated with the trend rules.",
+      "Market-specific edges found by fresh research, now in shadow: Bitcoin trend (the same rules, Bitcoin trends like gold), Ether inside-day, US index IBS rebounds (a US-only dip-buying effect).",
+      "Portfolio breadth: combining weak, uncorrelated streams lifts Sharpe from about 1.3 to about 1.8 without changing any rule.",
+      "Energy (volatility) is highly predictable on every market, which matters for stops and sizing."
+    ],
+    "why_almost_everything_fails": [
+      "The live rules already contain what price says: filters on the same chart (indicators, ADX, sessions, macro agreement) remove trades at random as often as they remove bad ones.",
+      "Costs: most intraday and textbook setups have a small gross edge that the spread erases (horizon models at 52% hit rate, SMC setups, opening-range breakouts).",
+      "Multiple testing: with 1,459 counted research hypotheses and millions of Aurum trials, the best in-sample result is expected to look good by luck; strict out-of-sample bars catch that.",
+      "Edges fade or flip: published effects weaken after publication, and some (GLD flows, post-news trends) change with the era.",
+      "Markets differ: gold's rules fail on FX, indices and most commodities, and FX has now failed twelve strategy families.",
+      "Mistakes are real but are defences: avoiding them turns losing trades into breakeven ones, not winners. A condition that hurts one side doesn't make the other side win, because both pay costs.",
+      "Clustering: many markets move together in crises, so pooled cross-market statistics overstate evidence unless clustered by time (round A12)."
+    ],
+    "recurring_near_misses_to_watch_live": [
+      "Trading with gold's 12-month trend (rounds 25, 27; right way in every period, never significant).",
+      "Gold trend signals just after FOMC, jobs or CPI releases (rounds 23, 31, 38; few trades, inconsistent).",
+      "GLD ETF flows agreeing with the trade (round 37; flips between eras).",
+      "Volume drying up before a trend trade (round 41; 48 trades).",
+      "Ether tight inside days (round 21).",
+      "Slow long-term trend breakouts on gold, commodities and crypto (rounds 5, 28, 29; too rare to prove)."
+    ],
+    "honest_state": "All gold history has been used several times. The only test that never runs out is live data, so new ideas go to silent tracking (nursery candidates, factory candidates, live_watch.py, Aurum's forward split) and are promoted only on live evidence and Bradley's decision.",
+    "suggested_next": [
+      "Test the energy reading (ATR against its average, compression age) on the live gold strategies' stops and sizing, pre-registered.",
+      "Let the six factory candidates and the shadow strategies collect 30 live trades each.",
+      "Add a personal trade history to Aurum so the anatomy and language can be tested on discretionary decisions."
+    ]
+  },
+  "totals": {
+    "research_rounds": 41,
+    "aurum_rounds": 12,
+    "factory_batches": 2,
+    "idea_entries": 186,
+    "by_verdict": {
+      "fail": 137,
+      "pass": 18,
+      "near miss": 21,
+      "measurement": 7,
+      "void": 3
+    },
+    "counted_hypotheses_research": 1459,
+    "note": "Idea entries group closely related variants; the counted-hypothesis figures are the true test counts."
+  }
+}
