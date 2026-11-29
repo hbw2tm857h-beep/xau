@@ -179,7 +179,7 @@ def main():
         rows.append(res)
     passed = [r["test"] for r in rows if r["verdict"] == "PASS"]
     print(f"\n{len(passed)} of {len(rows)} pass" + (": " + ", ".join(passed) if passed else ""))
-    json.dump(rows, open(os.path.join(HERE, "round36_results.json"), "w"), indent=1)
+    json.dump(rows, open(os.path.join(HERE, "round36b_results.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":

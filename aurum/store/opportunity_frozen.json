@@ -1,0 +1,26 @@
+[
+ {
+  "model_id": "Q75062910d9",
+  "frozen_at": "2026-11-23 12:00",
+  "frozen_on": "2026-11-28",
+  "spec": {
+   "version": 1,
+   "learner": "HistGradientBoosting depth 3, lr 0.05, 150 iterations, min leaf 200, l2 1.0",
+   "calibration": "isotonic, fitted on the two years before each test year with a model trained before them",
+   "walk_forward": "anchored, yearly, 72h embargo on exit time, first test year 2011",
+   "universe": "all 18 lab setups x both directions, archive (2003-07) excluded",
+   "targets": [
+    "hit1",
+    "hit2",
+    "ft",
+    "inv",
+    "r",
+    "r_setup",
+    "mfe48",
+    "mae48",
+    "anat"
+   ],
+   "decile_cutoffs": "from in-sample predictions on the last two training years (prior data only)"
+  }
+ }
+]

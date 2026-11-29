@@ -1,0 +1,41 @@
+name: Live watch
+
+# Research only. Once a month, tags the live gold trend trades with the four research near misses
+# (research/live_watch.py, rules fixed 27 Nov 2026) and commits the updated research/live_watch.md.
+# Nothing is posted to Discord and nothing changes the alerts. GLD and Yahoo files are downloaded
+# into gitignored paths at run time and never committed.
+on:
+  schedule:
+    - cron: "30 6 1 * *"          # 06:30 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt 2>/dev/null || true
+      - name: Tag live trades
+        run: python3 research/live_watch.py
+      - name: Commit the report
+        run: |
+          git config user.name "aurum-bot"
+          git config user.email "aurum-bot@users.noreply.github.com"
+          git add research/live_watch.md
+          git commit -m "Live watch: monthly update" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done

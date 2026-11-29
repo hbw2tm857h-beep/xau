@@ -272,5 +272,65 @@
     "r": 0.474,
     "sig_time": "2026-11-25T12:00:00+00:00",
     "strategy": "btc_trend"
+  },
+  {
+    "dir": -1,
+    "entry": 3567.05,
+    "entry_time": "2026-11-24T17:00:00+00:00",
+    "exit": 3567.05,
+    "exit_time": "2026-11-25T21:00:00+00:00",
+    "grade": "B",
+    "how": "stop",
+    "r": 0.496,
+    "sig_time": "2026-11-24T16:00:00+00:00",
+    "strategy": "trend"
+  },
+  {
+    "dir": -1,
+    "entry": 610.41,
+    "entry_time": "2026-11-25T15:30:00+00:00",
+    "exit": 611.26,
+    "exit_time": "2026-11-25T16:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": -0.15,
+    "sig_time": "2026-11-25T15:30:00+00:00",
+    "strategy": "ndx_noise"
+  },
+  {
+    "dir": -1,
+    "entry": 3547.16,
+    "entry_time": "2026-11-25T01:00:00+00:00",
+    "exit": 3589.23,
+    "exit_time": "2026-11-25T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "r": -0.316,
+    "sig_time": "2026-11-24T22:00:00+00:00",
+    "strategy": "inside_day"
+  },
+  {
+    "dir": 1,
+    "entry": 3466.48,
+    "entry_time": "2026-11-25T15:00:00+00:00",
+    "exit": 3555.96,
+    "exit_time": "2026-11-26T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.903,
+    "sig_time": "2026-11-25T15:00:00+00:00",
+    "strategy": "gold_fixes"
+  },
+  {
+    "dir": 1,
+    "entry": 3581.43,
+    "entry_time": "2026-11-26T15:00:00+00:00",
+    "exit": 3679.27,
+    "exit_time": "2026-11-27T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.939,
+    "sig_time": "2026-11-26T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
