@@ -41,7 +41,15 @@ ORDER = [
     ("forward", "Forward test", "Live predictions and outcomes"),
     ("limits", "Evidence and limits", "How strong the evidence is"),
     ("example", "Example", "A past decision as it looked at the time"),
+    ("markets", "All markets", "Every traded market, each on its own model"),
 ]
+MARKET_NAMES = {"btc": "Bitcoin", "eth": "Ether", "spx": "S&P 500", "ndx": "Nasdaq 100", "dji": "Dow", "rut": "Russell 2000"}
+
+
+def order(R: dict) -> list:
+    """The fixed views, then one view per market that has results."""
+    return ORDER + [(f"mk_{k}", v.get("name") or MARKET_NAMES.get(k, k), "Opportunity model for this market")
+                    for k, v in (R.get("markets") or {}).items()]
 
 
 def sg(x, d: int = 2) -> str:
@@ -293,9 +301,62 @@ def views(R: dict, img: dict[str, str]) -> dict[str, dict]:
         "Volume is Dukascopy tick count. There is no centralised spot volume.",
         f"Most candidates lose after costs (validation average {sg((va.get('all') or {}).get('avg_r'))}R). Ranking them is easier than finding a profitable subset.",
     ]
+    V.update(market_views(R))
     V["limits"] = _embed("Evidence strength and open limitations", "\n".join(f"• {x}" for x in lim),
                          [("Evidence grade", "Validated = passed validation and holdout. Weak = positive but not significant on holdout. "
                            "Contradicted = reversed on holdout. Untested = waiting for forward data.", False)])
+    return V
+
+
+def _mrow(name: str, op: dict, tk: dict) -> str:
+    va = (op.get("evaluation") or {}).get("validation") or {}
+    g = (op.get("gate") or {}).get("passed")
+    return (f"{name[:12]:<12} {'pass' if g else 'fail':<4} {sg((va.get('top30') or {}).get('avg_r')):>6} "
+            f"{sg((va.get('all') or {}).get('avg_r')):>6} {sg(va.get('top_minus_rest_t'), 1):>5} {tk.get('predictions', 0):>5}")
+
+
+def market_views(R: dict) -> dict[str, dict]:
+    """A summary across markets and one view per market. Each market's model is trained on that
+    market alone; nothing is carried over from gold."""
+    M = R.get("markets") or {}
+    if not M:
+        return {"markets": _embed("All markets", "No market results yet. They are built by `python -m aurum opportunity`.")}
+    rows = ["market       gate  top30    all     t  fwd"]
+    rows.append(_mrow("Gold", R.get("opportunity") or {}, R.get("tracking") or {}))
+    for k, r in M.items():
+        op = r.get("opportunity") or {}
+        rows.append(_mrow(r.get("name") or k, op, r.get("tracking") or {}) if not op.get("error") else f"{(r.get('name') or k)[:12]:<12} error")
+    V = {"markets": _embed(
+        "All markets",
+        "Each market has its own candidates, costs, years and quality model, trained only on that market. "
+        "Average net R a trade on each market's validation years; top30 = the model's best 30%.\n```\n" + "\n".join(rows) + "\n```",
+        [("Pick a market", "Use the menu below to open one market's view.", False)])}
+    for k, r in M.items():
+        op, tk = r.get("opportunity") or {}, r.get("tracking") or {}
+        name = r.get("name") or k
+        if op.get("error"):
+            V[f"mk_{k}"] = _embed(name, f"The last run failed: {op['error']}", color=RED)
+            continue
+        va = (op.get("evaluation") or {}).get("validation") or {}
+        g = op.get("gate") or {}
+        sp = r.get("splits") or {}
+        dec = ["dec   n     avg R  +1R first"] + [f"{d['decile']:>3} {d['n']:>5} {d['avg_r']:+8.3f}  {d['hit1']:6.1%}"
+                                                  for d in va.get("deciles") or []]
+        an = sorted(op.get("anatomy") or [], key=lambda a: -a["share"])[:4]
+        arch = [f"{a['id']} {a['name']}: {a['verdict']}" for a in op.get("archetypes") or [] if "replicated" in a.get("verdict", "")]
+        ho = op.get("holdout") or {}
+        desc = (f"Validation {str((sp.get('validation') or ['?'])[0])[:4]}-{str((sp.get('validation') or ['', '?'])[1])[:4]}: "
+                f"best 30% **{sg((va.get('top30') or {}).get('avg_r'))}R**, all **{sg((va.get('all') or {}).get('avg_r'))}R**, "
+                f"poorest 30% **{sg((va.get('bottom30') or {}).get('avg_r'))}R** a trade after costs. "
+                f"Gate **{'passed' if g.get('passed') else 'not passed'}**, holdout {ho.get('status', 'sealed')}"
+                + (f" ({ho['verdict']})" if ho.get("verdict") else "") + ".\n```\n" + "\n".join(dec) + "\n```")
+        fields = [("Gate checks", "\n".join(f"{'✅' if v else '❌'} {c.replace('_', ' ')}" for c, v in (g.get("checks") or {}).items()) or "not run", True),
+                  ("How trades ended", "\n".join(f"{a['name']}: {pc(a['share'])}" for a in an) or "n/a", True),
+                  ("Replicated archetypes", "\n".join(arch) or "none", False),
+                  ("Forward test", f"{tk.get('predictions', 0)} predictions, {tk.get('resolved', 0)} resolved", True),
+                  ("Costs assumed", r.get("cost_note") or "n/a", True)]
+        V[f"mk_{k}"] = _embed(f"{name}: opportunity model", desc, fields, color=MINT if g.get("passed") else AMBER,
+                              footer=f"{(op.get('universe') or {}).get('candidates', 0):,} candidates · own model, nothing carried over from gold")
     return V
 
 
@@ -327,7 +388,7 @@ def build(R: dict) -> dict:
     tk = R.get("tracking") or {}
     new = (f"{tk['new_outcomes']} outcomes resolved, {tk.get('new_predictions', 0)} new predictions"
            if tk.get("new_outcomes") else None)
-    payload = {"generated": R.get("generated") or time.strftime("%Y-%m-%d %H:%M"), "order": ORDER, "views": V,
+    payload = {"generated": R.get("generated") or time.strftime("%Y-%m-%d %H:%M"), "order": order(R), "views": V,
                "examples": ex, "track_new": new}
     OUT.write_text(json.dumps(payload, separators=(",", ":"), default=str))
     print(f"[discord] {OUT} ({len(V)} views, {len(ex)} examples, {len(img)} charts)")

@@ -10,7 +10,8 @@
   personal    ingest + personal edge report only (fast)
   history     rebuild aurum/HISTORY.json (the project explained, creation to now)
   cycle       one autonomous research cycle: update -> experiments -> forward test -> log  [--budget N] [--no-fetch]
-  opportunity opportunity intelligence only: quality model, fingerprints, bot near misses, forward tracking  [--no-fetch]
+  opportunity opportunity intelligence only: quality model, fingerprints, bot near misses, forward tracking,
+              then the same layer for every other traded market (BTC, ETH, US indices)  [--no-fetch]
   discord     rebuild the Discord views (aurum/store/discord.json + charts)  [--post cycle|track]
 """
 from __future__ import annotations
@@ -97,6 +98,10 @@ def main():
         p = OUTPUT / "lab_results.json"
         R = json.loads(p.read_text()) if p.exists() else {}
         R.update(opportunity_block(Lab(rebuild=grew or a.rebuild), R))
+        from . import markets as MK
+        if not a.no_fetch:
+            MK.update_all()
+        R["markets"] = MK.run_all(R)
         OUTPUT.mkdir(exist_ok=True)
         p.write_text(json.dumps(jsonable(R), default=str))
         from .discord_view import build as dbuild

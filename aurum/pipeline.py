@@ -262,6 +262,12 @@ def run(budget: int = 60, rebuild: bool = False, user_trades: str | None = None,
 
     # ------------------------------------------------------------- opportunity intelligence
     R.update(opportunity_block(lab, R, led))
+    try:
+        from . import markets as MK
+        R["markets"] = MK.run_all(R, led)
+    except Exception as e:  # noqa: BLE001 - the other markets must not stop gold's cycle
+        R["markets"] = {}
+        print(f"[markets] failed: {e}")
 
     # ------------------------------------------------------------- audits
     audit_p = STORE / "leakage_audit.json"

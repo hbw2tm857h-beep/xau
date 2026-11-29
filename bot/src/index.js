@@ -34,12 +34,14 @@ const ROLES = [
   { key: "us", label: "US indices", id: "1573546811111641098" },
 ];
 
-// Keep in step with ORDER in aurum/discord_view.py.
+// The fixed views from ORDER in aurum/discord_view.py. Per-market views are reached from the menu,
+// which reads its options from discord.json.
 const AURUM_VIEWS = [
   ["overview", "Overview"], ["quality", "Quality deciles"], ["calibration", "Calibration"], ["anatomy", "Failure anatomy"],
   ["causes", "Poor vs strong"], ["fingerprints", "Fingerprints"], ["quadrants", "Good/bad x won/lost"],
   ["rejection", "Rejections"], ["bot", "The bot's signals"], ["sides", "Long vs short"], ["hypotheses", "Hypotheses"],
   ["forward", "Forward test"], ["limits", "Evidence and limits"], ["example", "Example"],
+  ["markets", "All markets"],
 ].map(([value, name]) => ({ name, value }));
 
 const MARKETS = [

@@ -226,7 +226,16 @@ PATH_COLS = [f"p{i}" for i in range(1, PATH_HOURS + 1)]
 SHAPES = STORE / "path_shapes.json"
 
 
-def path_shapes(D: pd.DataFrame, k: int = 10, seed: int = 0) -> dict:
+def shapes_path(market: str = "gold"):
+    """Gold's shapes stay where they were; each other market keeps its own under store/markets/."""
+    if market == "gold":
+        return SHAPES
+    p = STORE / "markets" / market
+    p.mkdir(parents=True, exist_ok=True)
+    return p / "path_shapes.json"
+
+
+def path_shapes(D: pd.DataFrame, k: int = 10, seed: int = 0, market: str = "gold") -> dict:
     from sklearn.cluster import KMeans
     disc = D[D["split"] == "discovery"]
     X = disc[PATH_COLS].fillna(0).values
@@ -243,7 +252,7 @@ def path_shapes(D: pd.DataFrame, k: int = 10, seed: int = 0) -> dict:
                      "anatomy": {ANATOMY_NAME.get(a, a): float(s) for a, s in
                                  g["anatomy"].value_counts(normalize=True).head(3).round(3).items()}})
     out = {"k": k, "unknown_threshold": thr, "centroids": km.cluster_centers_.round(4).tolist(), "shapes": rows}
-    SHAPES.write_text(json.dumps(jsonable(out)))
+    shapes_path(market).write_text(json.dumps(jsonable(out)))
     return out
 
 
@@ -261,9 +270,9 @@ def _shape_name(c: np.ndarray) -> str:
     return "Went nowhere"
 
 
-def match_shape(paths: np.ndarray, shapes: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+def match_shape(paths: np.ndarray, shapes: dict | None = None, market: str = "gold") -> tuple[np.ndarray, np.ndarray]:
     """Nearest shape and whether the path is unlike every shape seen in discovery."""
-    s = shapes or json.loads(SHAPES.read_text())
+    s = shapes or json.loads(shapes_path(market).read_text())
     C = np.asarray(s["centroids"])
     d = np.linalg.norm(paths[:, None, :] - C[None, :, :], axis=2)
     j = d.argmin(axis=1)
@@ -273,19 +282,22 @@ def match_shape(paths: np.ndarray, shapes: dict | None = None) -> tuple[np.ndarr
 # ------------------------------------------------------------------ orchestration
 
 
-def run(D: pd.DataFrame, ledger=None) -> dict:
+def run(D: pd.DataFrame, ledger=None, market: str = "gold") -> dict:
     from .ledger import Ledger, hyp_id
     led = ledger or Ledger()
     cf = context_flips(D)
     ct = contrasts(D)
     ds = discovered_states(D)
-    ps = path_shapes(D)
+    ps = path_shapes(D, market=market)
     # each search is logged once per definition; re-running it does not add trials again
     for name, n in (("context_flips", cf["cells"]), ("contrasts", ct["leaves_tested"]), ("discovered_states", ds["k"])):
         spec = {"origin": "opportunity", "kind": f"fingerprint_{name}", "version": 1}
+        if market != "gold":
+            spec["market"] = market
         hid = hyp_id(spec)
         if not led.tested(hid, "discovery"):
             led.append({"hyp_id": hid, "split": "discovery", "origin": "opportunity", "spec": spec, "trials": int(n),
-                        "status": "tested", "description": f"Fingerprint search: {name} ({n} cells, discovery only)"})
+                        "status": "tested", "description": f"Fingerprint search: {name} ({n} cells, discovery only)"
+                        + ("" if market == "gold" else f" ({market})")})
     return jsonable({"context_flips": cf, "contrasts": ct, "discovered_states": ds,
                      "path_shapes": {k: v for k, v in ps.items() if k != "centroids"}})

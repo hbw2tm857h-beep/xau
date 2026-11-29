@@ -185,4 +185,5 @@ def test_discord_views_fit_discord_limits_and_match_the_worker():
     block = js[js.index("const AURUM_VIEWS"): js.index("].map(")]
     worker = re.findall(r'\["(\w+)", "', block)
     assert worker == [k for k, _, _ in DV.ORDER]
-    assert set(V) | {"example"} == set(worker)
+    assert set(worker) - {"example"} <= set(V)
+    assert all(k in V for k, _, _ in DV.order(R) if k != "example") and len(DV.order(R)) <= 25

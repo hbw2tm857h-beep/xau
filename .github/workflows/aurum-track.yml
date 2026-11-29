@@ -20,7 +20,7 @@ concurrency:
 jobs:
   track:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "aurum-bot"
           git config user.email "aurum-bot@users.noreply.github.com"
-          git add aurum/store/*.json aurum/store/*.jsonl aurum/store/discord lab_output/lab_results.json data/xauusd_m15_*.csv.gz
+          git add aurum/store/*.json aurum/store/*.jsonl aurum/store/discord aurum/store/markets data/markets/*.csv.gz lab_output/lab_results.json data/xauusd_m15_*.csv.gz
           git commit -m "Aurum forward tracker $(date -u +%F)" || exit 0
           for i in 1 2 3 4 5; do
             git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
