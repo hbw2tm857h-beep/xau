@@ -97,3 +97,34 @@ or more. That is a data fault, not a pattern. Round 1b repeats round 1 unchanged
 filter applied to every market: a reading is dropped when its ATR is under 15% of the market's median
 ATR-to-price, or when any bar in its 24-bar test window has a range above 15 ATR. Round 1's tests stay
 counted in the ledger; round 1b's are added to them.
+
+## Results (29 November 2026)
+
+| Round | Tests | Passed discovery | Passed validation | Holdouts opened |
+|---|---|---|---|---|
+| 1 (no data filter) | 1,205,445 market, 41,466 universal | 98 market, 0 universal | 0 | 0 |
+| 1b (data filter) | 1,204,530 market, 41,457 universal | 6 market, 0 universal | 0 | 0 |
+| 2 (Clock x Day x Side x Range) | 16,560 market, 768 universal | 0 | 0 | 0 |
+
+No phrase in the language, on any of 68 markets and five timeframes, survived. Every holdout stays sealed.
+
+What the strongest results were, and why they fail:
+
+* **Round 1's and most of round 1b's top results are cadjpy's broken 2008-2010 data** (frozen quotes, so
+  near-zero ATR and test trades scoring +7R to +24R on average). The filter removed most of it but not all;
+  none of it held in validation. The rest of the cadjpy history is usable; that stretch is not.
+* **The nearest genuine result is the S&P 500 at a 100-day high on the daily chart** (Ground = open,
+  Side = long, held 24 days): +2.06 ATR per trade over 205 trades in discovery (t 4.8), +0.96 over 357 in
+  validation (t 2.0). It is the well-known equity momentum effect, real but short of this plan's bar:
+  not significant after correcting for 1.2 million tests, and below t 2.5 in validation.
+* **Nasdaq 100 on H4, long after an expanded-range bar with a plain close**: t 4.9 in discovery, nothing
+  in validation (+0.07).
+* **The strongest universal phrases are all daily longs** (for example Tide = split + Side = long +
+  Rhythm = reject, positive on 72% of 39 markets): the general upward drift of most markets from 2008
+  to 2017, at t 3.2 at best in discovery, against a bar near t 5 after the correction. None reached t 3 in
+  validation.
+* **Time of week does not predict direction** on any market or pooled (round 2).
+
+What it means: in price alone, read through these words, there is no pattern strong enough to trade that
+also holds up on later years. The language's value so far is in describing how trades fail (the slots'
+fault words), not in finding entries from price shape. As the plan says, the sweep stops here.
