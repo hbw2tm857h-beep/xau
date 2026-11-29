@@ -183,3 +183,8 @@ What it says:
   it back in validation, so the post-release lead of rounds 23, 31 and 38 does not stand alone either.
 * **The VIX curve inverting** was the strongest discovery result but had only 56 trades and nothing in
   validation.
+
+Part A, as built: PR #74 is merged and `.github/workflows/live-watch.yml` runs `research/live_watch.py` on
+the 1st of each month and commits `research/live_watch.md`. The script's own rule keeps its report out of
+Discord, so the plan's monthly staff post was dropped in favour of that rule.
+
