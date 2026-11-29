@@ -10,7 +10,7 @@ def _cands(n=400, seed=1):
     rng = np.random.default_rng(seed)
     return pd.DataFrame({
         "rel_d_trend": rng.choice([-1.0, 1.0], n), "rel_h4_trend": rng.choice([-1.0, 1.0], n),
-        "rel_mom6": rng.normal(0, 2, n), "room_in_r_htf": rng.exponential(1.0, n), "rel_dist_ema20": rng.normal(0, 1.5, n),
+        "rel_mom6": rng.normal(0, 2, n), "room_fwd_htf": rng.exponential(2.0, n), "rel_dist_ema20": rng.normal(0, 1.5, n),
         "event": rng.choice(["", "", "", "CPI"], n), "session": rng.choice(["asia", "london", "ny_overlap", "ny_late", "rollover"], n),
         "arch_A5": rng.integers(0, 2, n), "arch_A6": 0, "entry_ext": rng.normal(0.4, 0.7, n), "cost_frac": rng.uniform(0, 0.3, n)})
 
@@ -28,7 +28,7 @@ def test_words_follow_their_definitions():
     both_with = (D["rel_d_trend"] > 0) & (D["rel_h4_trend"] > 0)
     assert (W.loc[both_with, "tide"] == "with").all()
     assert (W.loc[D["rel_mom6"] >= 1.5, "pulse"] == "driving").all()
-    assert (W.loc[D["room_in_r_htf"] < 0.5, "ground"] == "wall").all()
+    assert (W.loc[D["room_fwd_htf"] < 0.5, "ground"] == "wall").all()
     assert (W.loc[D["event"] != "", "clock"] == "news").all()
     assert (W.loc[D["arch_A5"] == 1, "hand"] == "tight").all()
     X.iloc[:5] = 1

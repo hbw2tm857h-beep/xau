@@ -45,11 +45,11 @@ SLOTS = {
     "ground": {
         "name": "Ground", "question": "Where does the trade stand?",
         "words": {
-            "wall": "A significant opposing level sits less than 0.5R away.",
+            "wall": "A significant opposing level sits less than 0.5 ATR away.",
             "stretched": "Price is more than 2 ATR beyond its 20-hour average in the trade's direction.",
-            "cramped": "The next significant opposing level is less than 1R away.",
-            "open": "At least 2R of room to the next significant opposing level: the target is clear.",
-            "fair": "Between 1R and 2R of room.",
+            "cramped": "The next significant opposing level is less than 1.5 ATR away.",
+            "open": "At least 3 ATR of room to the next significant opposing level (or none ahead).",
+            "fair": "Between 1.5 and 3 ATR of room.",
         }},
     "clock": {
         "name": "Clock", "question": "When is it taken?",
@@ -70,6 +70,9 @@ SLOTS = {
         }},
 }
 ORDER = list(SLOTS)
+# version 2 (2026-11-29): Ground measured in ATR instead of R, after version 1 showed "open" and "wall"
+# were standing in for small and large stops. Version 1's tests stay counted in the ledger.
+VERSION = 2
 GRADES = ["proven", "likely", "refuted", "unproven"]
 
 
@@ -81,9 +84,10 @@ def read(D: pd.DataFrame, smc_x: pd.DataFrame | None = None) -> pd.DataFrame:
     m6 = D["rel_mom6"].fillna(0)
     turn = (smc_x["smc_choch_with"] == 1).reindex(D.index, fill_value=False) if smc_x is not None else pd.Series(False, index=D.index)
     W["pulse"] = np.select([turn.values, m6 >= 1.5, m6 <= -1.5], ["turning", "driving", "fading"], default="dead")
-    room = (D["room_in_r_htf"] if "room_in_r_htf" in D else D["room_in_r"]).fillna(9.0)
+    # room in ATR, not in R: measured in R it mixed in the stop size (the Hand) and, through it, the Pulse
+    room = (D["room_fwd_htf"] if "room_fwd_htf" in D else D["room_fwd"]).fillna(99.0)
     stretch = D["rel_dist_ema20"].fillna(0) > 2.0
-    W["ground"] = np.select([room < 0.5, stretch, room < 1.0, room >= 2.0], ["wall", "stretched", "cramped", "open"], default="fair")
+    W["ground"] = np.select([room < 0.5, stretch, room < 1.5, room >= 3.0], ["wall", "stretched", "cramped", "open"], default="fair")
     ev = D["event"].fillna("").astype(str) != "" if "event" in D else pd.Series(False, index=D.index)
     ses = D["session"].map({"asia": "asia", "london": "london", "ny_overlap": "new york", "ny_late": "late",
                             "rollover": "late"}).fillna("late")
@@ -175,7 +179,7 @@ def run(lab, ledger=None, market: str = "gold") -> dict:
     W = read(D, X)
     M = meanings(D[D["split"].isin(["discovery", "validation"])], W.loc[D["split"].isin(["discovery", "validation"])])
     for kind, n in (("lexicon_words", len(M["words"])), ("lexicon_phrases", len(M["phrases"]))):
-        spec = {"origin": "lexicon", "kind": kind, "slots": {k: list(v["words"]) for k, v in SLOTS.items()}, "version": 1}
+        spec = {"origin": "lexicon", "kind": kind, "slots": {k: list(v["words"]) for k, v in SLOTS.items()}, "version": VERSION}
         if market != "gold":
             spec["market"] = market
         if not led.tested(hyp_id(spec), "discovery"):
@@ -183,8 +187,24 @@ def run(lab, ledger=None, market: str = "gold") -> dict:
                         "status": "tested", "description": f"Aurum language: {kind.split('_')[1]} vs net R"
                         + ("" if market == "gold" else f" ({market})")})
     usage = W.apply(sentence, axis=1).value_counts()
-    return jsonable({"market": market, "slots": SLOTS, **M, "n_sentences_seen": int(len(usage)),
+    return jsonable({"market": market, "version": VERSION, "slots": SLOTS, **M, "overlap": overlap(W),
+                     "n_sentences_seen": int(len(usage)),
                      "coverage_top20": float(usage.head(20).sum() / max(len(W), 1))})
+
+
+def overlap(W: pd.DataFrame) -> list[dict]:
+    """How much any two slots say the same thing (Cramer's V, 0 = independent, 1 = identical).
+    A good language keeps its slots apart; a high value means two slots are measuring one idea."""
+    out = []
+    for i, a in enumerate(ORDER):
+        for b in ORDER[i + 1:]:
+            ct = pd.crosstab(W[a], W[b]).values.astype(float)
+            n = ct.sum()
+            e = ct.sum(1, keepdims=True) * ct.sum(0, keepdims=True) / n
+            chi2 = ((ct - e) ** 2 / np.where(e > 0, e, 1)).sum()
+            k = min(ct.shape) - 1
+            out.append({"slots": [a, b], "cramers_v": float(np.sqrt(chi2 / (n * k))) if k > 0 else 0.0})
+    return out
 
 
 def consolidate(by_market: dict) -> list[dict]:
