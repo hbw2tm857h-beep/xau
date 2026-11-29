@@ -528,3 +528,13 @@ and `/aurum view: The language` show it.
   Weighting levels by significance is an open experiment.
 * Volume is Dukascopy tick count, not traded volume.
 * Spreads are modelled, not historical.
+
+## Silver (29 November 2026)
+
+The pre-registered silver plan (`aurum/SILVER_PLAN.md`, hypotheses S1-S4, `aurum/silver.py`) found no
+edge: all 11 variants were rejected in discovery and every holdout stays sealed. Silver does not catch up
+when gold has run without it (S2, −0.08 to −0.10R), gold confirming a silver London breakout does not help
+(S4, −0.16R), the gold/silver ratio does not pay as a one-legged silver trade (S3), and the bot's gold
+rules repeat round 10's result on silver (S1: trend +0.24R in discovery on 66 trades, t 1.87, flat in
+validation). Two of the four hypotheses overlap earlier rounds that used the older silver file; the plan
+records that. S5 (Aurum's own layer on silver) runs when the full Dukascopy download lands.
