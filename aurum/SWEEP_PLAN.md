@@ -88,3 +88,12 @@ or, if there are none, on Clock x Day x Side x Range (time-of-week drift). The s
 round 2 and reports what it found, including nothing. A proven pattern goes to silent live tracking,
 like every other candidate. Members only see it if it then holds up on live data, and that call stays
 Bradley's.
+
+## Correction after round 1 (data quality, decided before round 1b ran)
+
+Round 1's 98 discovery passes were almost all one market, cadjpy, whose 2008-2010 hourly data has stretches
+of frozen quotes: the ATR collapses, so the test trades' stops become tiny and a normal move scores +10R
+or more. That is a data fault, not a pattern. Round 1b repeats round 1 unchanged except for one generic
+filter applied to every market: a reading is dropped when its ATR is under 15% of the market's median
+ATR-to-price, or when any bar in its 24-bar test window has a range above 15 ATR. Round 1's tests stay
+counted in the ledger; round 1b's are added to them.
