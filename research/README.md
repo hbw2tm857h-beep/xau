@@ -1006,3 +1006,7 @@ hypotheses_tested rises from 1,401 to 1,402 (recorded here only).
 
 `factory_batch2.py`, `factory_batch2.md`. Committed (6204f13) before the run. Part A: batch 1's five London first-hour near misses all hold at 1.5 times costs. Part B: with at most 3 rules per entry family and the London first-hour family left out, 18 rules were cut on 2020-26 and **1 passed**: a Nasdaq 100 hourly 55-candle breakout, buys only, with the 12-month return up and a 2-ATR trail (+0.262R, 568 trades, p 0.0021 against 0.0028). A check after the result shows about 40% of that is Nasdaq's rise (random buys with the same exit made +0.10R; the rule beat them at p 0.013). hypotheses_tested rises from 1,441 to 1,459 (recorded here only). Six candidates proposed for silent tracking.
 
+
+## Strategy factory, live tracking (28 Nov 2026)
+
+`../factory_live.py`, `../dukascopy_feed.py`, `factory_live_check.py`, workflow `factory.yml`. The six batch 2 candidates (the Nasdaq breakout and the five London first-hour rules at 1.5 times costs) are tracked silently on Dukascopy candles by the research harness itself. Closed trades are journalled as nursery candidates and posted only to #candidate-tracking. Replay checks are identical to the full-history research run: with a 450-day window, and when stepped every 4 hours over 60 days (98 trades, none missing or extra). Details in FACTORY.md, "Step 2 as built". No new hypotheses.
