@@ -56,3 +56,31 @@ passes validation.
 
 A pass becomes, at most, an information line on alerts and a candidate for the live record, as with the
 anatomy notes. It never changes position size or filters without Bradley's decision.
+
+## Results (29 November 2026)
+
+`aurum.energy.run(judge=True)`, 1,968 bot trades (1,052 discovery, 407 validation). **0 of 3 passed, so
+no holdout was opened.** Net R per trade:
+
+| Test | Discovery: favoured vs rest | t | Validation: favoured vs rest | t | Verdict |
+|---|---|---|---|---|---|
+| N1 expanded energy | +0.138 (593) vs +0.079 (459) | 0.89 | +0.093 (219) vs +0.056 (188) | 0.35 | rejected |
+| N2 long since compression | +0.025 (569) vs +0.214 (483) | −2.94 | +0.073 (218) vs +0.079 (189) | −0.06 | rejected |
+| N3 sizing by energy (monthly, weighted minus plain) | −0.03R a month, Sharpe 0.88 vs 0.97 | −0.26 | +0.12R a month, Sharpe 0.64 vs 0.57 | 0.57 | rejected |
+
+What it says:
+
+* **Energy does not improve the bot's trades as a whole.** N1 points the atlas's way in both periods
+  but is small and far from significant. Sizing by energy is noise.
+* **N2 went the opposite way in discovery,** strongly (t −2.9): the bot's trades did better soon after a
+  compression, when expansion is coming, which is what a trend strategy should like. Validation shows
+  nothing either way, so this inverse reading does not hold up either. The atlas's direction came from
+  generic test trades; the bot's trades have their own stop and target logic and need not agree.
+* **One lead, found after the result and not a pass:** the live trend strategy alone did better in
+  expanded energy in both periods (+0.21R vs +0.06R in discovery, +0.24R vs +0.11R in validation), while
+  the inside-day and 4-hour strategies did not. Picking one strategy out after seeing the table is a
+  subgroup search, so it is only something to watch: the energy ratio at signal time can be recorded on
+  live trend trades and checked later.
+
+Nothing changes in the bot. The atlas, the fear rebound and this study are now counted in the ledger
+(origins "lenses", "fear" and "energy"; the atlas as 269,866 comparisons).

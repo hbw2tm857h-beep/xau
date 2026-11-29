@@ -67,3 +67,15 @@ def test_fear_takes_one_trade_at_a_time():
     R = np.ones(100)
     took = fear.take(sig, R, np.ones(100, bool))
     assert took.tolist() == [5, 31, 60]   # 6 and 20 fall inside the 24-bar hold after 5
+
+
+def test_energy_weights_and_split_labels():
+    from aurum import energy
+    w = energy.weights(pd.Series([0.1, 0.5, 0.9]))
+    assert w.tolist() == [0.5, 1.0, 1.5]
+    T = pd.DataFrame({"sig_time": ["2010-05-03 10:00", "2019-02-01 10:00", "2023-01-02 10:00"], "r": [1, 2, 3]})
+    E = pd.DataFrame({"ratio": [1.0], "age": [0.1], "ratio_rank": [0.4], "age_rank": [0.6]},
+                     index=pd.DatetimeIndex(["2010-05-03 09:00"]))
+    J = energy.join(T, E)
+    assert J["split"].tolist() == ["discovery", "validation", "holdout"]
+    assert J["ratio"].iloc[0] == 1.0   # the bar closed an hour before the signal is used
