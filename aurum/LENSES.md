@@ -175,3 +175,139 @@ proposed from that map in a separate pre-registered plan (rules, markets, timefr
 judged once on the holdout. The expected shape, from the literature, is a system that uses the
 energy dimension to choose when and how big to trade and the persistence dimension, on the slower
 timeframes, to choose direction; the atlas decides whether that holds on our data.
+
+## Additions made before the first run (29 November 2026)
+
+Bradley asked for the approach to be as unconventional as possible, inverse correlations included, then
+for real-time market psychology, then for The Strat. All were added to `atlas_lenses.py` before any
+result was read, which brought the feature count to 65:
+
+* **Sequence and echo:** 5-bar return, signed streak of closes, inside bars in the last 10, wick
+  imbalance, swing-point count, the direction of the biggest recent bar, the same hour's return a day
+  earlier (the same weekday a week earlier on daily bars), and the opening gap.
+* **Compression age:** bars since the ATR's 100-bar low.
+* **Cycles:** lunar phase (Dichev and Janes 2003), turn of the month, Friday, and hour of day as a circle.
+* **Relative move:** the market's 24-bar move minus its group's (`resid24`).
+* **Psychology, readable live:** capital-gains overhang (Grinblatt and Han 2005, with bar range standing in
+  for volume), the share of recent closes above price (trapped buyers), climax bars, acceleration,
+  the crowd's market-wide energy (mean 24-bar move across all 68 markets), whether this market moves
+  alone, and the VIX's rank in its year and 5-day change, taken from the previous US close.
+* **The Strat** (Rob Smith; taught by Sara the Strat Sniper among others): the inside-bar break behind
+  2-1-2 and 3-1-2, the 2-2 and 1-2-2 reversals, full timeframe continuity (price against the current
+  day's, week's and month's open; week, month and quarter on daily bars), the "A+" trigger that agrees
+  with full continuity, and outside bars in the last 10 (broadening).
+
+Inverse relations were always in scope: every IC is signed, and a negative one that holds is as useful
+as a positive one. Two non-linear scans were added so that relations a single correlation misses would
+also be found:
+
+* **Shapes:** each feature cut into deciles per market. Tail (top decile minus bottom decile) catches
+  one-sided and inverse effects; U (both extremes against the middle) catches effects where either
+  extreme matters. Every single decile whose test trade pays after costs is listed.
+* **Pairs:** every pair of features (2,080 pairs), each cut into fifths, 25 cells a pair, for the long
+  and the short test trade: about 92,000 cells per timeframe. A cell is kept when its mean net R has the
+  same sign with |t| ≥ 3 across markets and agreement in 70% of markets, in discovery and in validation.
+
+## Part 4: what the atlas found
+
+`store/lenses_atlas.json`. 68 markets on H1 and D, 67 on H4. Discovery 2008-2017, validation 2018-2021;
+the holdout was not read.
+
+### The dimensions are real, and fewer than the fields
+
+The redundancy clustering (rank correlation above 0.5) reduces 65 measures to about eight things:
+
+| Dimension | Measures that turned out to be the same thing |
+|---|---|
+| **Short stretch** | 20-bar return, RSI, z-score, position in the 20-bar range, bars since the 20-bar high and low, distance from the 50-bar average and the value area, group move, overhang, trapped buyers, and the Strat's timeframe continuity |
+| **Long trend** | 100-bar return, distance from the 200-bar average, 50-bar slope, position in the 100-bar range, failed breaks (and the 52-week high and low on daily bars) |
+| **Bar close** | internal bar strength, streak (and the previous day's range on daily bars) |
+| **Energy** | ATR against its average, Bollinger width, volatility of volatility, largest recent bar, compression age, crowd energy, VIX |
+| **Order** | efficiency ratio and moving alone; variance ratio and autocorrelation |
+| **Acceleration** | 5-bar return and acceleration |
+| **Time** | session and hour |
+| **Strat trigger** | inside-bar break and the A+ trigger |
+
+Oscillators, value areas, range position, overhang and timeframe continuity are one reading of short-term
+stretch under different names. The Strat's continuity adds nothing that RSI or the 20-bar range did not
+already carry.
+
+### Energy is predictable; direction almost is not
+
+| Timeframe | Real relations (of 390) | Direction (6 or 24 bars) | Energy (24-bar range) | Path (efficiency) | Test trades |
+|---|---|---|---|---|---|
+| H1 | 49 | 3 | 15 | 1 | 30 |
+| H4 | 34 | 0 | 13 | 0 | 21 |
+| D | 20 | 0 | 10 | 0 | 10 |
+
+* **Energy:** volatility mean-reverts and compression precedes expansion, as strongly as anything in
+  markets ever measures. ATR against its 100-bar average has an IC of −0.43 with the next 24 bars' range
+  in ATR on H1 (t −36 discovery, −35 validation); Bollinger width −0.22; compression age −0.12; the
+  crowd's energy and the VIX's 5-day change raise the coming range. These hold in nearly every market.
+* **Direction, all inverse and all small:** on H1 a close near the bar's high is followed by a lower
+  6-bar return (IBS, IC −0.023, t −9.8 and −9.3), a streak of closes reverses (IC −0.019), and negative
+  skew over 100 bars precedes higher returns (IC −0.014). These are real and in the expected direction
+  from the literature (short-term reversal, skewness premium) but an IC of 0.02 is far below what pays
+  for a spread.
+* **Test trades:** the relations with the long and short test trades are almost all energy: both trade
+  directions do better when ATR is high against its average and the VIX is high, because a 1.5 ATR stop
+  is wider against the coming moves and costs are a smaller share of the risk. That is cheaper losing,
+  not winning.
+
+### Non-linear scans: nothing that pays intraday
+
+* **Shapes:** 40 real shapes on H1, 24 on H4 and 16 on D, almost all on the range target (the extremes
+  of stretch, gap and overhang lead to bigger ranges either way). Lunar phase has a real but tiny U on
+  daily ranges (−0.085 ATR at the extremes of the cycle, t −5.0 and −4.1); it does not touch direction.
+* **Single deciles:** 1,125 deciles on H1, 451 on H4 and 19 on D hold in both periods, and every one has
+  a *negative* net R: conditions to stand aside, not to trade.
+* **Pairs:** 84,441 of 92,314 cells on H1 and 16,916 on H4 hold in both periods, and none is positive.
+  After costs, the test trades lose almost everywhere and lose more in some cells than others.
+  On daily bars 338 cells hold and 12 are positive. All 12 share one reading: a market at the bottom of
+  its 100-day or 52-week range, usually with the VIX in the top fifth of its year: buying fear.
+
+### The fear rebound, tested and killed before the holdout
+
+The 12 daily cells looked strong (up to +0.36R a trade, t 5.6 in validation) and fit the literature on
+momentum crashes and capitulation (Daniel and Moskowitz 2016). They were turned into rules with trailing
+thresholds only, one position per market at a time, and a t clustered by calendar month
+(`aurum/fear.py`). Discovery and validation only:
+
+| Rule | Discovery | Validation |
+|---|---|---|
+| F1 bottom fifth of 100-day move + VIX top fifth, long | +0.019R, 351 trades, t 0.16 | +0.120R, 315 trades, t 0.87 |
+| F2 bottom fifth of distance below 52-week high + VIX top fifth, long | +0.056R, 379 trades, t 0.43 | −0.021R, 295 trades, t −0.17 |
+| C1 F1's days, short (the inverse) | −0.121R, t −1.06 | −0.150R, t −1.03 |
+| C2 F1's fall alone, any VIX, long | −0.002R, t −0.03 | +0.113R, t 1.40 |
+
+The cell's strength came from overlapping daily entries and from every market rebounding in the same
+crisis months: 68 markets in one week of March 2020 are one observation, not 68. Once each market holds
+one trade at a time and the months are the unit, the rebound is a small positive lean with no
+significance. The holdout was not opened: the plan required the rules to hold on discovery first, and
+spending the holdout on a rule that does not would waste it. The pair cells' cross-market t is therefore
+known to be inflated by time clustering; any future use of the atlas cells must re-test them this way.
+
+## Part 5: the language and the system this supports
+
+The atlas answers the question this document started with. Read through every discipline, a chart
+carries one thing strongly (how much it is about to move), a few things weakly (short-term reversal of
+the last bar and streak, a skew premium), and nothing directional that pays for costs on its own across
+markets. Most named methods (oscillators, value areas, the Strat's continuity, overhang) measure the same
+short-term stretch.
+
+So the honest language has two layers, and they do different jobs:
+
+1. **Energy (new, and the most reliable word in the language).** Built from ATR against its average,
+   Bollinger width, compression age, crowd energy and the VIX's change. It says how far the next day of
+   bars will travel against today's ATR, and it is right in nearly every market and every timeframe.
+   It decides *whether a stop fits* and *how big to size*, not which way to trade.
+2. **Direction (unchanged).** Taken from the strategies that already earned it on their own market (the
+   gold trend rules and their live record), never from a chart reading generalised across markets. The
+   tiny reversals (bar close, streak) are allowed only as a tilt on entries that are already justified,
+   never as a reason to trade.
+
+The next pre-registered test follows from that: whether the energy word, read at entry, separates the
+live gold strategies' good and bad trades (stop-outs in expanding energy were the commonest failure in
+the trade anatomy) or improves their sizing. That uses the bot's own trades rather than generic test
+trades, and is the first place where a reliable non-directional reading can add money rather than
+explain it.
