@@ -82,7 +82,9 @@
   },
   "markets": {
     "btc": {
-      "announced": {},
+      "announced": {
+        "btc_trend|2026-11-30T19:00:00+00:00|entry|-1": "2026-11-30T19:16:15.394820+00:00"
+      },
       "fail_count": 0,
       "idea": {
         "age": 0,
@@ -136,5 +138,7 @@
     "last_exit": "2026-11-25T16:30:00+00:00"
   },
   "scorecard_week": "2026-W48",
-  "threads": {}
+  "threads": {
+    "BTC/USD|btc_trend|2026-11-30T19:00:00+00:00": "1577040588669329518"
+  }
 }
