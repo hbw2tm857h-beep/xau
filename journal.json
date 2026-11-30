@@ -332,5 +332,17 @@
     "r": 0.939,
     "sig_time": "2026-11-26T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": 1,
+    "entry": 3639.65,
+    "entry_time": "2026-11-27T15:00:00+00:00",
+    "exit": 3662.1,
+    "exit_time": "2026-11-30T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.216,
+    "sig_time": "2026-11-27T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
