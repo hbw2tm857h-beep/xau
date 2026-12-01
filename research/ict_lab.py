@@ -538,13 +538,17 @@ def fam_judas(C: Ctx, ctx: str, opposite: bool):
 
 
 # ---------------------------------------------------------------- simulator
-def simulate(C: Ctx, orders: list[Order], exit_rule: str) -> list[dict]:
+def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False) -> list[dict]:
     """Limit orders, one trade at a time. A limit fills when a candle trades
     through it, at the limit or at the open if the candle opened beyond it. On the
-    fill candle only the stop is checked. Exit rules: "2r" (all at 2R),
-    "half" (the live bot's: half at 1R and the stop to entry, the rest at 2R),
-    or an order's own target. Anything open at 16:00 New York, or across a gap
-    of more than two hours, is closed at that candle's close. Cost $0.35 a trade."""
+    fill candle only the stop is checked. Exit rules: "ict" (all at 2R with ICT's
+    stop management), "half" (the live bot's: half at 1R and the stop to entry,
+    the rest at 2R), or "own" (the order's own target with ICT's stop management). Anything open at 16:00 New York, or across a gap
+    of more than two hours, is closed at that candle's close. Cost $0.35 a trade.
+
+    With `live`, the list stops at the first order the data has not settled (an
+    order that could still fill, or a trade still open), because one trade at a
+    time means that order decides whether later ones happen."""
     B = C.B
     o, h, l, c = B["o"], B["h"], B["l"], B["c"]
     out, busy = [], -1
@@ -565,18 +569,26 @@ def simulate(C: Ctx, orders: list[Order], exit_rule: str) -> list[dict]:
                 f = j
                 break
         if f is None:
+            if live and od.until >= C.n - 1:
+                break
             continue
         fill = min(od.entry, o[f]) if d == 1 else max(od.entry, o[f])
         risk = abs(fill - od.stop)
         if risk <= 0:
             continue
+        # ICT's stop management (2022 mentorship, episode 41): measure the range from entry
+        # to target; at 50% of it the stop is trimmed by a quarter of its distance, at 75%
+        # it goes to breakeven. "half" is the live bot's exit instead.
+        t1 = None
         if od.target is not None and exit_rule == "own":
-            t1, t2 = None, od.target
-        elif exit_rule == "half":
-            t1, t2 = fill + d * risk, fill + d * 2 * risk
+            t2 = od.target
         else:
-            t1, t2 = None, fill + d * 2 * risk
-        stop, booked, done, r, k = od.stop, 0.0, 0.0, None, f
+            t2 = fill + d * 2 * risk
+            if exit_rule == "half":
+                t1 = fill + d * risk
+        span = (t2 - fill) * d
+        ict = exit_rule != "half"
+        stop, booked, done, r, k, stage = od.stop, 0.0, 0.0, None, f, 0
         while k < C.n:
             hit_stop = (l[k] <= stop) if d == 1 else (h[k] >= stop)
             if hit_stop:
@@ -588,12 +600,20 @@ def simulate(C: Ctx, orders: list[Order], exit_rule: str) -> list[dict]:
                 if (h[k] >= t2) if d == 1 else (l[k] <= t2):
                     r = booked + (1 - done) * (t2 - fill) * d / risk
                     break
+                if ict:
+                    best = (h[k] - fill) if d == 1 else (fill - l[k])
+                    if stage < 2 and best >= 0.75 * span:
+                        stop, stage = fill, 2
+                    elif stage < 1 and best >= 0.5 * span:
+                        stop, stage = od.stop + d * 0.25 * risk, 1
             nxt_gap = k + 1 < C.n and (B["t"][k + 1] - B["t"][k]) > timedelta(hours=2)
             if (FLAT_NY - 5 / 60 <= C.hr[k] < 18) or nxt_gap:
                 r = booked + (1 - done) * (c[k] - fill) * d / risk
                 break
             k += 1
         if r is None:
+            if live:
+                break
             continue
         out.append({"t": B["t"][od.i], "t_fill": B["t"][f], "t_exit": B["t"][k], "d": d, "entry": fill,
                     "stop": od.stop, "risk": risk, "r": r - COST / risk, "tag": od.tag})

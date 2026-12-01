@@ -1,6 +1,6 @@
 # Round 42: The Inner Circle Trader's models on 5-minute gold
 
-Pre-registered on 1 Dec 2026, before any 5-minute candle was read. Code: `ict_lab.py` (rules and simulator), `ict_round.py` (this round), data from `ict_fetch_m5.py`.
+Pre-registered on 1 Dec 2026, before any 5-minute candle was read. Amended the same day, still before any 5-minute candle was read, to use ICT's own stop management (episode 41) in place of a plain 2R exit. Code: `ict_lab.py` (rules and simulator), `ict_round.py` (this round), data from `ict_fetch_m5.py`.
 
 ## Why
 
@@ -31,6 +31,7 @@ All times are New York time. The trading day runs 18:00 to 17:00 and its "midnig
 | Breaker and unicorn | The breaker is the last opposite candle at the swing that is broken; a unicorn is a breaker that overlaps a fair value gap. | Below |
 | SMT divergence | Correlated markets disagree at a sweep: gold makes the new low and silver does not. | Below |
 | Judas swing | In London, the false move through one side of the Asia range before the real move. | Below |
+| Stop management | "If it moves 50% of the expected range your stop loss can move 25%... when price moves to 75% of the targeted range the stop goes to break even, period." | The **ict** exit, below |
 | Day trades | The model is a scalp; partials at the first liquidity; day trades are flat by the afternoon. | Everything still open at 16:00 is closed |
 
 ## Context filters (every family is run with each)
@@ -48,9 +49,9 @@ All times are New York time. The trading day runs 18:00 to 17:00 and its "midnig
 * **F4 Unicorn**: after F1's sweep and shift, the breaker (the last opposite-coloured candle at or up to 5 candles before the broken swing) must overlap the displacement gap; limit at the overlap's near edge; stop at the extreme. Context x exit = 8.
 * **F5 SMT**: F1, taken only when silver, at the same candle and the 12 before it, has not traded beyond its own matching level. Context x exit = 8.
 * **F6 Macros**: the first fair value gap formed inside a macro window; limit at the near edge until 10 minutes after the window; stop beyond the gap's first candle. Context x exit = 8.
-* **F7 Judas swing**: London kill zone only, the Asia range's two sides as the only levels, then as F1; target the other side of the Asia range (taken only when it is at least 1R away) or 2R. Context x target = 8.
+* **F7 Judas swing**: London kill zone only, the Asia range's two sides as the only levels, then as F1; target the other side of the Asia range (taken only when it is at least 1R away) or the **ict** exit. Context x target = 8.
 
-Exits: **2r** (everything at 2R) or **half** (the live bot's: half at 1R with the stop moved to entry, the rest at 2R). A limit fills when a candle trades through it, at the limit or at the open if the candle opened beyond it. On the fill candle only the stop is checked. One trade at a time per variant. Cost $0.35 a trade, as in every gold round. Anything open at 16:00, or across a gap of more than two hours, closes at that candle's close.
+Exits: **ict** (everything at 2R, with ICT's stop management from episode 41 of the 2022 mentorship: measure the range from entry to target; once price has covered 50% of it the stop is trimmed by a quarter of its distance, and at 75% it goes to breakeven) or **half** (the live bot's: half at 1R with the stop moved to entry, the rest at 2R). Targets of F3 and F7 use ICT's stop management too. Stop moves take effect from the next candle. A limit fills when a candle trades through it, at the limit or at the open if the candle opened beyond it. On the fill candle only the stop is checked. One trade at a time per variant. Cost $0.35 a trade, as in every gold round. Anything open at 16:00, or across a gap of more than two hours, closes at that candle's close.
 
 ## Periods and the bar
 

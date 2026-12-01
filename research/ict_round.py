@@ -23,7 +23,7 @@ UTC = timezone.utc
 SEARCH_END = datetime(2022, 1, 1, tzinfo=UTC)
 SPLIT = datetime(2024, 1, 1, tzinfo=UTC)
 CTX = ["none", "bias", "htf", "pd"]
-EXITS = ["2r", "half"]
+EXITS = ["ict", "half"]
 
 
 def variants(C, X):
@@ -43,8 +43,8 @@ def variants(C, X):
                 (f"F3 {ctx} target={'-27%' if tgt else '0%'}", lambda ctx=ctx, tgt=tgt: L.fam_ote(C, ctx, tgt), "own"))
         for opp in (False, True):
             v.setdefault("F7 Judas swing", []).append(
-                (f"F7 {ctx} {'asia-target' if opp else '2r'}", lambda ctx=ctx, opp=opp: L.fam_judas(C, ctx, opp),
-                 "own" if opp else "2r"))
+                (f"F7 {ctx} {'asia-target' if opp else 'ict'}", lambda ctx=ctx, opp=opp: L.fam_judas(C, ctx, opp),
+                 "own" if opp else "ict"))
     return v
 
 

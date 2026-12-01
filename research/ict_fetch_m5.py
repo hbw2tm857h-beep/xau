@@ -21,7 +21,6 @@ sys.path.insert(0, ROOT)
 import dukascopy_feed as D  # noqa: E402
 
 UTC = timezone.utc
-D.INSTRUMENTS.setdefault("xagusd", ("XAGUSD", 1000))
 OUT = os.path.join(ROOT, "data", "ict")
 
 
