@@ -2,8 +2,9 @@ name: ICT 5-minute history
 
 # Research data only. Downloads 5-minute gold and silver candles for the ICT study
 # (research/ICT.md). Dukascopy refuses bursts from home connections, so this runs on
-# Actions. It commits after every year, skips years that already have a file, and can be
-# run again if it times out.
+# Actions, one request at a time so it never crowds out the live trackers' downloads.
+# It commits after every year, skips years that already have a file, and can be run
+# again if it times out. Gold comes first, newest year first.
 on:
   workflow_dispatch:
   push:
