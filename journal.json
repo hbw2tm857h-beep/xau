@@ -344,5 +344,29 @@
     "r": 0.216,
     "sig_time": "2026-11-27T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": -1,
+    "entry": 58277.94,
+    "entry_time": "2026-11-30T20:00:00+00:00",
+    "exit": 59700.64,
+    "exit_time": "2026-12-01T00:00:00+00:00",
+    "grade": "A",
+    "how": "stop",
+    "r": -1.021,
+    "sig_time": "2026-11-30T19:00:00+00:00",
+    "strategy": "btc_trend"
+  },
+  {
+    "dir": 1,
+    "entry": 60013.02,
+    "entry_time": "2026-11-30T00:00:00+00:00",
+    "exit": 59612.76,
+    "exit_time": "2026-12-01T00:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.143,
+    "sig_time": "2026-11-30T00:00:00+00:00",
+    "strategy": "btc_monday"
   }
 ]
