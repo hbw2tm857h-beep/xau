@@ -24,6 +24,7 @@ BASE = "https://datafeed.dukascopy.com/datafeed"
 # Datafeed symbol and point factor (price = integer / factor), as dukascopy-node lists them.
 INSTRUMENTS = {
     "xauusd": ("XAUUSD", 1000),
+    "xagusd": ("XAGUSD", 1000),
     "eurusd": ("EURUSD", 100000),
     "gbpusd": ("GBPUSD", 100000),
     "eurjpy": ("EURJPY", 1000),
@@ -161,3 +162,60 @@ def hourly(inst, start, now=None, cache=None, workers=3):
         for part in ex.map(run, jobs):
             rows.update(part)
     return [(t, *rows[t]) for t in sorted(rows) if start <= t and t + timedelta(hours=1) <= now]
+
+
+def _ticks_minutes(data, t0, factor):
+    """One hour of ticks as 1-minute bid candles."""
+    out = {}
+    for ms, _a, b, _av, _bv in struct.iter_unpack(">3i2f", data):
+        k = t0 + timedelta(minutes=ms // 60000)
+        p = b / factor
+        if k not in out:
+            out[k] = [p, p, p, p]
+        else:
+            x = out[k]
+            x[1], x[2], x[3] = max(x[1], p), min(x[2], p), p
+    return {k: tuple(v) for k, v in out.items()}
+
+
+def minutes(inst, start, now=None, cache=None, workers=3):
+    """1-minute bid candles from the day of `start` to `now`, as
+    [(time_utc, open, high, low, close)] oldest first, closed minutes only: each
+    finished day's minute file, and today's hours from ticks."""
+    sym, factor = INSTRUMENTS[inst]
+    now = now or datetime.now(UTC)
+    start = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    jobs, d = [], start
+    while d < today:
+        if d.weekday() != 5:
+            jobs.append(("day", d))
+        d += timedelta(days=1)
+    h = today
+    while h <= now:
+        jobs.append(("hour", h))
+        h += timedelta(hours=1)
+
+    def run(job):
+        kind, t = job
+        if kind == "day":
+            raw = _get(f"{sym}/{t.year}/{t.month - 1:02d}/{t.day:02d}/BID_candles_min_1.bi5", cache,
+                       now > t + timedelta(days=3))
+            rows = _candles(raw, t, factor)
+            if not rows and t.weekday() < 5 and t >= now - timedelta(days=4):
+                for hh in range(24):
+                    rows.update(run(("hour", t + timedelta(hours=hh))))
+            return rows
+        if t + timedelta(hours=1) <= now:
+            raw = _get(f"{sym}/{t.year}/{t.month - 1:02d}/{t.day:02d}/{t.hour:02d}h_ticks.bi5", cache,
+                       now > t + timedelta(hours=6))
+        else:
+            # the current hour's file grows until the hour ends, so it is never cached
+            raw = _get(f"{sym}/{t.year}/{t.month - 1:02d}/{t.day:02d}/{t.hour:02d}h_ticks.bi5")
+        return _ticks_minutes(raw, t, factor)
+
+    rows = {}
+    with ThreadPoolExecutor(workers) as ex:
+        for part in ex.map(run, jobs):
+            rows.update(part)
+    return [(t, *rows[t]) for t in sorted(rows) if start <= t and t + timedelta(minutes=1) <= now]
