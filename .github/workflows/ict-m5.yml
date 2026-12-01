@@ -1,0 +1,44 @@
+name: ICT 5-minute history
+
+# Research data only. Downloads 5-minute gold and silver candles for the ICT study
+# (research/ICT.md). Dukascopy refuses bursts from home connections, so this runs on
+# Actions. It commits after every year, skips years that already have a file, and can be
+# run again if it times out.
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/ict-teachings]
+    paths: [.github/workflows/ict-m5.yml, research/ict_fetch_m5.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ict-m5
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and commit year by year
+        run: |
+          git config user.name "aurum-bot"
+          git config user.email "aurum-bot@users.noreply.github.com"
+          for inst in xauusd xagusd; do
+            for y in 2026 2025 2024 2023 2022 2021 2020 2019 2018 2017 2016; do
+              python research/ict_fetch_m5.py "$inst" "$y" "$y" || true
+              git add data/ict/*.csv.gz || true
+              git commit -m "ICT 5-minute history: $inst $y" || continue
+              for i in 1 2 3 4 5; do
+                git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+                git rebase --abort 2>/dev/null || true
+                sleep $((i * 10))
+              done
+            done
+          done
