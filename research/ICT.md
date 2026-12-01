@@ -60,6 +60,15 @@ Exits: **ict** (everything at 2R, with ICT's stop management from episode 41 of 
 * **Hold-out 2022-2026, used once**: the chosen variant passes with at least 100 trades, an average above zero with a one-sided t-test p < 0.05 / 7, and a positive average in both 2022-23 and 2024-26.
 * hypotheses_tested rises by 64, from 1,459 to 1,523 (recorded in research/README.md).
 
+## Amendment 2 (1 Dec 2026, before any result was read): 15-minute gold first
+
+Dukascopy serves each day's file in 10-20 seconds, so the 5-minute download on Actions had not finished one year after 36 minutes. The round therefore runs first on the committed 15-minute gold candles (`data/xauusd_m15_*.csv.gz`, the files rounds 33 and 34 used; ICT: "if you're going to day trade the daily range you're going to be using the 15 and 5 minute chart"). Everything above is unchanged except:
+
+* The time limits are kept in minutes, not candles: a shift within 2 hours of its sweep (8 candles), entries live for 1 hour (4 candles; OTE 2 hours), SMT's look-back 1 hour.
+* F5 (SMT) and F6 (macros) wait for the 5-minute data: the 15-minute silver file stops in 2018, and a 20-minute macro window cannot hold a three-candle gap on 15-minute candles.
+* The bar stays p < 0.05 / 7, the stricter of the two.
+* `python research/ict_round.py --m15` writes `ict_results_m15.json`. When the 5-minute data is complete, the full round runs as registered and both are reported.
+
 ## Not counted as tests (descriptive)
 
 1. How often the ICT bias day closes in the bias direction, and reaches the previous day's high (bullish) or low (bearish), against the base rates.

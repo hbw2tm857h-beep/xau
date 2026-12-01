@@ -36,8 +36,8 @@ COST = 0.35         # dollars a trade, as every gold round
 BUF = 0.20          # stop placed this far beyond the swing that defines it
 MIN_GAP_ATR = 0.10  # a fair value gap must be at least this many 5-minute ATRs wide
 FLAT_NY = 16.0      # anything open is closed at 16:00 New York
-MSS_WITHIN = 24     # a shift must come within 2 hours of the sweep
-ENTRY_LIFE = 12     # an entry order lives for 1 hour after it is set
+MSS_MINUTES = 120   # a shift must come within 2 hours of the sweep
+ENTRY_MINUTES = 60  # an entry order lives for 1 hour after it is set
 
 # Windows in New York hours (start, end)
 LONDON_KZ = (2.0, 5.0)
@@ -49,10 +49,15 @@ ASIA = (20.0, 24.0)   # 20:00-00:00 New York, the evening before the midnight op
 
 
 # ---------------------------------------------------------------- data
-def load(sym: str = "xauusd", folder: str | None = None) -> dict:
+def load_m15() -> dict:
+    """The committed 15-minute gold candles (data/xauusd_m15_*.csv.gz), 2008 on."""
+    return load("xauusd", os.path.join(ROOT, "data"), "xauusd_m15_*.csv.gz")
+
+
+def load(sym: str = "xauusd", folder: str | None = None, pattern: str | None = None) -> dict:
     folder = folder or os.path.join(ROOT, "data", "ict")
     rows = {}
-    for p in sorted(glob.glob(os.path.join(folder, f"{sym}_m5_*.csv.gz"))):
+    for p in sorted(glob.glob(os.path.join(folder, pattern or f"{sym}_m5_*.csv.gz"))):
         with gzip.open(p, "rt") as f:
             for r in csv.DictReader(f):
                 o, h, l, c = float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"])
@@ -85,6 +90,10 @@ class Ctx:
 
     def __init__(self, B: dict):
         self.B = B
+        gaps = [(B["t"][k + 1] - B["t"][k]).total_seconds() / 60 for k in range(min(len(B["t"]) - 1, 500))]
+        self.bar_min = int(min(gaps)) if gaps else 5   # 5 or 15: the candle length in minutes
+        self.mss_within = MSS_MINUTES // self.bar_min
+        self.entry_life = ENTRY_MINUTES // self.bar_min
         t, o, h, l, c = B["t"], B["o"], B["h"], B["l"], B["c"]
         n = self.n = len(t)
         ny = [x.astimezone(NY) for x in t]
@@ -318,7 +327,7 @@ def sweeps_and_shifts(C: Ctx, window: tuple, levels=None, smt=None):
 def _shift(C: Ctx, j: int, side: int, window: tuple):
     """After a sweep at j on `side` (+1 swept highs, so the trade is short), the
     shift is the first close beyond the last swing on the other side that was
-    confirmed before the sweep, within MSS_WITHIN candles and inside the window.
+    confirmed before the sweep, within two hours and inside the window.
     A fair value gap in the trade's direction must form between the sweep and the
     shift (displacement)."""
     B = C.B
@@ -330,7 +339,7 @@ def _shift(C: Ctx, j: int, side: int, window: tuple):
     level = l[piv] if d == -1 else h[piv]
     ext = h[j] if side == 1 else l[j]
     gap = None
-    for m in range(j, min(j + MSS_WITHIN, C.n)):
+    for m in range(j, min(j + C.mss_within, C.n)):
         if not C.in_win(m, window) or C.day[m] != C.day[j]:
             return None
         if side == 1:
@@ -372,7 +381,7 @@ def fam_model2022(C: Ctx, ctx: str, amd: bool):
                 continue
             if amd and np.isfinite(C.mid_open[s["m"]]) and not (entry < C.mid_open[s["m"]] if d == 1 else entry > C.mid_open[s["m"]]):
                 continue
-            out.append(Order(s["m"], d, entry, stop, None, s["m"] + ENTRY_LIFE, "2022"))
+            out.append(Order(s["m"], d, entry, stop, None, s["m"] + C.entry_life, "2022"))
     return out
 
 
@@ -425,7 +434,7 @@ def fam_ote(C: Ctx, ctx: str, ext_target: bool):
             target = end + d * 0.27 * rng if ext_target else end
             if not C.context_ok(s["m"], d, ctx, entry):
                 continue
-            out.append(Order(s["m"], d, entry, stop, target, s["m"] + 2 * ENTRY_LIFE, "ote"))
+            out.append(Order(s["m"], d, entry, stop, target, s["m"] + 2 * C.entry_life, "ote"))
     return out
 
 
@@ -446,7 +455,7 @@ def fam_unicorn(C: Ctx, ctx: str):
             stop = s["ext"] - d * BUF
             if not C.context_ok(s["m"], d, ctx, entry):
                 continue
-            out.append(Order(s["m"], d, entry, stop, None, s["m"] + ENTRY_LIFE, "unicorn"))
+            out.append(Order(s["m"], d, entry, stop, None, s["m"] + C.entry_life, "unicorn"))
     return out
 
 
@@ -466,8 +475,8 @@ def smt_check(C: Ctx, X: Ctx | None):
         if not lv:
             return False
         if side == 1:
-            return X.B["h"][k] <= min(lv) and X.B["h"][max(k - 12, 0):k + 1].max() <= min(lv)
-        return X.B["l"][k] >= max(lv) and X.B["l"][max(k - 12, 0):k + 1].min() >= max(lv)
+            return X.B["h"][k] <= min(lv) and X.B["h"][max(k - X.entry_life, 0):k + 1].max() <= min(lv)
+        return X.B["l"][k] >= max(lv) and X.B["l"][max(k - X.entry_life, 0):k + 1].min() >= max(lv)
     return ok
 
 
@@ -482,7 +491,7 @@ def fam_smt(C: Ctx, X: Ctx, ctx: str):
             stop = s["ext"] - d * BUF
             if not C.context_ok(s["m"], d, ctx, entry):
                 continue
-            out.append(Order(s["m"], d, entry, stop, None, s["m"] + ENTRY_LIFE, "smt"))
+            out.append(Order(s["m"], d, entry, stop, None, s["m"] + C.entry_life, "smt"))
     return out
 
 
@@ -533,7 +542,7 @@ def fam_judas(C: Ctx, ctx: str, opposite: bool):
             target = C.asia_l[m] if d == -1 else C.asia_h[m]
             if not np.isfinite(target) or (target - entry) * d < abs(entry - stop):
                 continue
-        out.append(Order(m, d, entry, stop, target, m + ENTRY_LIFE, "judas"))
+        out.append(Order(m, d, entry, stop, target, m + C.entry_life, "judas"))
     return out
 
 
@@ -607,7 +616,7 @@ def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False) ->
                     elif stage < 1 and best >= 0.5 * span:
                         stop, stage = od.stop + d * 0.25 * risk, 1
             nxt_gap = k + 1 < C.n and (B["t"][k + 1] - B["t"][k]) > timedelta(hours=2)
-            if (FLAT_NY - 5 / 60 <= C.hr[k] < 18) or nxt_gap:
+            if (FLAT_NY - C.bar_min / 60 <= C.hr[k] < 18) or nxt_gap:
                 r = booked + (1 - done) * (c[k] - fill) * d / risk
                 break
             k += 1

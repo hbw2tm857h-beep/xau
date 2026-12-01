@@ -107,12 +107,23 @@ def describe(C):
 
 
 def main():
-    B = L.load("xauusd")
-    C = L.Ctx(B)
-    X = L.Ctx(L.load("xagusd"))
-    print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; silver {X.n:,}")
-    fams = variants(C, X)
-    alpha = 0.05 / len(fams)
+    m15 = sys.argv[1:] == ["--m15"]
+    if m15:
+        # ICT.md, amendment 2: the five families that work without 5-minute silver or
+        # 20-minute windows, on the committed 15-minute gold, same periods and bar
+        B = L.load_m15()
+        B = {k: [v[i] for i in range(len(B["t"])) if B["t"][i] >= datetime(2015, 1, 1, tzinfo=UTC)]
+             if k == "t" else v[np.array([t >= datetime(2015, 1, 1, tzinfo=UTC) for t in B["t"]])] for k, v in B.items()}
+        C, X = L.Ctx(B), None
+        print(f"{C.n:,} gold 15-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}")
+        fams = {k: v for k, v in variants(C, X).items() if not k.startswith(("F5", "F6"))}
+    else:
+        B = L.load("xauusd")
+        C = L.Ctx(B)
+        X = L.Ctx(L.load("xagusd"))
+        print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; silver {X.n:,}")
+        fams = variants(C, X)
+    alpha = 0.05 / 7
     results, n_var = [], 0
     for fam, vs in fams.items():
         print(f"\n{fam}, search 2016-2021:")
@@ -149,7 +160,7 @@ def main():
     passed = [r["chosen"] for r in results if r["verdict"] == "PASS"]
     print(f"\n{len(passed)} of {len(results)} families pass; {n_var} variants searched; bar p < {alpha:.4f}")
     json.dump({"families": results, "variants": n_var, "alpha": alpha, "descriptive": d},
-              open(os.path.join(HERE, "ict_results.json"), "w"), indent=1, default=str)
+              open(os.path.join(HERE, "ict_results_m15.json" if m15 else "ict_results.json"), "w"), indent=1, default=str)
 
 
 if __name__ == "__main__":
