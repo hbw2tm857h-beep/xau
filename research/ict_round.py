@@ -57,7 +57,7 @@ def describe(C):
     rows = []
     for k in range(2, len(C.days)):
         idx = np.nonzero(C.day == k)[0]
-        if len(idx) < 200:
+        if len(idx) < 0.7 * 23 * 60 / C.bar_min:
             continue
         b = C.bias[idx[0]]
         if b == 0:
@@ -70,7 +70,7 @@ def describe(C):
         out[f"bias_{name}"] = {"days": len(r), "close_agrees": round(sum(x[2] for x in r) / max(1, len(r)), 3),
                                "reaches_level": round(sum(x[3] for x in r) / max(1, len(r)), 3)}
     # base rate: how often any day reaches the previous high, and the previous low
-    k_all = [k for k in range(2, len(C.days)) if (C.day == k).sum() >= 200]
+    k_all = [k for k in range(2, len(C.days)) if (C.day == k).sum() >= 0.7 * 23 * 60 / C.bar_min]
     out["base_reach_pdh"] = round(np.mean([C.dh[k] > C.dh[k - 1] for k in k_all]), 3)
     out["base_reach_pdl"] = round(np.mean([C.dl[k] < C.dl[k - 1] for k in k_all]), 3)
     out["base_close_up"] = round(np.mean([C.dc[k] > C.do[k] for k in k_all]), 3)

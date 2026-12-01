@@ -37,11 +37,21 @@ import ict_lab as L  # noqa: E402
 import signals as S  # noqa: E402
 
 UTC = timezone.utc
-HISTORY_DAYS = 200   # the daily trend's 50-day EMA and the 20-day range need this much behind them
+HISTORY_DAYS = 10    # the plain variants need only the previous day and the Asia range;
+                     # raise to 200 if a chosen variant uses the daily trend or the 20-day range
 
-# strategy: (family builder, exit rule). Each is the variant round 42 chose for its
-# family on 2016-2021 (research/ict_results.json).
-CANDIDATES = {}
+# strategy: (family builder, exit rule). Until the 5-minute round has chosen a variant
+# per family (research/ICT.md, amendment 3), each family runs in its plainest form:
+# no context filter and ICT's own stop management.
+CANDIDATES = {
+    "ict_2022": (lambda C, X: L.fam_model2022(C, "none", False), "ict"),
+    "ict_silver_bullet": (lambda C, X: L.fam_silver_bullet(C, "none"), "ict"),
+    "ict_ote": (lambda C, X: L.fam_ote(C, "none", False), "own"),
+    "ict_unicorn": (lambda C, X: L.fam_unicorn(C, "none"), "ict"),
+    "ict_smt": (lambda C, X: L.fam_smt(C, X, "none"), "ict"),
+    "ict_macro": (lambda C, X: L.fam_macro(C, "none"), "ict"),
+    "ict_judas": (lambda C, X: L.fam_judas(C, "none", False), "ict"),
+}
 
 
 def files_m5(sym, start):

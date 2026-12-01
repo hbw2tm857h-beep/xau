@@ -1127,3 +1127,20 @@ Round 18 found nothing in volume, but it had only Dukascopy's proxy volume, whic
 ## Strategy factory, live tracking (28 Nov 2026)
 
 `../factory_live.py`, `../dukascopy_feed.py`, `factory_live_check.py`, workflow `factory.yml`. The six batch 2 candidates (the Nasdaq breakout and the five London first-hour rules at 1.5 times costs) are tracked silently on Dukascopy candles by the research harness itself. Closed trades are journalled as nursery candidates and posted only to #candidate-tracking. Replay checks are identical to the full-history research run: with a 450-day window, and when stepped every 4 hours over 60 days (98 trades, none missing or extra). Details in FACTORY.md, "Step 2 as built". No new hypotheses.
+
+
+## Round 42: The Inner Circle Trader's models (1 Dec 2026)
+
+`ICT.md` (pre-registration and amendments), `ict_lab.py`, `ict_round.py`, `ict_results_m15.json`, `ict_fetch_m5.py`; live tracking in `../ict_live.py`. Bradley asked for every video on ICT's YouTube channel (927 uploads, about 652 hours) to be gone through and the teaching applied to the bot for testing. The captions were read by machine and the defining passages in full; seven of ICT's models became exact rules (the 2022 mentorship model, silver bullet, OTE, unicorn, SMT with silver, macros, Judas swing), each with four context filters (none, ICT daily bias, the bot's daily trend, 20-day premium/discount) and two exits (ICT's own stop management from episode 41, or the bot's). Search 2016-21, hold-out 2022-26 once, bar p < 0.05 / 7.
+
+**15-minute gold (amendment 2): 0 of 5 families pass.** The sweep, shift and gap sequence is rare on 15-minute candles (about 12 trades a year), so the 2022 model, OTE, unicorn and Judas swing had no variant with 150 trades and fail on count. The silver bullet lost in the search years (best variant −0.11R, 373 trades) and its pick was flat on the hold-out (+0.02R, 227 trades, p 0.4; −0.19R in 2022-23, +0.17R in 2024-26).
+
+| Descriptive check (not a test) | Result |
+|---|---|
+| ICT daily bias: day closes in the bias direction | 51% (2016-21), 47% (2022-26) |
+| ICT daily bias: day reaches the previous day's high (bullish) or low (bearish) | 65% both periods, against a base of about 48% (partly mechanical: a close beyond the earlier range leaves the next day near the level) |
+| Share of the day's highs and lows made in New York 07:00-10:00 | 19.4%, in 13% of the hours |
+| Same, London 02:00-05:00 | 9.5%, in 13% of the hours |
+| New week opening gap midpoint traded back to in the same week | 97% (gold's weekend gaps are small) |
+
+The 5-minute history is downloading on Actions (`ict-m5.yml`); the full round with all seven families runs when it is complete. Meanwhile all seven models are tracked silently on Dukascopy's 5-minute candles as nursery candidates, with cards in #candidate-tracking only. hypotheses_tested rises by 48, from 1,459 to 1,507 (recorded here only).

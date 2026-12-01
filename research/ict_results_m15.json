@@ -1,0 +1,72 @@
+{
+ "families": [
+  {
+   "family": "F1 2022 model",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F2 silver bullet",
+   "chosen": "F2 none ict",
+   "search_avg": -0.106,
+   "n": 227,
+   "avg": 0.02,
+   "win": 0.419,
+   "p": 0.403,
+   "per_week": 0.89,
+   "h1": -0.191,
+   "h2": 0.172,
+   "verdict": "fail"
+  },
+  {
+   "family": "F4 unicorn",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F3 OTE",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F7 Judas swing",
+   "verdict": "fail (too few trades)"
+  }
+ ],
+ "variants": 48,
+ "alpha": 0.0071428571428571435,
+ "descriptive": {
+  "bias_2016-21": {
+   "days": 1316,
+   "close_agrees": 0.508,
+   "reaches_level": 0.651
+  },
+  "bias_2022-26": {
+   "days": 956,
+   "close_agrees": 0.473,
+   "reaches_level": 0.65
+  },
+  "base_reach_pdh": 0.502,
+  "base_reach_pdl": 0.454,
+  "base_close_up": 0.521,
+  "extremes_by_zone": {
+   "Asia 20-00": {
+    "share": 0.151,
+    "share_of_hours": 0.174
+   },
+   "London KZ 02-05": {
+    "share": 0.095,
+    "share_of_hours": 0.13
+   },
+   "NY KZ 07-10": {
+    "share": 0.194,
+    "share_of_hours": 0.13
+   },
+   "other": {
+    "share": 0.56,
+    "share_of_hours": 0.565
+   }
+  },
+  "nwog_ce_reached_same_week": {
+   "weeks": 613,
+   "share": 0.972
+  }
+ }
+}

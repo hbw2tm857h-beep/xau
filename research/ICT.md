@@ -69,6 +69,10 @@ Dukascopy serves each day's file in 10-20 seconds, so the 5-minute download on A
 * The bar stays p < 0.05 / 7, the stricter of the two.
 * `python research/ict_round.py --m15` writes `ict_results_m15.json`. When the 5-minute data is complete, the full round runs as registered and both are reported.
 
+## Amendment 3 (1 Dec 2026, after the 15-minute results): what is tracked live until the 5-minute round
+
+On 15-minute candles four of the five families had no variant with 150 trades in 2016-2021, so they have no pick. Until the 5-minute round chooses, `ict_live.py` tracks every family, F5 and F6 included, in its plainest form on 5-minute candles: no context filter, ICT's stop management (F3 to the leg's end, F7 to 2R). These variants were fixed by the rules above, not chosen from results.
+
 ## Not counted as tests (descriptive)
 
 1. How often the ICT bias day closes in the bias direction, and reaches the previous day's high (bullish) or low (bearish), against the base rates.
