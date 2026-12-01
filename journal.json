@@ -392,5 +392,29 @@
     "r": -0.014,
     "sig_time": "2026-11-30T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": 1,
+    "entry": 1.30782,
+    "entry_time": "2026-12-01T09:00:00+00:00",
+    "exit": 1.30647,
+    "exit_time": "2026-12-01T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.174,
+    "sig_time": "2026-12-01T09:00:00+00:00",
+    "strategy": "gbpusd_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 83.29,
+    "entry_time": "2026-12-01T09:00:00+00:00",
+    "exit": 83.736,
+    "exit_time": "2026-12-01T11:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.669,
+    "sig_time": "2026-12-01T09:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
