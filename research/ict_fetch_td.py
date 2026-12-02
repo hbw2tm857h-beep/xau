@@ -96,8 +96,8 @@ def fetch(key, sym, allowance):
             mark = os.path.join(OUT, f"stop_{sym}")
             same = os.path.exists(mark) and open(mark).read() == f"{end:%Y-%m-%d}"
             open(mark, "w").write(f"{end:%Y-%m-%d}")
-            if same and rows:
-                print(f"{sym}: history starts {min(rows)}", flush=True)
+            if same:
+                print(f"{sym}: history starts {min(rows) if rows else 'nowhere: none served'}", flush=True)
                 return rows, True
             return rows, False
         if not vals:
