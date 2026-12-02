@@ -3,8 +3,8 @@
 to be applied to the bot for testing, so each family's pre-registered pick is
 tracked silently, whether or not it passed its backtest.
 
-Each run reads the last TD_BARS 5-minute gold and silver candles from Twelve Data,
-the bot's own price feed (two requests an hour). Dukascopy, the research source,
+Each run reads the last TD_BARS 5-minute gold candles from Twelve Data, the bot's
+own price feed (one request an hour; its plan has no silver, so SMT is not tracked). Dukascopy, the research source,
 throttles GitHub's runners too hard to serve them (research/ICT.md, amendment 4).
 It replays every model with the research code itself
 (research/ict_lab.py), so the live record measures exactly the rules that were
@@ -42,7 +42,6 @@ CANDIDATES = {
     "ict_silver_bullet": (lambda C, X: L.fam_silver_bullet(C, "none"), "ict"),
     "ict_ote": (lambda C, X: L.fam_ote(C, "none", False), "own"),
     "ict_unicorn": (lambda C, X: L.fam_unicorn(C, "none"), "ict"),
-    "ict_smt": (lambda C, X: L.fam_smt(C, X, "none"), "ict"),
     "ict_macro": (lambda C, X: L.fam_macro(C, "none"), "ict"),
     "ict_judas": (lambda C, X: L.fam_judas(C, "none", False), "ict"),
 }
@@ -90,18 +89,12 @@ def main():
     new, failed = [], []
     try:
         gold = candles("xauusd", now)
-        try:
-            silver = candles("xagusd", now)
-        except Exception as e:  # noqa: BLE001 - only SMT needs silver
-            print(f"ERROR (ict silver): {e}", file=sys.stderr)
-            silver = None
+        silver = None   # Twelve Data's plan has no XAG/USD, so SMT (F5) is not tracked
         if now - gold[-1][0] > timedelta(days=4):
             raise RuntimeError(f"the latest candle is from {gold[-1][0]:%d %b %H:%M} UTC")
         C, X = ctx(gold), (ctx(silver) if silver else None)
         st["last_candle"] = gold[-1][0].isoformat()
         for name in CANDIDATES:
-            if name == "ict_smt" and X is None:
-                continue
             slot = st.setdefault(name, {})
             new += FL.journal_new(slot, journal, settled(C, X, name), name, now)
         st["fail_count"] = 0
