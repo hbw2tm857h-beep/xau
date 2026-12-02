@@ -1,6 +1,6 @@
 # Live watch: research near misses on live gold trend trades
 
-Updated 29 Nov 2026 15:14 UTC by `research/live_watch.py`. Rules and the review point are in the script's docstring, fixed on 27 Nov 2026. Trend trades signalled from 28 Nov 2026: **0 closed**, review at 40.
+Updated 02 Dec 2026 03:14 UTC by `research/live_watch.py`. Rules and the review point are in the script's docstring, fixed on 27 Nov 2026. Trend trades signalled from 28 Nov 2026: **0 closed**, review at 40.
 
 Not for Discord. Nothing here changes the alerts.
 
