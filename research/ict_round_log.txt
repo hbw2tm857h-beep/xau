@@ -1,0 +1,115 @@
+477,232 gold 5-minute candles 2020-03-16 to 2026-12-02; silver 0
+
+F1 2022 model, search 2016-2021:
+  F1 none amd=off ict                n=   86 avg +0.076R t=+0.55
+  F1 none amd=off half               n=   86 avg +0.019R t=+0.16
+  F1 none amd=on ict                 n=   57 avg +0.055R t=+0.31
+  F1 none amd=on half                n=   57 avg -0.050R t=-0.34
+  F1 bias amd=off ict                n=   33 avg +0.628R t=+2.76
+  F1 bias amd=off half               n=   33 avg +0.511R t=+2.97
+  F1 bias amd=on ict                 n=   20 avg +0.520R t=+1.63
+  F1 bias amd=on half                n=   20 avg +0.316R t=+1.24
+  F1 htf amd=off ict                 n=   21 avg +0.180R t=+0.64
+  F1 htf amd=off half                n=   21 avg +0.114R t=+0.49
+  F1 htf amd=on ict                  n=   14 avg -0.116R t=-0.34
+  F1 htf amd=on half                 n=   14 avg -0.234R t=-0.81
+  F1 pd amd=off ict                  n=   52 avg +0.075R t=+0.42
+  F1 pd amd=off half                 n=   52 avg +0.036R t=+0.25
+  F1 pd amd=on ict                   n=   38 avg +0.072R t=+0.33
+  F1 pd amd=on half                  n=   38 avg -0.016R t=-0.09
+  no variant with 150+ trades: fail
+
+F2 silver bullet, search 2016-2021:
+  F2 none ict                        n=  471 avg -0.294R t=-5.12
+  F2 none half                       n=  473 avg -0.287R t=-6.06
+  F2 bias ict                        n=  132 avg -0.132R t=-1.13
+  F2 bias half                       n=  132 avg -0.206R t=-2.18
+  F2 htf ict                         n=  156 avg -0.187R t=-1.77
+  F2 htf half                        n=  156 avg -0.234R t=-2.76
+  F2 pd ict                          n=  242 avg -0.378R t=-4.90
+  F2 pd half                         n=  242 avg -0.342R t=-5.21
+  HOLD-OUT F2 htf ict: n=470 (1.84/week) avg -0.213R win 30% p=1 | 2022-23 -0.280 (165), 2024-26 -0.177 (305) | fail
+
+F4 unicorn, search 2016-2021:
+  F4 none ict                        n=   53 avg +0.260R t=+1.44
+  F4 none half                       n=   53 avg +0.170R t=+1.16
+  F4 bias ict                        n=   22 avg +0.891R t=+3.26
+  F4 bias half                       n=   22 avg +0.682R t=+3.35
+  F4 htf ict                         n=   15 avg +0.181R t=+0.56
+  F4 htf half                        n=   15 avg +0.154R t=+0.59
+  F4 pd ict                          n=   32 avg +0.295R t=+1.22
+  F4 pd half                         n=   32 avg +0.190R t=+0.98
+  no variant with 150+ trades: fail
+
+F6 macros, search 2016-2021:
+  F6 none ict                        n=  679 avg -0.213R t=-4.70
+  F6 none half                       n=  704 avg -0.207R t=-5.52
+  F6 bias ict                        n=  276 avg -0.236R t=-3.39
+  F6 bias half                       n=  281 avg -0.208R t=-3.49
+  F6 htf ict                         n=  218 avg -0.123R t=-1.48
+  F6 htf half                        n=  219 avg -0.132R t=-1.91
+  F6 pd ict                          n=  331 avg -0.262R t=-4.09
+  F6 pd half                         n=  340 avg -0.238R t=-4.46
+  HOLD-OUT F6 htf ict: n=703 (2.75/week) avg -0.109R win 36% p=0.99 | 2022-23 -0.164 (261), 2024-26 -0.076 (442) | fail
+
+F3 OTE, search 2016-2021:
+  F3 none target=0%                  n=   17 avg -0.142R t=-0.40
+  F3 none target=-27%                n=   44 avg +0.181R t=+0.65
+  F3 bias target=0%                  n=    4 avg +0.442R t=+0.51
+  F3 bias target=-27%                n=   10 avg +0.501R t=+0.80
+  F3 htf target=0%                   n=    3 avg -1.078R t=-12.05
+  F3 htf target=-27%                 n=   10 avg -0.026R t=-0.04
+  F3 pd target=0%                    n=   11 avg -0.303R t=-0.68
+  F3 pd target=-27%                  n=   26 avg +0.192R t=+0.53
+  no variant with 150+ trades: fail
+
+F7 Judas swing, search 2016-2021:
+  F7 none ict                        n=   20 avg +0.165R t=+0.53
+  F7 none asia-target                n=   12 avg -0.047R t=-0.13
+  F7 bias ict                        n=    8 avg +0.915R t=+1.85
+  F7 bias asia-target                n=    4 avg +0.707R t=+1.16
+  F7 htf ict                         n=    4 avg +0.411R t=+0.47
+  F7 htf asia-target                 n=    2 avg +nanR t=+nan
+  F7 pd ict                          n=   12 avg +0.348R t=+0.85
+  F7 pd asia-target                  n=    7 avg +0.013R t=+0.03
+  no variant with 150+ trades: fail
+
+Descriptive checks: {
+ "bias_2016-21": {
+  "days": 326,
+  "close_agrees": 0.549,
+  "reaches_level": 0.706
+ },
+ "bias_2022-26": {
+  "days": 953,
+  "close_agrees": 0.483,
+  "reaches_level": 0.652
+ },
+ "base_reach_pdh": 0.518,
+ "base_reach_pdl": 0.45,
+ "base_close_up": 0.533,
+ "extremes_by_zone": {
+  "Asia 20-00": {
+   "share": 0.156,
+   "share_of_hours": 0.174
+  },
+  "London KZ 02-05": {
+   "share": 0.089,
+   "share_of_hours": 0.13
+  },
+  "NY KZ 07-10": {
+   "share": 0.187,
+   "share_of_hours": 0.13
+  },
+  "other": {
+   "share": 0.568,
+   "share_of_hours": 0.565
+  }
+ },
+ "nwog_ce_reached_same_week": {
+  "weeks": 344,
+  "share": 0.968
+ }
+}
+
+0 of 6 families pass; 56 variants searched; bar p < 0.0071
