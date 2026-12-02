@@ -1,0 +1,117 @@
+{
+ "families": [
+  {
+   "family": "F1 2022 model",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F2 silver bullet",
+   "chosen": "F2 htf ict",
+   "search_avg": -0.187,
+   "n": 470,
+   "avg": -0.213,
+   "win": 0.296,
+   "p": 1.0,
+   "per_week": 1.84,
+   "h1": -0.28,
+   "h2": -0.177,
+   "verdict": "fail"
+  },
+  {
+   "family": "F4 unicorn",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F6 macros",
+   "chosen": "F6 htf ict",
+   "search_avg": -0.123,
+   "n": 703,
+   "avg": -0.109,
+   "win": 0.358,
+   "p": 0.991,
+   "per_week": 2.75,
+   "h1": -0.164,
+   "h2": -0.076,
+   "verdict": "fail"
+  },
+  {
+   "family": "F3 OTE",
+   "verdict": "fail (too few trades)"
+  },
+  {
+   "family": "F7 Judas swing",
+   "verdict": "fail (too few trades)"
+  }
+ ],
+ "variants": 56,
+ "alpha": 0.0071428571428571435,
+ "descriptive": {
+  "bias_2016-21": {
+   "days": 326,
+   "close_agrees": 0.549,
+   "reaches_level": 0.706
+  },
+  "bias_2022-26": {
+   "days": 953,
+   "close_agrees": 0.483,
+   "reaches_level": 0.652
+  },
+  "base_reach_pdh": 0.518,
+  "base_reach_pdl": 0.45,
+  "base_close_up": 0.533,
+  "extremes_by_zone": {
+   "Asia 20-00": {
+    "share": 0.156,
+    "share_of_hours": 0.174
+   },
+   "London KZ 02-05": {
+    "share": 0.089,
+    "share_of_hours": 0.13
+   },
+   "NY KZ 07-10": {
+    "share": 0.187,
+    "share_of_hours": 0.13
+   },
+   "other": {
+    "share": 0.568,
+    "share_of_hours": 0.565
+   }
+  },
+  "nwog_ce_reached_same_week": {
+   "weeks": 344,
+   "share": 0.968
+  },
+  "plain_2022_26": {
+   "F1 none amd=off ict": {
+    "n": 161,
+    "avg": -0.092,
+    "win": 0.323
+   },
+   "F2 none ict": {
+    "n": 1425,
+    "avg": -0.255,
+    "win": 0.283
+   },
+   "F4 none ict": {
+    "n": 88,
+    "avg": -0.157,
+    "win": 0.295
+   },
+   "F6 none ict": {
+    "n": 1967,
+    "avg": -0.18,
+    "win": 0.323
+   },
+   "F3 none target=0%": {
+    "n": 40,
+    "avg": -0.185,
+    "win": 0.275
+   },
+   "F7 none ict": {
+    "n": 57,
+    "avg": -0.022,
+    "win": 0.333
+   }
+  }
+ }
+}

@@ -65,6 +65,8 @@ def load(sym: str = "xauusd", folder: str | None = None, pattern: str | None = N
                     continue
                 rows[r["time_utc"]] = (o, h, l, c)
     keys = sorted(rows)
+    if not keys:
+        return {"t": [], "o": np.array([]), "h": np.array([]), "l": np.array([]), "c": np.array([])}
     ts = [datetime.strptime(k, "%Y-%m-%d %H:%M").replace(tzinfo=UTC) for k in keys]
     a = np.array([rows[k] for k in keys], dtype=float)
     return from_rows(ts, a)

@@ -121,9 +121,13 @@ def main():
         folder = os.environ.get("ICT_DATA")   # Twelve Data on the runner (ICT.md, amendment 4)
         B = L.load("xauusd", folder)
         C = L.Ctx(B)
-        X = L.Ctx(L.load("xagusd", folder))
-        print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; silver {X.n:,}")
+        XB = L.load("xagusd", folder)
+        X = L.Ctx(XB) if len(XB["t"]) else None
+        print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; "
+              f"silver {X.n if X else 0:,}")
         fams = variants(C, X)
+        if X is None:   # no silver history: SMT cannot be tested
+            fams.pop("F5 SMT")
     alpha = 0.05 / 7
     results, n_var = [], 0
     for fam, vs in fams.items():
@@ -156,7 +160,19 @@ def main():
                         "win": round(win, 3), "p": float(f"{p:.3g}"), "per_week": round(n / yrs / 52, 2),
                         "h1": round(st.mean(a), 3) if a else None, "h2": round(st.mean(b), 3) if b else None,
                         "verdict": "PASS" if ok else "fail"})
+    # Descriptive, not a test: 2022-26 for the plain variant of every family, the one
+    # ict_live.py tracks (no context filter, ICT's stop management).
+    plain = {}
+    for fam, vs in fams.items():
+        for name, fn, ex in vs:
+            if " none " in name + " " and (ex == "ict" or name.endswith("target=0%")) and "amd=on" not in name:
+                h = [x for x in L.simulate(C, fn(), ex) if x["t"] >= SEARCH_END]
+                n, m, tt, p = L.summary(h)
+                plain[name] = {"n": n, "avg": round(m, 3), "win": round(sum(x["r"] > 0 for x in h) / max(1, n), 3)}
+                print(f"  plain {name:30s} 2022-26 n={n:5d} avg {m:+.3f}R")
+                break
     d = describe(C)
+    d["plain_2022_26"] = plain
     print("\nDescriptive checks:", json.dumps(d, indent=1))
     passed = [r["chosen"] for r in results if r["verdict"] == "PASS"]
     print(f"\n{len(passed)} of {len(results)} families pass; {n_var} variants searched; bar p < {alpha:.4f}")

@@ -101,48 +101,48 @@
       "tier": "candidate"
     },
     "ict_2022": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.092,
+      "expected_n": 161,
       "expected_win": null,
       "history": [],
-      "label": "ICT 2022 model, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT 2022 model, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.092R a trade over 161 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_judas": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.022,
+      "expected_n": 57,
       "expected_win": null,
       "history": [],
-      "label": "ICT Judas swing, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT Judas swing, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.022R a trade over 57 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_macro": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.18,
+      "expected_n": 1967,
       "expected_win": null,
       "history": [],
-      "label": "ICT macros, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT macros, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.180R a trade over 1967 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_ote": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.185,
+      "expected_n": 40,
       "expected_win": null,
       "history": [],
-      "label": "ICT OTE, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT OTE, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.185R a trade over 40 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_silver_bullet": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.255,
+      "expected_n": 1425,
       "expected_win": null,
       "history": [],
-      "label": "ICT silver bullet, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT silver bullet, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.255R a trade over 1425 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_smt": {
@@ -150,17 +150,17 @@
       "expected_n": null,
       "expected_win": null,
       "history": [],
-      "label": "ICT SMT (gold vs silver) (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT SMT (gold vs silver) (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: not testable, because Twelve Data serves no 5-minute silver history. Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "ict_unicorn": {
-      "expected_avg_r": null,
-      "expected_n": null,
+      "expected_avg_r": -0.157,
+      "expected_n": 88,
       "expected_win": null,
       "history": [],
-      "label": "ICT unicorn, gold (tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026, whether or not they passed the backtest. Plain variant (no context filter, ICT's stop management) until the 5-minute round chooses one. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "label": "ICT unicorn, gold (failed test, tracking)",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: -0.157R a trade over 88 trades on Twelve Data 5-minute gold, 2022-26 (plain variant: no context filter, ICT's stop management). Tracked by ict_live.py; cards go to #candidate-tracking only.",
       "tier": "candidate"
     },
     "inside_day": {

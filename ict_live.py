@@ -16,7 +16,7 @@ channel, and each close is posted as a card to the staff channel
 A trade still open, or an order that could still fill, stops that model's list
 there: one trade at a time means it decides whether later ones happen.
 
-Run by .github/workflows/factory.yml after the factory candidates. Environment:
+Run hourly by .github/workflows/ict-live.yml. Environment:
 TWELVEDATA_API_KEY, DISCORD_WEBHOOK_CANDIDATES, DISCORD_WEBHOOK_REPORTS.
 """
 import os
