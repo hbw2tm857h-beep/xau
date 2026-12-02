@@ -121,9 +121,13 @@ def main():
         folder = os.environ.get("ICT_DATA")   # Twelve Data on the runner (ICT.md, amendment 4)
         B = L.load("xauusd", folder)
         C = L.Ctx(B)
-        X = L.Ctx(L.load("xagusd", folder))
-        print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; silver {X.n:,}")
+        XB = L.load("xagusd", folder)
+        X = L.Ctx(XB) if len(XB["t"]) else None
+        print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; "
+              f"silver {X.n if X else 0:,}")
         fams = variants(C, X)
+        if X is None:   # no silver history: SMT cannot be tested
+            fams.pop("F5 SMT")
     alpha = 0.05 / 7
     results, n_var = [], 0
     for fam, vs in fams.items():

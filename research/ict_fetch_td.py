@@ -91,6 +91,14 @@ def fetch(key, sym, allowance):
             vals = page(key, SYMBOLS[sym], end)
         except RuntimeError as e:   # keep what was fetched; the next run carries on from here
             print(f"{sym}: stopped at {end:%Y-%m-%d}: {e}", flush=True)
+            # Twelve Data hangs on requests before the start of its history, so stopping at
+            # the same point on two runs in a row means the history is complete
+            mark = os.path.join(OUT, f"stop_{sym}")
+            same = os.path.exists(mark) and open(mark).read() == f"{end:%Y-%m-%d}"
+            open(mark, "w").write(f"{end:%Y-%m-%d}")
+            if same and rows:
+                print(f"{sym}: history starts {min(rows)}", flush=True)
+                return rows, True
             return rows, False
         if not vals:
             print(f"{sym}: Twelve Data has nothing before {end:%Y-%m-%d}", flush=True)
