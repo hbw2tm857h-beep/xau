@@ -416,5 +416,17 @@
     "r": -0.669,
     "sig_time": "2026-12-01T09:00:00+00:00",
     "strategy": "wti_orb"
+  },
+  {
+    "dir": 1,
+    "entry": 3651.71,
+    "entry_time": "2026-12-01T15:00:00+00:00",
+    "exit": 3630.04,
+    "exit_time": "2026-12-02T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.211,
+    "sig_time": "2026-12-01T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
