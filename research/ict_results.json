@@ -80,6 +80,38 @@
   "nwog_ce_reached_same_week": {
    "weeks": 344,
    "share": 0.968
+  },
+  "plain_2022_26": {
+   "F1 none amd=off ict": {
+    "n": 161,
+    "avg": -0.092,
+    "win": 0.323
+   },
+   "F2 none ict": {
+    "n": 1425,
+    "avg": -0.255,
+    "win": 0.283
+   },
+   "F4 none ict": {
+    "n": 88,
+    "avg": -0.157,
+    "win": 0.295
+   },
+   "F6 none ict": {
+    "n": 1967,
+    "avg": -0.18,
+    "win": 0.323
+   },
+   "F3 none target=0%": {
+    "n": 40,
+    "avg": -0.185,
+    "win": 0.275
+   },
+   "F7 none ict": {
+    "n": 57,
+    "avg": -0.022,
+    "win": 0.333
+   }
   }
  }
 }

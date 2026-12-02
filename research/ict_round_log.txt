@@ -73,6 +73,12 @@ F7 Judas swing, search 2016-2021:
   F7 pd ict                          n=   12 avg +0.348R t=+0.85
   F7 pd asia-target                  n=    7 avg +0.013R t=+0.03
   no variant with 150+ trades: fail
+  plain F1 none amd=off ict            2022-26 n=  161 avg -0.092R
+  plain F2 none ict                    2022-26 n= 1425 avg -0.255R
+  plain F4 none ict                    2022-26 n=   88 avg -0.157R
+  plain F6 none ict                    2022-26 n= 1967 avg -0.180R
+  plain F3 none target=0%              2022-26 n=   40 avg -0.185R
+  plain F7 none ict                    2022-26 n=   57 avg -0.022R
 
 Descriptive checks: {
  "bias_2016-21": {
@@ -109,6 +115,38 @@ Descriptive checks: {
  "nwog_ce_reached_same_week": {
   "weeks": 344,
   "share": 0.968
+ },
+ "plain_2022_26": {
+  "F1 none amd=off ict": {
+   "n": 161,
+   "avg": -0.092,
+   "win": 0.323
+  },
+  "F2 none ict": {
+   "n": 1425,
+   "avg": -0.255,
+   "win": 0.283
+  },
+  "F4 none ict": {
+   "n": 88,
+   "avg": -0.157,
+   "win": 0.295
+  },
+  "F6 none ict": {
+   "n": 1967,
+   "avg": -0.18,
+   "win": 0.323
+  },
+  "F3 none target=0%": {
+   "n": 40,
+   "avg": -0.185,
+   "win": 0.275
+  },
+  "F7 none ict": {
+   "n": 57,
+   "avg": -0.022,
+   "win": 0.333
+  }
  }
 }
 
