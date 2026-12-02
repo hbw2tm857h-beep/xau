@@ -1,0 +1,60 @@
+name: ICT round (5-minute)
+
+# Round 42's full run (research/ICT.md, amendment 4). Twelve Data's 5-minute gold and
+# silver are downloaded on the runner, the round runs there, and only the results are
+# committed: the candles stay on the runner because Twelve Data's terms bar
+# redistribution and the repo is public.
+on:
+  schedule:
+    - cron: "15 1 * * *"   # once a day until the history is complete, then it just re-runs the round
+  workflow_dispatch:
+  push:
+    branches: [research/ict-teachings]
+    paths: [.github/workflows/ict-round.yml, research/ict_fetch_td.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ict-round
+  cancel-in-progress: false
+
+jobs:
+  round:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy
+      - uses: actions/cache@v4
+        with:
+          path: data/ict_td
+          key: ict-td-${{ github.run_id }}
+          restore-keys: ict-td-
+      - name: Download 5-minute gold and silver
+        id: fetch
+        continue-on-error: true
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          ICT_DATA: data/ict_td
+        run: python research/ict_fetch_td.py
+      - name: Run the round
+        if: steps.fetch.outcome == 'success'
+        env:
+          ICT_DATA: data/ict_td
+        run: python research/ict_round.py | tee research/ict_round_log.txt
+      - name: Commit the results
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git config user.name "aurum-bot"
+          git config user.email "aurum-bot@users.noreply.github.com"
+          git add research/ict_results.json research/ict_round_log.txt
+          git commit -m "Round 42: 5-minute results" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done

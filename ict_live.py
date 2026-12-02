@@ -3,10 +3,10 @@
 to be applied to the bot for testing, so each family's pre-registered pick is
 tracked silently, whether or not it passed its backtest.
 
-Each run builds 5-minute gold and silver candles for the last HISTORY_DAYS: the
-committed research files (data/ict, research/ict_fetch_m5.py) up to their last
-candle, then Dukascopy's 1-minute datafeed (dukascopy_feed.minutes) grouped to 5
-minutes. It replays every model with the research code itself
+Each run reads the last TD_BARS 5-minute gold and silver candles from Twelve Data,
+the bot's own price feed (two requests an hour). Dukascopy, the research source,
+throttles GitHub's runners too hard to serve them (research/ICT.md, amendment 4).
+It replays every model with the research code itself
 (research/ict_lab.py), so the live record measures exactly the rules that were
 tested. Trades that closed since the last run are journalled under their own
 strategy names; the nursery's candidate tier keeps them out of every member
@@ -17,11 +17,8 @@ A trade still open, or an order that could still fill, stops that model's list
 there: one trade at a time means it decides whether later ones happen.
 
 Run by .github/workflows/factory.yml after the factory candidates. Environment:
-DISCORD_WEBHOOK_CANDIDATES, DISCORD_WEBHOOK_REPORTS, optional FEED_CACHE.
+TWELVEDATA_API_KEY, DISCORD_WEBHOOK_CANDIDATES, DISCORD_WEBHOOK_REPORTS.
 """
-import csv
-import glob
-import gzip
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -31,14 +28,11 @@ import numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "research"))
-import dukascopy_feed as D  # noqa: E402
 import factory_live as FL  # noqa: E402
 import ict_lab as L  # noqa: E402
 import signals as S  # noqa: E402
 
 UTC = timezone.utc
-HISTORY_DAYS = 10    # the plain variants need only the previous day and the Asia range;
-                     # raise to 200 if a chosen variant uses the daily trend or the 20-day range
 
 # strategy: (family builder, exit rule). Until the 5-minute round has chosen a variant
 # per family (research/ICT.md, amendment 3), each family runs in its plainest form:
@@ -54,39 +48,21 @@ CANDIDATES = {
 }
 
 
-def files_m5(sym, start):
-    """The committed 5-minute research candles from `start` on."""
-    rows = {}
-    for p in sorted(glob.glob(os.path.join(ROOT, "data", "ict", f"{sym}_m5_*.csv.gz"))):
-        if int(p[-11:-7]) < start.year:
-            continue
-        with gzip.open(p, "rt") as f:
-            for r in csv.DictReader(f):
-                t = datetime.strptime(r["time_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=UTC)
-                if t >= start:
-                    rows[t] = (t, float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"]))
-    return rows
+TD_SYMBOLS = {"xauusd": "XAU/USD", "xagusd": "XAG/USD"}
+TD_BARS = 3000       # about 10 trading days of 5-minute candles: the plain variants need
+                     # only the previous day and the Asia range
 
 
-def candles(sym, now, cache=None):
-    """5-minute candles for the last HISTORY_DAYS, closed candles only."""
-    start = now - timedelta(days=HISTORY_DAYS)
-    rows = files_m5(sym, start)
-    since = max(rows) if rows else start
-    m5 = {}
-    for t, o, h, l, c in D.minutes(sym, since, now=now, cache=cache):
-        k = t.replace(minute=t.minute - t.minute % 5)
-        if k not in m5:
-            m5[k] = [k, o, h, l, c]
-        else:
-            x = m5[k]
-            x[2], x[3], x[4] = max(x[2], h), min(x[3], l), c
-    for k, x in m5.items():
-        if k + L.M5 <= now and k >= since:
-            rows[k] = tuple(x)
+def candles(sym, now):
+    """Closed 5-minute candles from Twelve Data, the bot's own price feed."""
+    key = os.environ.get("TWELVEDATA_API_KEY", "")
+    if not key:
+        raise RuntimeError("TWELVEDATA_API_KEY is missing")
+    bars = S.td_time_series(key, TD_SYMBOLS[sym], TD_BARS, interval="5min")
+    rows = [(b["t"], b["o"], b["h"], b["l"], b["c"]) for b in bars if b["t"] + L.M5 <= now]
     if not rows:
         raise RuntimeError("no candles")
-    return [rows[t] for t in sorted(rows)]
+    return rows
 
 
 def ctx(rows):
@@ -107,20 +83,25 @@ def settled(C, X, name):
 
 def main():
     now = datetime.now(UTC)
-    cache = os.environ.get("FEED_CACHE") or None
     state = S.load_json("state.json", {})
     journal = S.load_json("journal.json", [])
     nursery = S.load_nursery(S.CONFIG)
     st = state.setdefault("ict", {})
     new, failed = [], []
     try:
-        gold = candles("xauusd", now, cache)
-        silver = candles("xagusd", now, cache)
+        gold = candles("xauusd", now)
+        try:
+            silver = candles("xagusd", now)
+        except Exception as e:  # noqa: BLE001 - only SMT needs silver
+            print(f"ERROR (ict silver): {e}", file=sys.stderr)
+            silver = None
         if now - gold[-1][0] > timedelta(days=4):
             raise RuntimeError(f"the latest candle is from {gold[-1][0]:%d %b %H:%M} UTC")
-        C, X = ctx(gold), ctx(silver)
+        C, X = ctx(gold), (ctx(silver) if silver else None)
         st["last_candle"] = gold[-1][0].isoformat()
         for name in CANDIDATES:
+            if name == "ict_smt" and X is None:
+                continue
             slot = st.setdefault(name, {})
             new += FL.journal_new(slot, journal, settled(C, X, name), name, now)
         st["fail_count"] = 0
@@ -139,16 +120,5 @@ def main():
     FL.post(msgs)
 
 
-def fetch_only():
-    """Download the candles into FEED_CACHE and nothing else (outside the signals lock)."""
-    now, cache = datetime.now(UTC), os.environ.get("FEED_CACHE") or None
-    for sym in ("xauusd", "xagusd"):
-        try:
-            rows = candles(sym, now, cache)
-            print(f"ict {sym}: {len(rows)} candles, last {rows[-1][0]:%Y-%m-%d %H:%M} UTC")
-        except Exception as e:  # noqa: BLE001 - the tracking run reports failures
-            print(f"ERROR (ict {sym}): {e}", file=sys.stderr)
-
-
 if __name__ == "__main__":
-    fetch_only() if sys.argv[1:] == ["--fetch"] else main()
+    main()

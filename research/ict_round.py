@@ -118,9 +118,10 @@ def main():
         print(f"{C.n:,} gold 15-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}")
         fams = {k: v for k, v in variants(C, X).items() if not k.startswith(("F5", "F6"))}
     else:
-        B = L.load("xauusd")
+        folder = os.environ.get("ICT_DATA")   # Twelve Data on the runner (ICT.md, amendment 4)
+        B = L.load("xauusd", folder)
         C = L.Ctx(B)
-        X = L.Ctx(L.load("xagusd"))
+        X = L.Ctx(L.load("xagusd", folder))
         print(f"{C.n:,} gold 5-minute candles {B['t'][0]:%Y-%m-%d} to {B['t'][-1]:%Y-%m-%d}; silver {X.n:,}")
         fams = variants(C, X)
     alpha = 0.05 / 7

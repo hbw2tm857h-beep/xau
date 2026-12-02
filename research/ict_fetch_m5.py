@@ -37,7 +37,7 @@ def to_m5(rows):
     return out
 
 
-def year(inst, y, now, workers=3):
+def year(inst, y, now, workers=int(os.environ.get("ICT_WORKERS") or 1)):
     sym, factor = D.INSTRUMENTS[inst]
     days, d = [], datetime(y, 1, 1, tzinfo=UTC)
     while d.year == y and d < now - timedelta(days=1):
