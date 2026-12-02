@@ -73,6 +73,10 @@ Dukascopy serves each day's file in 10-20 seconds, so the 5-minute download on A
 
 On 15-minute candles four of the five families had no variant with 150 trades in 2016-2021, so they have no pick. Until the 5-minute round chooses, `ict_live.py` tracks every family, F5 and F6 included, in its plainest form on 5-minute candles: no context filter, ICT's stop management (F3 to the leg's end, F7 to 2R). These variants were fixed by the rules above, not chosen from results.
 
+## Amendment 4 (2 Dec 2026, before any 5-minute result): Twelve Data instead of Dukascopy
+
+On GitHub's runners Dukascopy took 3 hours 12 minutes for 2026's 5-minute gold alone, and it refused the live tracker's downloads too. The 5-minute history and the live candles therefore come from Twelve Data, the bot's own price feed (5,000 candles a request). Its terms bar redistribution and the repo is public, so `ict-round.yml` downloads the candles on the runner (`ict_fetch_td.py`, kept in the Actions cache, never committed), spends only the day's credits above a 300-credit reserve for the live bot, resumes the next day if it runs short, and commits only `ict_results.json` and the log. Periods, rules and the bar are unchanged; if Twelve Data's history starts after 2016, the search years are whatever it has before 2022, and that is reported. `ict_live.py` reads Twelve Data's last 3,000 5-minute candles of gold and silver each hour.
+
 ## Not counted as tests (descriptive)
 
 1. How often the ICT bias day closes in the bias direction, and reaches the previous day's high (bullish) or low (bearish), against the base rates.
