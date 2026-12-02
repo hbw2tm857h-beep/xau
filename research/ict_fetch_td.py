@@ -63,7 +63,7 @@ def page(key, symbol, end):
                                         timeout=60) as r:
                 d = json.load(r)
         except OSError:
-            time.sleep(30 * (k + 1))
+            time.sleep(20 * (k + 1))
             continue
         if d.get("status") == "ok":
             return d["values"]
@@ -87,7 +87,11 @@ def fetch(key, sym, allowance):
         if allowance[0] <= 0:
             return rows, False
         allowance[0] -= 1
-        vals = page(key, SYMBOLS[sym], end)
+        try:
+            vals = page(key, SYMBOLS[sym], end)
+        except RuntimeError as e:   # keep what was fetched; the next run carries on from here
+            print(f"{sym}: stopped at {end:%Y-%m-%d}: {e}", flush=True)
+            return rows, False
         if not vals:
             print(f"{sym}: Twelve Data has nothing before {end:%Y-%m-%d}", flush=True)
             break
