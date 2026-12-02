@@ -151,7 +151,7 @@
       "expected_win": null,
       "history": [],
       "label": "ICT SMT (gold vs silver) (failed test, tracking)",
-      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: not testable, because Twelve Data serves no 5-minute silver history. Tracked by ict_live.py; cards go to #candidate-tracking only.",
+      "note": "Round 42 (research/ICT.md): The Inner Circle Trader's models on 5-minute gold, tracked silently for testing at Bradley's request on 1 Dec 2026. Failed its backtest: not testable, because Twelve Data serves no 5-minute silver history. Tracked by ict_live.py; cards go to #candidate-tracking only. Not tracked from 2 Dec 2026: Twelve Data's plan has no XAG/USD, so it cannot be tracked.",
       "tier": "candidate"
     },
     "ict_unicorn": {

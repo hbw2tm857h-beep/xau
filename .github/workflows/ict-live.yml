@@ -1,8 +1,7 @@
 name: ICT candidates
 
-# Tracks round 42's ICT models (ict_live.py) on Twelve Data's 5-minute gold and
-# silver. Closed trades go to the journal and to the staff channel
-# #candidate-tracking, never to members. Two Twelve Data requests a run.
+# Tracks round 42's ICT models (ict_live.py) on Twelve Data's 5-minute gold. Closed trades go to the journal and to the staff channel
+# #candidate-tracking, never to members. One Twelve Data request a run.
 on:
   schedule:
     - cron: "25 * * * *"
