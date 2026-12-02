@@ -1143,4 +1143,17 @@ Round 18 found nothing in volume, but it had only Dukascopy's proxy volume, whic
 | Same, London 02:00-05:00 | 9.5%, in 13% of the hours |
 | New week opening gap midpoint traded back to in the same week | 97% (gold's weekend gaps are small) |
 
-The 5-minute history is downloading on Actions (`ict-m5.yml`); the full round with all seven families runs when it is complete. Meanwhile all seven models are tracked silently on Dukascopy's 5-minute candles as nursery candidates, with cards in #candidate-tracking only. hypotheses_tested rises by 48, from 1,459 to 1,507 (recorded here only).
+**5-minute gold (amendment 4, Twelve Data on the runner, `ict-round.yml`): 0 of 6 families pass.** Twelve Data's 5-minute gold starts on 16 March 2020 and it serves no 5-minute silver, so the search years are March 2020 to 2021 and SMT (F5) could not be tested. The 2022 model, unicorn, OTE and Judas swing had no variant with 150 search trades. The silver bullet and the macros had plenty, and both lost: −0.29R and −0.21R a trade in the search years for the plain versions, and the picks lost again on the hold-out (silver bullet with the daily trend −0.21R over 470 trades; macros with the daily trend −0.11R over 703). `ict_results.json`, `ict_round_log.txt`.
+
+| Plain variant (no filter, ICT's stop management), 2022-26, not a test | Trades | Avg R |
+|---|---|---|
+| 2022 mentorship model | 161 | −0.09 |
+| Silver bullet | 1,425 | −0.26 |
+| Unicorn | 88 | −0.16 |
+| Macros | 1,967 | −0.18 |
+| OTE (target the leg's end) | 40 | −0.19 |
+| Judas swing | 57 | −0.02 |
+
+The descriptive checks on 5-minute candles agree with the 15-minute ones: the ICT bias day closes its way 55% (2020-21) and 48% (2022-26) of the time; New York 07:00-10:00 holds 18.7% of the day's highs and lows in 13% of the hours and London 02:00-05:00 8.9%.
+
+**Verdict:** none of ICT's models has an edge on gold after costs in this test; the two that trade often (silver bullet, macros) lose clearly. What holds up is a timing fact, not a setup: gold's daily extremes cluster in New York's 07:00-10:00. All seven models stay tracked silently (`ict-live.yml`, hourly, Twelve Data), labelled as failed tests with their backtest averages in nursery.json, cards in #candidate-tracking only. hypotheses_tested rises by 104 in all (48 on 15-minute, 56 on 5-minute), from 1,459 to 1,563 (recorded here only).

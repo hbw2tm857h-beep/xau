@@ -1,9 +1,8 @@
 name: Factory candidates
 
 # Tracks the strategy factory's silent nursery candidates (factory_live.py) on
-# Dukascopy's hourly candles, the source the research used, and round 42's ICT
-# models (ict_live.py) on Twelve Data's 5-minute gold and silver. Closed trades go to the
-# journal and to the staff channel #candidate-tracking, never to members.
+# Dukascopy's hourly candles, the source the research used. Closed trades go to
+# the journal and to the staff channel #candidate-tracking, never to members.
 on:
   schedule:
     - cron: "40 * * * *"
@@ -68,13 +67,6 @@ jobs:
           DISCORD_WEBHOOK_CANDIDATES: ${{ secrets.DISCORD_WEBHOOK_CANDIDATES }}
           DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
         run: python3 factory_live.py
-      - name: Track the ICT models
-        if: always()
-        env:
-          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
-          DISCORD_WEBHOOK_CANDIDATES: ${{ secrets.DISCORD_WEBHOOK_CANDIDATES }}
-          DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
-        run: python3 ict_live.py
       - name: Save state and journal
         if: always()
         run: |
