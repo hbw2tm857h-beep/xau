@@ -55,7 +55,21 @@
   .gold-price { font-size: 28px; font-weight: 700; font-stretch: 108%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .markets { border-bottom: 0; padding: 0 0 10px; }
   .markets button small { color: inherit; opacity: .7; font-weight: 500; margin-left: 6px; font-variant-numeric: tabular-nums; }
-  #gold { height: 420px; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+  .chartsec h2 { margin: 0; }
+  .chartbox { position: relative; }
+  #gold { height: 600px; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #000; }
+  .tvlegend { position: absolute; z-index: 3; top: 10px; left: 12px; right: 90px; pointer-events: none; font-size: 13px; line-height: 1.55; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tvlegend .sym { color: var(--text); font-weight: 600; margin-right: 10px; }
+  .tvlegend b { font-weight: 500; }
+  .tvlegend .row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 4px 0 12px; font-size: 13px; color: var(--muted); }
+  .seg { display: inline-flex; background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-s); padding: 2px; }
+  .seg button { background: none; border: 0; color: var(--muted); font: 600 13px Archivo, sans-serif; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .seg button[aria-pressed="true"] { background: var(--line); color: var(--text); }
+  .ind { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .ind input { accent-color: #4fd1a8; }
+  .ind select { background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: 12px Archivo, sans-serif; padding: 2px 4px; }
+  .seg button:focus-visible, .ind input:focus-visible, .ind select:focus-visible { outline: 2px solid var(--up); outline-offset: 2px; }
   .read { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
   .read b { color: var(--text); font-weight: 600; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--faint); font-size: 12px; }
@@ -85,7 +99,7 @@
   .key button { background: var(--up); color: var(--bg); border: 0; border-radius: var(--r-s); padding: 0 16px; font: 700 15px Archivo, sans-serif; cursor: pointer; }
   .key p { color: var(--muted); margin: 0; }
   [hidden] { display: none !important; }
-  @media (max-width: 640px) { #gold { height: 340px; } #equity { height: 190px; } th, td { padding: 10px; } }
+  @media (max-width: 640px) { #gold { height: 460px; } .tvlegend { font-size: 11px; right: 70px; } #equity { height: 190px; } th, td { padding: 10px; } }
 </style>
 </head>
 <body>
@@ -115,24 +129,24 @@
       <nav class="books" id="books" aria-label="Books"></nav>
     </div>
 
-    <section aria-labelledby="gold-h">
+    <section aria-labelledby="gold-h" class="chartsec">
       <div class="gold-head">
-        <div>
-          <h2 id="gold-h">Gold, 15 minutes</h2>
-          <p class="sub" id="goldsub">The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.</p>
-        </div>
+        <h2 id="gold-h">Chart</h2>
         <div class="gold-price" id="goldprice">–</div>
       </div>
       <nav class="books markets" id="markets" aria-label="Markets"></nav>
-      <div id="gold" role="img" aria-label="Gold 15-minute price chart with levels and trades"></div>
-      <div class="read" id="read"></div>
-      <div class="legend" aria-hidden="true">
-        <span><i style="background:#2f6f61"></i>S/R channel</span>
-        <span><i style="background:#8b9a96"></i>Structure, previous day</span>
-        <span><i style="background:#d9b44a"></i>Fair value gap</span>
-        <span><i style="background:#4fd1a8"></i>Open trade entry, target</span>
-        <span><i style="background:#ff6b4a"></i>Open trade stop</span>
+      <div class="toolbar" role="toolbar" aria-label="Chart settings">
+        <div class="seg" id="tfs" aria-label="Timeframe"></div>
+        <span class="ind"><label class="ind"><input type="checkbox" id="on-sr" checked> S/R channels</label> <select id="tf-sr" aria-label="S/R channels timeframe"></select></span>
+        <span class="ind"><label class="ind"><input type="checkbox" id="on-smc" checked> SMC and FVG</label> <select id="tf-smc" aria-label="SMC timeframe"></select></span>
+        <label class="ind"><input type="checkbox" id="on-ema" checked> EMA 21, 240</label>
+        <label class="ind"><input type="checkbox" id="on-bot" checked> Bot trades</label>
       </div>
+      <div class="chartbox">
+        <div id="gold" role="img" aria-label="Price chart with the S/R channel and SMC indicators"></div>
+        <div class="tvlegend" id="tvlegend" aria-live="off"></div>
+      </div>
+      <div class="read" id="read"></div>
     </section>
 
     <section aria-labelledby="books-h">
@@ -170,7 +184,7 @@
 
     <footer>
       <p>Paper trading only: no money is at risk and none of this is advice. Member and candidate books replay the bot's own journal from each strategy's first live trade (inside-day at half risk, as members are told). Sentinel books start on 3 Dec 2026, when it began reading gold live; its prices are spot gold sampled once a minute, so a wick inside a minute can be missed. Every trade pays $0.35 of cost, as in testing.</p>
-      <p>Charts by <a href="https://www.tradingview.com/lightweight-charts/" rel="noopener">TradingView Lightweight Charts</a>.</p>
+      <p>The chart's indicators are ports of LonesomeTheBlue's Support Resistance Channels and LudoGH68's SMC Structures and FVG (both MPL 2.0), drawn on any timeframe. Charts by <a href="https://www.tradingview.com/lightweight-charts/" rel="noopener">TradingView Lightweight Charts</a>.</p>
     </footer>
   </div>
 </main>
@@ -199,8 +213,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   let key = null, data = null, journal = null, nursery = null, selected = "members";
-  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [], lastBar = null, market = "gold";
-  try { market = localStorage.getItem("deskMarket") || "gold"; } catch (e) { /* fine */ }
+  let equityChart, equitySeries;
 
   // ---- the desk key: from #k=... once, then kept in this browser
   try {
@@ -265,9 +278,6 @@
                                timeScale: { visible: false }, handleScroll: false, handleScale: false });
     equitySeries = equityChart.addAreaSeries({ lineColor: "#4fd1a8", topColor: "rgba(79,209,168,.18)", bottomColor: "rgba(79,209,168,0)",
                                                lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
-    goldChart = base($("gold"), $("gold").clientHeight);
-    goldSeries = goldChart.addCandlestickSeries({ upColor: "#4fd1a8", downColor: "#ff6b4a", borderVisible: false,
-                                                  wickUpColor: "#4fd1a8", wickDownColor: "#ff6b4a", priceLineColor: "#56635f" });
   }
 
   function drawEquity(b, res) {
@@ -283,101 +293,6 @@
     const d = res.eq - START, pct = d / START * 100;
     $("equitydelta").className = "delta " + cls(d);
     $("equitydelta").innerHTML = `${d >= 0 ? "+" : "-"}${money(Math.abs(d)).replace("-", "")} (${sgn(pct)}%) <small>${res.trades.length ? `over ${res.trades.length} trade${res.trades.length === 1 ? "" : "s"}` : "no closed trades yet"}</small>`;
-  }
-
-  function drawMarkets() {
-    const ms = [{ id: "gold", name: "Gold", price: data.price, dp: 2, open: !data.closed }, ...(data.watch || [])];
-    if (!ms.some((m) => m.id === market)) market = "gold";
-    $("markets").innerHTML = ms.map((m) => `<button type="button" data-id="${m.id}" aria-pressed="${m.id === market}">${esc(m.name)}` +
-      `<small>${m.price ? Number(m.price).toFixed(m.dp ?? 2) : "–"}${m.open === false ? " · shut" : ""}</small></button>`).join("");
-  }
-  $("markets").addEventListener("click", (e) => {
-    const id = e.target.closest("button")?.dataset.id;
-    if (!id) return;
-    market = id; lastBar = null;
-    try { localStorage.setItem("deskMarket", id); } catch (err) { /* fine */ }
-    render();
-  });
-
-  function drawOther(m) {
-    for (const l of priceLines) goldSeries.removePriceLine(l);
-    priceLines = [];
-    goldSeries.setMarkers([]);
-    goldSeries.applyOptions({ priceFormat: { type: "price", precision: m.dp, minMove: 10 ** -m.dp } });
-    const bars = (m.candles || []).map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c }));
-    goldSeries.setData(bars);
-    for (const t of (data.others || []).filter((t) => t.market === m.id)) {
-      priceLines.push(goldSeries.createPriceLine({ price: t.entry, color: "#4fd1a8", lineWidth: 2, title: "entry", axisLabelVisible: true }));
-      priceLines.push(goldSeries.createPriceLine({ price: t.stop, color: "#ff6b4a", lineWidth: 2, title: "stop", axisLabelVisible: true }));
-      if (t.target != null) priceLines.push(goldSeries.createPriceLine({ price: t.target, color: "#4fd1a8", lineWidth: 2, lineStyle: 2, title: "target", axisLabelVisible: true }));
-    }
-    $("gold-h").textContent = `${m.name}, 15 minutes`;
-    $("goldsub").textContent = "Built from the Sentinel's own reading, once a minute, since 3 Dec 2026, so the history grows from there. "
-      + "Levels and the bot's markers are drawn on gold only; open trades here show their entry, stop and target.";
-    $("goldprice").textContent = m.price ? Number(m.price).toFixed(m.dp) + (m.bid != null ? "" : "") : "–";
-    $("read").innerHTML = `<span>${m.open ? "Trading now" : "Market shut"}${m.ts ? `, last quote ${when(m.ts)}` : ""}</span>`
-      + (m.bid != null ? `<span>Spread <b>${(m.ask - m.bid).toFixed(m.dp)}</b></span>` : "");
-    goldChart.timeScale().fitContent();
-  }
-
-  function drawGold() {
-    drawMarkets();
-    const other = (data.watch || []).find((m) => m.id === market);
-    if (other) return drawOther(other);
-    goldSeries.applyOptions({ priceFormat: { type: "price", precision: 2, minMove: 0.01 } });
-    $("gold-h").textContent = "Gold, 15 minutes";
-    $("goldsub").textContent = "The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.";
-    const own = data.candles || [];
-    const first = own.length ? own[0].t : Infinity;
-    const back = (data.map?.m15_recent || []).filter((x) => x[0] < first).map(([t, o, h, l, cl]) => ({ t, o, h, l, c: cl }));
-    const c = [...back, ...own];
-    const bars = c.map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c }));
-    if (lastBar && bars.length && lastBar.time === bars.at(-1).time) {     // keep what the ticks added since
-      const b = bars.at(-1);
-      b.high = Math.max(b.high, lastBar.high); b.low = Math.min(b.low, lastBar.low); b.close = lastBar.close;
-    }
-    goldSeries.setData(bars);
-    lastBar = bars.at(-1) ? { ...bars.at(-1) } : null;
-    for (const l of priceLines) goldSeries.removePriceLine(l);
-    priceLines = [];
-    const line = (price, color, title, style = 0, width = 1) => priceLines.push(goldSeries.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: !!title, title: title || "" }));
-    const m = data.map || {};
-    for (const l of m.levels || []) {
-      const color = l.kind === "channel" ? "#2f6f61" : l.kind === "fvg" ? "#d9b44a" : "#8b9a96";
-      const style = l.kind === "fvg" ? 2 : l.kind === "channel" ? 0 : 1;
-      line(l.lo, color, "", style);
-      if (l.hi !== l.lo) line(l.hi, color, "", style);
-    }
-    const tr = m.trade;
-    if (tr?.dir) {
-      line(tr.entry, "#4fd1a8", "entry", 0, 2); line(tr.stop, "#ff6b4a", "stop", 0, 2);
-      if (tr.target) line(tr.target, "#4fd1a8", "target", 2, 2);
-    }
-    // markers: the posted reads' entries and exits inside the chart's window
-    const t0 = c.length ? c[0].t : 0, bucket = (t) => Math.floor(t / 900e3) * 900;
-    const mk = [];
-    for (const r of (data.reads || []).filter((r) => r.variant === "v1_pullback")) {
-      const ti = Date.parse(r.t);
-      if (ti >= t0) mk.push({ time: bucket(ti), position: r.d > 0 ? "belowBar" : "aboveBar", color: "#4fd1a8", shape: r.d > 0 ? "arrowUp" : "arrowDown", text: r.d > 0 ? "Read long" : "Read short" });
-      if (r.done && Date.parse(r.closed) >= t0) mk.push({ time: bucket(Date.parse(r.closed)), position: "inBar", color: r.R > 0 ? "#4fd1a8" : "#ff6b4a", shape: "circle", text: sgn(r.R) + "R" });
-    }
-    for (const j of journal || []) {
-      if (!["trend", "inside_day", "h4_trend"].includes(j.strategy || "trend") || !j.entry_time) continue;
-      const te = Date.parse(j.entry_time), tx = Date.parse(j.exit_time);
-      if (te >= t0) mk.push({ time: bucket(te), position: j.dir > 0 ? "belowBar" : "aboveBar", color: "#eef3f1", shape: j.dir > 0 ? "arrowUp" : "arrowDown", text: label(j.strategy) });
-      if (tx >= t0) mk.push({ time: bucket(tx), position: "inBar", color: j.r > 0 ? "#4fd1a8" : "#ff6b4a", shape: "square", text: sgn(j.r) + "R" });
-    }
-    const times = new Set(c.map((x) => x.t / 1000));
-    goldSeries.setMarkers(mk.filter((x) => times.has(x.time)).sort((a, b) => a.time - b.time));
-    if (!tickOn || market !== "gold") $("goldprice").textContent = data.price ? px(data.price) : "–";
-    const read = [];
-    if (m.trend) read.push(`Daily trend <b>${m.trend > 0 ? "up" : "down"}</b>`); else read.push("Daily trend <b>none</b>");
-    if (m.structure?.dir) read.push(`Hourly structure <b>${m.structure.dir > 0 ? "bullish" : "bearish"}</b>`);
-    if (data.m15?.dir) read.push(`15-minute structure <b>${data.m15.dir > 0 ? "bullish" : "bearish"}</b>`);
-    if (m.atr_h1) read.push(`Hourly ATR <b>${px(m.atr_h1)}</b>`);
-    const next = (m.news || []).map((e) => ({ ...e, t: Date.parse(e.t) })).filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
-    if (next) read.push(`Next release <b>${esc(next.title)}</b>, ${when(next.t)}`);
-    $("read").innerHTML = read.map((x) => `<span>${x}</span>`).join("");
   }
 
   function drawTables(results) {
@@ -439,7 +354,8 @@
     for (const b of BOOKS) results[b.id] = run(trades[b.id]);
     drawBooks(results);
     drawEquity(BOOKS.find((b) => b.id === selected), results[selected]);
-    drawGold();
+    window.deskState = { data, journal, nursery, label };
+    window.dispatchEvent(new Event("deskdata"));
     drawTables(results);
   }
 
@@ -448,7 +364,8 @@
   async function refresh() {
     if (!key) return askKey(false);
     try {
-      const r = await fetch("/desk/api", { headers: { "x-desk-key": key }, cache: "no-store" });
+      const q = window.deskQuery ? window.deskQuery() : "";
+      const r = await fetch("/desk/api" + q, { headers: { "x-desk-key": key }, cache: "no-store" });
       if (r.status === 403) { try { localStorage.removeItem("deskKey"); } catch (e) { /* fine */ } key = null; return askKey(true); }
       data = await r.json();
       if (Date.now() - lastJournal > 5 * 60e3 || !journal) {
@@ -456,37 +373,18 @@
         journal = j; nursery = n; lastJournal = Date.now();
       }
       $("keyview").hidden = true;
-      if ($("desk").hidden) { $("desk").hidden = false; charts(); }
+      if ($("desk").hidden) { $("desk").hidden = false; charts(); window.deskKey = key; }
       render();
       setStatus(!data.closed, data.closed ? "Market closed" : `Live · ${new Date(data.at || Date.now()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} UK`);
     } catch (e) {
       setStatus(false, "Reconnecting");
     }
   }
-  // ---- live ticks: Swissquote's bid and ask through the Worker, every 3 seconds while the page is visible
-  let tickOn = false;
-  async function tick() {
-    if (!key || document.hidden || !goldSeries || !lastBar || market !== "gold") return;
-    try {
-      const r = await fetch("/desk/tick", { headers: { "x-desk-key": key }, cache: "no-store" });
-      if (!r.ok) return;
-      const q = await r.json();
-      if (!(q.price > 0) || Date.now() - q.ts > 15 * 60e3) return;
-      const t = Math.floor(q.ts / 900e3) * 900;
-      if (t > lastBar.time) lastBar = { time: t, open: q.price, high: q.price, low: q.price, close: q.price };
-      else if (t === lastBar.time) {
-        lastBar.high = Math.max(lastBar.high, q.price); lastBar.low = Math.min(lastBar.low, q.price); lastBar.close = q.price;
-      } else return;
-      goldSeries.update({ ...lastBar });
-      tickOn = true;
-      $("goldprice").innerHTML = `${px(q.price)}${q.bid != null ? ` <small class="muted" style="font-size:13px;font-weight:500">spread ${px(q.ask - q.bid)}</small>` : ""}`;
-      if (data) data.price = q.price;
-    } catch (e) { /* the next tick tries again */ }
-  }
   refresh();
   setInterval(refresh, 30e3);
-  setInterval(tick, 3e3);
+  window.deskRefresh = refresh;
 })();
 </script>
+<script type="module" src="/desk/chart.js"></script>
 </body>
 </html>

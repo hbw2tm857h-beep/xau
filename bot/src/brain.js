@@ -63,6 +63,8 @@ export class Brain extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS m1 (t INTEGER PRIMARY KEY, p REAL)");
+    // gold's 1-minute candles from the 10-second samples, for the desk chart
+    this.sql.exec("CREATE TABLE IF NOT EXISTS g1 (t INTEGER PRIMARY KEY, o REAL, h REAL, l REAL, c REAL)");
     // observations and reads (src/reads.js); done = 1 once settled, u = when last changed
     this.sql.exec("CREATE TABLE IF NOT EXISTS rec (id TEXT PRIMARY KEY, kind TEXT, variant TEXT, done INTEGER, u INTEGER, data TEXT)");
     // minute prices for every other market on the watchlist (src/watch.js)
@@ -70,8 +72,27 @@ export class Brain extends DurableObject {
   }
 
   // The heartbeat: tick, then book the next minute. A failed tick never stops it.
+  // The heartbeat, every 10 seconds: sample gold into the minute's candle (open, high, low,
+  // close), and once a minute run the full tick. A failed beat never stops it.
   async alarm() {
-    try { await this.tick(); } finally { await this.ctx.storage.setAlarm(Math.floor(Date.now() / MIN) * MIN + MIN + 5_000); }
+    const now = Date.now();
+    try {
+      let q = null;
+      try { q = await goldQuote(); } catch (e) { /* the tick tries again */ }
+      if (q && now - q.ts < STALE_MIN * MIN) this.sampleGold(q.price, now);
+      const minute = Math.floor(now / MIN) * MIN;
+      if (minute > ((await this.ctx.storage.get("lastFull")) || 0)) {
+        await this.ctx.storage.put("lastFull", minute);
+        await this.tick(now, q);
+      }
+    } finally { await this.ctx.storage.setAlarm(Date.now() + 10_000); }
+  }
+
+  sampleGold(p, now) {
+    const minute = Math.floor(now / MIN) * MIN;
+    const row = this.sql.exec("SELECT o, h, l FROM g1 WHERE t = ?", minute).toArray()[0];
+    if (row) this.sql.exec("UPDATE g1 SET h = ?, l = ?, c = ? WHERE t = ?", Math.max(row.h, p), Math.min(row.l, p), p, minute);
+    else this.sql.exec("INSERT INTO g1 (t, o, h, l, c) VALUES (?, ?, ?, ?, ?)", minute, p, p, p, p);
   }
 
   async fetch(req) {
@@ -81,7 +102,10 @@ export class Brain extends DurableObject {
       return Response.json({ github_status: await this.dispatch() });
     }
     // /desk-data (reached through /desk/api with the desk key): what the paper desk page draws
-    if (url?.pathname === "/desk-data") return Response.json(await this.deskData());
+    if (url?.pathname === "/desk-data") {
+      const q = url.searchParams;
+      return Response.json(await this.deskData(Number(q.get("g1since") || 0), q.get("mkt") || "", Number(q.get("mxsince") || 0)));
+    }
     // GET /admin/brain/export?since=<ms>: settled observations and reads, for sentinel_log.py
     if (url?.pathname === "/admin/brain/export") {
       const since = Number(url.searchParams.get("since") || 0);
@@ -108,13 +132,13 @@ export class Brain extends DurableObject {
     return t && now - t < minutes * MIN;
   }
 
-  async tick(now = Date.now()) {
+  async tick(now = Date.now(), pre = null) {
     const st = (await this.ctx.storage.get("st")) || {};
     st.sent ||= {}; st.lv ||= {}; st.log ||= [];
     const events = [];
     let quote;
     try {
-      quote = await goldQuote();
+      quote = pre || (await goldQuote());
     } catch (e) {
       st.fail = (st.fail || 0) + 1;
       await this.ctx.storage.put("st", st);
@@ -136,6 +160,7 @@ export class Brain extends DurableObject {
     const prev = prevRow && minute - prevRow.t <= 2 * MIN ? prevRow.p : null;   // the minute before, if there was one
     this.sql.exec("INSERT OR REPLACE INTO m1 (t, p) VALUES (?, ?)", minute, p);
     this.sql.exec("DELETE FROM m1 WHERE t < ?", minute - KEEP_MIN * MIN);
+    this.sql.exec("DELETE FROM g1 WHERE t < ?", minute - 7 * 24 * 60 * MIN);
 
     // the map from the hourly run
     if (!st.map || !st.mapAt || now - st.mapAt > MAP_EVERY) {
@@ -426,7 +451,7 @@ export class Brain extends DurableObject {
     return events;
   }
 
-  async deskData() {
+  async deskData(g1since = 0, mkt = "", mxsince = 0) {
     const st = (await this.ctx.storage.get("st")) || {};
     const now = Date.now();
     const rows = this.sql.exec("SELECT t, p FROM m1 WHERE t >= ? ORDER BY t", now - 3 * 24 * 60 * MIN).toArray();
@@ -437,14 +462,18 @@ export class Brain extends DurableObject {
       candles: candles15(rows, now + 15 * MIN),          // includes the candle still forming
       map: st.map ? { trend: st.map.trend, atr_h1: st.map.atr_h1, structure: st.map.structure, levels: st.map.levels,
                       trade: st.map.trade, news: st.map.news, generated: st.map.generated,
-                      m15_recent: st.map.m15_recent || [] } : null,
+                      m15_recent: st.map.m15_recent || [], h1_recent: st.map.h1_recent || [] } : null,
       m15: st.m15 ?? null,
+      g1: this.sql.exec("SELECT t, o, h, l, c FROM g1 WHERE t >= ? ORDER BY t", Math.max(g1since, now - 7 * 24 * 60 * MIN)).toArray()
+        .map((r) => [r.t, r.o, r.h, r.l, r.c]),
       reads: parse("read"),
       adds: parse("add"),
       adds_open: Object.values(st.adds || {}).filter((a) => a.stage === "open"),
       spread: st.spread ?? null,
-      watch: WATCH.map((m) => ({ ...m, ...(st.watch?.[m.id] || {}),
-        candles: candles15(this.sql.exec("SELECT t, p FROM mx WHERE sym = ? AND t >= ? ORDER BY t", m.id, now - 3 * 24 * 60 * MIN).toArray(), now + 15 * MIN) })),
+      watch: WATCH.map((m) => ({ ...m, ...(st.watch?.[m.id] || {}) })),
+      // the selected market's minute prices since the page last asked
+      mx: mkt ? this.sql.exec("SELECT t, p FROM mx WHERE sym = ? AND t >= ? ORDER BY t", mkt, Math.max(mxsince, now - 3 * 24 * 60 * MIN))
+        .toArray().map((r) => [r.t, r.p]) : [],
       others: (st.others || []).map((t) => ({ ...t, price: st.watch?.[t.market]?.price ?? null })),
     };
   }

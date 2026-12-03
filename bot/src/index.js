@@ -247,6 +247,8 @@ async function admin(req, env) {
 export { Brain } from "./brain.js";
 import { goldQuote } from "./brain.js";
 import DESK_PAGE from "./desk.html";
+import DESK_CHART from "./desk/chart.js";
+import DESK_INDICATORS from "./desk/indicators.js";
 
 const sentinel = (env) => env.BRAIN.get(env.BRAIN.idFromName("gold"));
 
@@ -263,9 +265,13 @@ export default {
       if (!env.DESK_KEY || req.headers.get("x-desk-key") !== env.DESK_KEY) return new Response("Forbidden", { status: 403 });
       return new Response(JSON.stringify(await goldQuote()), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
+    if (path === "/desk/chart.js" || path === "/desk/indicators.js") {
+      return new Response(path.endsWith("chart.js") ? DESK_CHART : DESK_INDICATORS,
+        { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } });
+    }
     if (path === "/desk/api") {
       if (!env.DESK_KEY || req.headers.get("x-desk-key") !== env.DESK_KEY) return new Response("Forbidden", { status: 403 });
-      const r = await sentinel(env).fetch(new Request("https://sentinel/desk-data"));
+      const r = await sentinel(env).fetch(new Request("https://sentinel/desk-data" + new URL(req.url).search));
       return new Response(r.body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
     if (new URL(req.url).pathname.startsWith("/admin/brain")) {

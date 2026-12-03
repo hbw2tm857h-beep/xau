@@ -6,6 +6,9 @@ main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+# The desk page's browser modules are served as text (src/index.js, /desk/*.js).
+rules = [{ type = "Text", globs = ["**/desk/*.js", "**/*.html"], fallthrough = false }]
+
 [vars]
 DISCORD_APP_ID = "1573780915195482252"        # from the developer portal, General Information
 DISCORD_PUBLIC_KEY = "2a32a61ef556285149500aa308280c64e3563dd3f9dbc73fac270d7fd03b3ad9"    # from the developer portal, General Information (public, not a secret)

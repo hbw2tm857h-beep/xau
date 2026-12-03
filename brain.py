@@ -39,7 +39,8 @@ def r2(x):
 
 
 def recent_m15(bars, now):
-    """[time in ms, open, high, low, close] for closed 15-minute candles."""
+    """[time in ms, open, high, low, close] for closed 15-minute candles. The desk chart also gets the
+    last 1,500 hourly candles (h1_recent, from the map's own request), enough for 4-hour channels."""
     return [[int(b["t"].timestamp() * 1000), round(b["o"], 2), round(b["h"], 2), round(b["l"], 2), round(b["c"], 2)]
             for b in bars if b["t"] + timedelta(minutes=15) <= now]
 
@@ -98,6 +99,8 @@ def main():
     out = build(bars, S.load_json("state.json", {}), S.load_json("calendar.json", []), now)
     try:
         out["m15_recent"] = recent_m15(S.td_time_series(key, "XAU/USD", 300, interval="15min"), now)
+        out["h1_recent"] = [[int(b["t"].timestamp() * 1000), round(b["o"], 2), round(b["h"], 2), round(b["l"], 2), round(b["c"], 2)]
+                            for b in bars[-1500:] if b["t"] + timedelta(hours=1) <= now]
     except Exception as e:  # noqa: BLE001 - the chart falls back to the Sentinel's own candles
         print(f"15-minute candles not fetched: {e}", file=sys.stderr)
     with open(os.path.join(ROOT, "brain.json"), "w") as f:
