@@ -1,0 +1,487 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// Lumn Desk: Bradley's personal indicator for reading gold the way the LumnFx bot does.
+//
+// What is in it, and where it comes from:
+//   * Structure, BOS, CHoCH and fair value gaps: "SMC Structures and FVG" by LudoGH68 (MPL 2.0),
+//     improved (research/srsmc_v2.py, round 49): structure from confirmed swings with one break per
+//     swing, a structure that extends with the move, gaps read on time and at least 0.1 ATR wide.
+//   * Support and resistance channels: "Support Resistance Channels" by LonesomeTheBlue (MPL 2.0),
+//     improved: sized by ATR, two pivots or more, scored on recent rejections, not touches.
+//   * Order blocks, equal highs and lows, premium and discount: written here from the concepts
+//     (no third-party code), tied to the same swing structure.
+//   * Squeeze: after "Squeeze Momentum Indicator" by LazyBear, with its known fault fixed (the
+//     original sizes the Bollinger Band with the Keltner multiplier, 1.5, instead of its own 2.0).
+//   * WaveTrend: after "WaveTrend Oscillator" by LazyBear, guarded against dividing by zero when
+//     the market is flat (the original returns no value there).
+//   * Supertrend: TradingView's built-in ta.supertrend.
+//   * The bot's daily trend rule (daily Heikin Ashi colour and the 50-day EMA agree), the previous
+//     day's high and low, New York 07:00-10:00 (where gold makes most of its daily extremes, round
+//     42), the higher-timeframe structure, ATR and EMA 21 and 240 (Bradley's layout).
+// The structure and channel setups were tested as entry rules and did not pass (rounds 43, 44,
+// 49): read them as context. The bot's edge is its daily trend rule.
+// Colours follow Bradley's own TradingView settings.
+
+//@version=6
+indicator("Lumn Desk", "Lumn", overlay = true, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
+
+// ---------------------------------------------------------------- colours (Bradley's chart)
+BLUE   = #2962FF
+RED    = #F23645
+GREY   = #787B86
+SILVER = #B2B5BE
+MIT    = #9598A1
+TEXT   = #D1D4DC
+PANEL  = #131722
+LINE   = #2A2E39
+
+// ---------------------------------------------------------------- inputs
+G_STR = "Structure"
+showSmc    = input.bool(true, "Structure, BOS and CHoCH", group = G_STR)
+k          = input.int(3, "Swing strength", minval = 1, maxval = 10, group = G_STR, tooltip = "Candles on each side of a swing high or low")
+history    = input.int(8, "Breaks shown", minval = 1, maxval = 40, group = G_STR)
+showFib618 = input.bool(true, "0.618 of the structure", group = G_STR)
+showFib50  = input.bool(true, "0.5 of the structure", group = G_STR)
+showEq     = input.bool(true, "Equal highs and lows", group = G_STR)
+eqAtr      = input.float(0.1, "Equal within (x ATR 14)", minval = 0.01, step = 0.01, group = G_STR)
+
+G_ZONE = "Zones"
+showGaps   = input.bool(true, "Fair value gaps", group = G_ZONE)
+minGapAtr  = input.float(0.1, "Minimum gap (x ATR 14)", minval = 0, step = 0.05, group = G_ZONE)
+keepGaps   = input.int(5, "Gaps kept", minval = 1, maxval = 20, group = G_ZONE)
+showOb     = input.bool(true, "Order blocks", group = G_ZONE)
+keepOb     = input.int(3, "Order blocks kept, each side", minval = 1, maxval = 10, group = G_ZONE)
+
+G_SR = "Support and resistance channels"
+showSr    = input.bool(true, "Channels", group = G_SR)
+prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR)
+widthAtr  = input.float(1.0, "Maximum width (x ATR 50)", minval = 0.1, step = 0.1, group = G_SR)
+minPivots = input.int(2, "Minimum pivots in a channel", minval = 1, group = G_SR)
+loopback  = input.int(290, "Loopback", minval = 100, maxval = 400, group = G_SR)
+halfLife  = input.int(100, "Rejection half-life (candles)", minval = 10, group = G_SR)
+maxShown  = input.int(5, "Channels shown", minval = 1, maxval = 10, group = G_SR)
+
+G_LV = "Levels, time and averages"
+showPd      = input.bool(true, "Previous day high and low", group = G_LV)
+showNy      = input.bool(true, "Shade New York 07:00-10:00", group = G_LV)
+showEma     = input.bool(true, "EMA 21 and 240", group = G_LV)
+showSt      = input.bool(false, "Supertrend line", group = G_LV)
+stFactor    = input.float(3.0, "Supertrend factor", minval = 0.5, step = 0.5, group = G_LV)
+stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV)
+showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV)
+
+G_TAB = "Table"
+showTab = input.bool(true, "Show the table", group = G_TAB)
+htf     = input.timeframe("60", "Higher timeframe for structure", group = G_TAB)
+tabPos  = input.string("Top right", "Position", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G_TAB)
+
+// ---------------------------------------------------------------- shared
+atr14 = ta.sma(ta.tr(true), 14)
+atr50 = ta.sma(ta.tr(true), 50)
+tc(bool up, bool down) => up ? BLUE : down ? RED : GREY
+
+// ---------------------------------------------------------------- the bot's daily trend (last completed day, no repainting)
+dailyTrend() =>
+    var float haO = na
+    var float haC = na
+    float c4 = (open + high + low + close) / 4
+    float o2 = na(haO) ? (open + close) / 2 : (haO + haC) / 2
+    haO := o2
+    haC := c4
+    float e50 = ta.ema(close, 50)
+    haC > haO and close > e50 ? 1 : haC < haO and close < e50 ? -1 : 0
+trend = request.security(syminfo.tickerid, "D", dailyTrend()[1], lookahead = barmerge.lookahead_on)
+bgcolor(showTrendBg and trend == 1 ? color.new(BLUE, 94) : showTrendBg and trend == -1 ? color.new(RED, 94) : na, title = "Daily trend")
+
+// ---------------------------------------------------------------- swing structure on a higher timeframe (table)
+structureDir(int kk) =>
+    var float hp = na
+    var bool hb = true
+    var float lp = na
+    var bool lb = true
+    var int d = 0
+    float hB = ta.highest(high, kk)[kk + 1]
+    float hA = ta.highest(high, kk)
+    float lB = ta.lowest(low, kk)[kk + 1]
+    float lA = ta.lowest(low, kk)
+    if bar_index >= 2 * kk
+        if high[kk] > hB and high[kk] >= hA
+            hp := high[kk]
+            hb := false
+        if low[kk] < lB and low[kk] <= lA
+            lp := low[kk]
+            lb := false
+    if not hb and close > hp
+        hb := true
+        d := 2
+    else if not lb and close < lp
+        lb := true
+        d := 1
+    d
+htfDir = request.security(syminfo.tickerid, htf, structureDir(k)[1], lookahead = barmerge.lookahead_on)
+
+// ---------------------------------------------------------------- fair value gaps
+var gapBoxes = array.new_box()
+var gapDir   = array.new_int()
+var gapBorn  = array.new_int()
+var gapTouch = array.new_bool()
+bool gapMitigated = false
+if array.size(gapBoxes) > 0
+    for x = array.size(gapBoxes) - 1 to 0
+        box g = array.get(gapBoxes, x)
+        if array.get(gapBorn, x) < bar_index
+            int d = array.get(gapDir, x)
+            bool gone = d == 1 ? low <= box.get_bottom(g) : high >= box.get_top(g)
+            if gone
+                box.delete(g)
+                array.remove(gapBoxes, x)
+                array.remove(gapDir, x)
+                array.remove(gapBorn, x)
+                array.remove(gapTouch, x)
+            else
+                bool into = d == 1 ? low < box.get_top(g) : high > box.get_bottom(g)
+                if into and not array.get(gapTouch, x)
+                    array.set(gapTouch, x, true)
+                    box.set_bgcolor(g, color.new(MIT, 50))
+                    gapMitigated := true
+                box.set_right(g, bar_index)
+if showGaps and bar_index >= 2 and not na(atr14)
+    bool bull = low - high[2] >= minGapAtr * atr14
+    bool bear = not bull and low[2] - high >= minGapAtr * atr14
+    if bull or bear
+        float top = bull ? low : low[2]
+        float bot = bull ? high[2] : high
+        array.push(gapBoxes, box.new(bar_index - 2, top, bar_index, bot, border_color = color.new(BLUE, 100), bgcolor = bull ? color.new(BLUE, 50) : color.new(RED, 50), text = "FVG", text_color = color.new(color.white, 10), text_size = size.small))
+        array.push(gapDir, bull ? 1 : -1)
+        array.push(gapBorn, bar_index)
+        array.push(gapTouch, false)
+        while array.size(gapBoxes) > keepGaps + 1
+            box.delete(array.shift(gapBoxes))
+            array.shift(gapDir)
+            array.shift(gapBorn)
+            array.shift(gapTouch)
+
+// ---------------------------------------------------------------- order blocks: the last opposite candle of the leg that broke structure
+var obBull = array.new_box()
+var obBear = array.new_box()
+addOb(array<box> list, int at, bool bull) =>
+    int back = bar_index - at
+    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = color.new(bull ? BLUE : RED, 40), border_width = 1, bgcolor = color.new(bull ? BLUE : RED, 82), text = "OB", text_color = color.new(bull ? BLUE : RED, 0), text_size = size.tiny, text_halign = text.align_left))
+    if array.size(list) > keepOb
+        box.delete(array.shift(list))
+// an order block is spent once a candle closes through its far side
+if array.size(obBull) > 0
+    for x = array.size(obBull) - 1 to 0
+        box b = array.get(obBull, x)
+        if close < box.get_bottom(b)
+            box.delete(b)
+            array.remove(obBull, x)
+        else
+            box.set_right(b, bar_index)
+if array.size(obBear) > 0
+    for x = array.size(obBear) - 1 to 0
+        box b = array.get(obBear, x)
+        if close > box.get_top(b)
+            box.delete(b)
+            array.remove(obBear, x)
+        else
+            box.set_right(b, bar_index)
+
+// ---------------------------------------------------------------- swing structure on the chart: BOS, CHoCH, equal highs and lows
+float hiBefore = ta.highest(high, k)[k + 1]
+float hiAfter  = ta.highest(high, k)
+float loBefore = ta.lowest(low, k)[k + 1]
+float loAfter  = ta.lowest(low, k)
+var float swHp = na
+var int   swHi = na
+var bool  swHb = true
+var float swLp = na
+var int   swLi = na
+var bool  swLb = true
+var float prevHp = na
+var int   prevHi = na
+var float prevLp = na
+var int   prevLi = na
+var int   dir = 0
+var float sH = na
+var float sL = na
+var int   hs = na
+var int   ls = na
+var breakLines  = array.new_line()
+var breakLabels = array.new_label()
+var eqLines  = array.new_line()
+var eqLabels = array.new_label()
+bool isBos = false
+bool isChoch = false
+
+addEq(int x1, float p1, int x2, float p2, string txt) =>
+    if showEq
+        array.push(eqLines, line.new(x1, p1, x2, p2, color = color.new(SILVER, 20), style = line.style_dotted))
+        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), p2, txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = color.new(PANEL, 100), textcolor = SILVER, size = size.tiny))
+        if array.size(eqLines) > 6
+            line.delete(array.shift(eqLines))
+            label.delete(array.shift(eqLabels))
+
+if bar_index >= 2 * k
+    if high[k] > hiBefore and high[k] >= hiAfter
+        prevHp := swHp
+        prevHi := swHi
+        swHp := high[k]
+        swHi := bar_index - k
+        swHb := false
+        if not na(prevHp) and not na(atr14) and math.abs(swHp - prevHp) <= eqAtr * atr14
+            addEq(prevHi, prevHp, swHi, swHp, "EQH")
+    if low[k] < loBefore and low[k] <= loAfter
+        prevLp := swLp
+        prevLi := swLi
+        swLp := low[k]
+        swLi := bar_index - k
+        swLb := false
+        if not na(prevLp) and not na(atr14) and math.abs(swLp - prevLp) <= eqAtr * atr14
+            addEq(prevLi, prevLp, swLi, swLp, "EQL")
+
+addBreak(int x1, float price, string kind) =>
+    if showSmc
+        array.push(breakLines, line.new(x1, price, bar_index, price, color = SILVER, width = 1))
+        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), price, kind, style = label.style_label_down, color = color.new(PANEL, 100), textcolor = SILVER, size = size.small))
+        if array.size(breakLines) > history
+            line.delete(array.shift(breakLines))
+            label.delete(array.shift(breakLabels))
+
+if not swHb and close > swHp
+    swHb := true
+    string kind = dir == 2 ? "BOS" : "CHoCH"
+    addBreak(swHi, swHp, kind)
+    isBos := kind == "BOS"
+    isChoch := kind == "CHoCH"
+    dir := 2
+    int lowAt = swHi
+    for j = 0 to bar_index - swHi
+        if low[j] < low[bar_index - lowAt]
+            lowAt := bar_index - j
+    ls := lowAt
+    sL := low[bar_index - lowAt]
+    hs := bar_index
+    sH := high
+    if showOb
+        int obAt = na
+        for j = 0 to bar_index - lowAt
+            if na(obAt) and close[j] < open[j]
+                obAt := bar_index - j
+        if not na(obAt)
+            addOb(obBull, obAt, true)
+else if not swLb and close < swLp
+    swLb := true
+    string kind = dir == 1 ? "BOS" : "CHoCH"
+    addBreak(swLi, swLp, kind)
+    isBos := kind == "BOS"
+    isChoch := kind == "CHoCH"
+    dir := 1
+    int highAt = swLi
+    for j = 0 to bar_index - swLi
+        if high[j] > high[bar_index - highAt]
+            highAt := bar_index - j
+    hs := highAt
+    sH := high[bar_index - highAt]
+    ls := bar_index
+    sL := low
+    if showOb
+        int obAt = na
+        for j = 0 to bar_index - highAt
+            if na(obAt) and close[j] > open[j]
+                obAt := bar_index - j
+        if not na(obAt)
+            addOb(obBear, obAt, false)
+else if dir == 2 and high > sH
+    sH := high
+    hs := bar_index
+else if dir == 1 and low < sL
+    sL := low
+    ls := bar_index
+
+// ---------------------------------------------------------------- channels
+var vals  = array.new_float()
+var locs  = array.new_int()
+var chTop = array.new_float()
+var chBot = array.new_float()
+ph = ta.pivothigh(high, prd, prd)
+pl = ta.pivotlow(low, prd, prd)
+if showSr and (not na(ph) or not na(pl)) and not na(atr50)
+    array.unshift(vals, not na(ph) ? ph : pl)
+    array.unshift(locs, bar_index)
+    while array.size(locs) > 0 and bar_index - array.get(locs, array.size(locs) - 1) > loopback
+        array.pop(vals)
+        array.pop(locs)
+    float cw = widthAtr * atr50
+    candS = array.new_float()
+    candH = array.new_float()
+    candL = array.new_float()
+    int n = array.size(vals)
+    for x = 0 to n - 1
+        float lo = array.get(vals, x)
+        float hi = lo
+        int num = 0
+        for y = 0 to n - 1
+            float cpp = array.get(vals, y)
+            float w = cpp <= hi ? hi - cpp : cpp - lo
+            if w <= cw
+                lo := math.min(lo, cpp)
+                hi := math.max(hi, cpp)
+                num += 1
+        if num >= minPivots
+            float s = 0.0
+            for j = 0 to math.min(loopback, bar_index - 1)
+                bool fromAbove = close[j + 1] > hi and low[j] <= hi and close[j] > hi
+                bool fromBelow = close[j + 1] < lo and high[j] >= lo and close[j] < lo
+                if fromAbove or fromBelow
+                    s += math.pow(0.5, j / (halfLife * 1.0))
+            array.push(candS, 20 * num + 10 * s)
+            array.push(candH, hi)
+            array.push(candL, lo)
+    array.clear(chTop)
+    array.clear(chBot)
+    while array.size(candS) > 0 and array.size(chTop) < 10
+        int best = 0
+        if array.size(candS) > 1
+            for x = 1 to array.size(candS) - 1
+                if array.get(candS, x) > array.get(candS, best)
+                    best := x
+        float hh = array.get(candH, best)
+        float ll = array.get(candL, best)
+        array.push(chTop, hh)
+        array.push(chBot, ll)
+        for x = array.size(candS) - 1 to 0
+            float a = array.get(candH, x)
+            float b = array.get(candL, x)
+            if (a <= hh and a >= ll) or (b <= hh and b >= ll)
+                array.remove(candS, x)
+                array.remove(candH, x)
+                array.remove(candL, x)
+
+int shown = math.min(maxShown, array.size(chTop))
+bool resBroken = false
+bool supBroken = false
+if shown > 0
+    bool inside = false
+    for x = 0 to shown - 1
+        if close <= array.get(chTop, x) and close >= array.get(chBot, x)
+            inside := true
+    if not inside
+        for x = 0 to shown - 1
+            if close[1] <= array.get(chTop, x) and close > array.get(chTop, x)
+                resBroken := true
+            if close[1] >= array.get(chBot, x) and close < array.get(chBot, x)
+                supBroken := true
+
+// ---------------------------------------------------------------- squeeze (LazyBear's, with the Bollinger multiplier fixed)
+sqBasis = ta.sma(close, 20)
+sqDev   = 2.0 * ta.stdev(close, 20)          // the original used the Keltner multiplier (1.5) here
+sqRange = ta.sma(ta.tr(true), 20)
+sqzOn   = sqBasis - sqDev > sqBasis - 1.5 * sqRange and sqBasis + sqDev < sqBasis + 1.5 * sqRange
+sqMom   = ta.linreg(close - math.avg(math.avg(ta.highest(high, 20), ta.lowest(low, 20)), ta.sma(close, 20)), 20, 0)
+sqFired = sqzOn[1] and not sqzOn
+
+// ---------------------------------------------------------------- WaveTrend (LazyBear's, guarded against a flat market)
+wtAp  = hlc3
+wtEsa = ta.ema(wtAp, 10)
+wtD   = ta.ema(math.abs(wtAp - wtEsa), 10)
+wtCi  = wtD == 0 ? 0.0 : (wtAp - wtEsa) / (0.015 * wtD)
+wt1   = ta.ema(wtCi, 21)
+wt2   = ta.sma(wt1, 4)
+wtUp  = ta.crossover(wt1, wt2)
+wtDn  = ta.crossunder(wt1, wt2)
+
+// ---------------------------------------------------------------- supertrend, previous day, New York, EMAs
+[stLine, stDir] = ta.supertrend(stFactor, stAtr)
+plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(BLUE, 20) : color.new(RED, 20), 1, plot.style_linebr)
+pdh = request.security(syminfo.tickerid, "D", high[1], lookahead = barmerge.lookahead_on)
+pdl = request.security(syminfo.tickerid, "D", low[1], lookahead = barmerge.lookahead_on)
+bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-1000", "America/New_York"))
+bgcolor(showNy and nyWindow ? color.new(GREY, 92) : na, title = "New York 07:00-10:00")
+plot(showEma ? ta.ema(close, 21) : na, "EMA 21", BLUE, 1)
+plot(showEma ? ta.ema(close, 240) : na, "EMA 240", RED, 1)
+
+// ---------------------------------------------------------------- drawn on the last candle
+var srBoxes = array.new_box()
+var line hiLine = na
+var line loLine = na
+var line f618 = na
+var line f50 = na
+var label f618L = na
+var label f50L = na
+var line pdhL = na
+var line pdlL = na
+var label pdhT = na
+var label pdlT = na
+var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 2, 10, bgcolor = color.new(PANEL, 5), border_color = LINE, border_width = 1, frame_color = LINE, frame_width = 1)
+
+row(int r, string name, string value, color c) =>
+    table.cell(tab, 0, r, name, text_color = GREY, text_halign = text.align_left, text_size = size.small)
+    table.cell(tab, 1, r, value, text_color = c, text_halign = text.align_right, text_size = size.small)
+
+if barstate.islast
+    while array.size(srBoxes) > 0
+        box.delete(array.pop(srBoxes))
+    if showSr and shown > 0
+        for x = 0 to shown - 1
+            array.push(srBoxes, box.new(bar_index - 1, array.get(chTop, x), bar_index, array.get(chBot, x), border_color = color.new(GREY, 70), bgcolor = color.new(GREY, 85), extend = extend.both))
+    line.delete(hiLine)
+    line.delete(loLine)
+    line.delete(f618)
+    line.delete(f50)
+    label.delete(f618L)
+    label.delete(f50L)
+    if showSmc and dir != 0
+        hiLine := line.new(hs, sH, bar_index, sH, color = BLUE, width = 1)
+        loLine := line.new(ls, sL, bar_index, sL, color = BLUE, width = 1)
+        float rng = math.abs(sH - sL)
+        int fromBar = dir == 1 ? hs : ls
+        if showFib618
+            float p618 = dir == 1 ? sH - (rng - rng * 0.618) : sL + (rng - rng * 0.618)
+            f618 := line.new(fromBar, p618, bar_index, p618, color = color.new(SILVER, 30), style = line.style_dashed)
+            f618L := label.new(bar_index + 6, p618, "0.618 (" + str.tostring(p618, format.mintick) + ")", style = label.style_label_left, color = color.new(PANEL, 100), textcolor = SILVER, size = size.small)
+        if showFib50
+            float p50 = dir == 1 ? sH - (rng - rng * 0.5) : sL + (rng - rng * 0.5)
+            f50 := line.new(fromBar, p50, bar_index, p50, color = color.new(SILVER, 30), style = line.style_dashed)
+            f50L := label.new(bar_index + 6, p50, "0.5 (" + str.tostring(p50, format.mintick) + ")", style = label.style_label_left, color = color.new(PANEL, 100), textcolor = SILVER, size = size.small)
+    line.delete(pdhL)
+    line.delete(pdlL)
+    label.delete(pdhT)
+    label.delete(pdlT)
+    if showPd and not na(pdh) and timeframe.isintraday
+        pdhL := line.new(bar_index - 1, pdh, bar_index, pdh, color = color.new(GREY, 20), style = line.style_dotted, extend = extend.both)
+        pdlL := line.new(bar_index - 1, pdl, bar_index, pdl, color = color.new(GREY, 20), style = line.style_dotted, extend = extend.both)
+        pdhT := label.new(bar_index + 6, pdh, "PDH", style = label.style_label_left, color = color.new(PANEL, 100), textcolor = GREY, size = size.small)
+        pdlT := label.new(bar_index + 6, pdl, "PDL", style = label.style_label_left, color = color.new(PANEL, 100), textcolor = GREY, size = size.small)
+    if showTab
+        float upD = na
+        float dnD = na
+        if shown > 0
+            for x = 0 to shown - 1
+                float t = array.get(chTop, x)
+                float b = array.get(chBot, x)
+                if b > close
+                    upD := na(upD) ? (b - close) / atr14 : math.min(upD, (b - close) / atr14)
+                if t < close
+                    dnD := na(dnD) ? (close - t) / atr14 : math.min(dnD, (close - t) / atr14)
+        float zonePos = dir != 0 and sH > sL ? (close - sL) / (sH - sL) : na
+        float htfMin = str.tonumber(htf)
+        string htfName = na(htfMin) ? htf : htfMin < 60 ? htf + "m" : str.tostring(htfMin / 60) + "h"
+        row(0, "Daily trend (bot)", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
+        row(1, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1))
+        row(2, "Structure " + htfName, htfDir == 2 ? "Bullish" : htfDir == 1 ? "Bearish" : "Forming", tc(htfDir == 2, htfDir == 1))
+        row(3, "Zone", na(zonePos) ? "–" : zonePos > 0.5 ? "Premium " + str.tostring(math.round(zonePos * 100)) + "%" : "Discount " + str.tostring(math.round(zonePos * 100)) + "%", na(zonePos) ? GREY : zonePos > 0.5 ? RED : BLUE)
+        row(4, "Squeeze", sqzOn ? "On" : sqFired ? (sqMom > 0 ? "Fired up" : "Fired down") : "Off", sqzOn ? TEXT : sqFired ? tc(sqMom > 0, sqMom < 0) : GREY)
+        row(5, "Momentum", (sqMom > 0 ? "Up" : "Down") + (sqMom > sqMom[1] ? ", rising" : ", falling"), tc(sqMom > 0, sqMom < 0))
+        row(6, "WaveTrend", str.tostring(math.round(wt1)) + (wt1 > 53 ? " overbought" : wt1 < -53 ? " oversold" : "") + (wtUp ? ", cross up" : wtDn ? ", cross down" : ""), wt1 > 53 ? RED : wt1 < -53 ? BLUE : TEXT)
+        row(7, "Supertrend", stDir < 0 ? "Up" : "Down", tc(stDir < 0, stDir > 0))
+        row(8, "ATR 14 / channels", str.tostring(atr14, format.mintick) + "  ↑" + (na(upD) ? "–" : str.tostring(upD, "#.0")) + " ↓" + (na(dnD) ? "–" : str.tostring(dnD, "#.0")), TEXT)
+        row(9, "New York 07:00-10:00", nyWindow ? "Now" : "–", nyWindow ? BLUE : GREY)
+
+// ---------------------------------------------------------------- alerts
+alertcondition(isBos, "BOS", "Lumn Desk: BOS")
+alertcondition(isChoch, "CHoCH", "Lumn Desk: CHoCH")
+alertcondition(gapMitigated, "Gap traded into", "Lumn Desk: a fair value gap was traded into")
+alertcondition(resBroken, "Resistance broken", "Lumn Desk: resistance channel broken")
+alertcondition(supBroken, "Support broken", "Lumn Desk: support channel broken")
+alertcondition(sqFired, "Squeeze fired", "Lumn Desk: the squeeze fired")
+alertcondition(trend != trend[1], "Daily trend changed", "Lumn Desk: the bot's daily trend changed")
