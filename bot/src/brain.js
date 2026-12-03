@@ -25,6 +25,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { candles15, smcStructure } from "./sentinel_logic.js";
+import { POSTED, assess, newObs, settle, summarise, trackObs } from "./reads.js";
 
 const PRICE_URL = "https://api.gold-api.com/price/XAU";
 const MAP_URL = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/brain.json";
@@ -46,6 +47,8 @@ export class Brain extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS m1 (t INTEGER PRIMARY KEY, p REAL)");
+    // observations and reads (src/reads.js); done = 1 once settled, u = when last changed
+    this.sql.exec("CREATE TABLE IF NOT EXISTS rec (id TEXT PRIMARY KEY, kind TEXT, variant TEXT, done INTEGER, u INTEGER, data TEXT)");
   }
 
   // The heartbeat: tick, then book the next minute. A failed tick never stops it.
@@ -54,15 +57,25 @@ export class Brain extends DurableObject {
   }
 
   async fetch(req) {
+    const url = req ? new URL(req.url) : null;
     // POST /admin/brain/dispatch-test: start the trade watch once, to check GH_TOKEN
-    if (req && new URL(req.url).pathname === "/admin/brain/dispatch-test" && req.method === "POST") {
+    if (url?.pathname === "/admin/brain/dispatch-test" && req.method === "POST") {
       return Response.json({ github_status: await this.dispatch() });
+    }
+    // GET /admin/brain/export?since=<ms>: settled observations and reads, for sentinel_log.py
+    if (url?.pathname === "/admin/brain/export") {
+      const since = Number(url.searchParams.get("since") || 0);
+      const rows = this.sql.exec("SELECT kind, u, data FROM rec WHERE done = 1 AND u > ? ORDER BY u LIMIT 2000", since).toArray()
+        .map((r) => ({ kind: r.kind, u: r.u, ...JSON.parse(r.data), _hi: undefined, _lo: undefined }));
+      return Response.json({ now: Date.now(), rows });
     }
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 1_000);
     const st = (await this.ctx.storage.get("st")) || {};
     const rows = this.sql.exec("SELECT COUNT(*) AS n, MAX(t) AS t FROM m1").toArray()[0];
+    const open = this.sql.exec("SELECT kind, COUNT(*) AS n FROM rec WHERE done = 0 GROUP BY kind").toArray();
     return Response.json({ minutes_stored: rows.n, last_minute: rows.t && new Date(rows.t).toISOString(), ...st, map: undefined,
-                           map_generated: st.map?.generated, levels: st.map?.levels?.length });
+                           map_generated: st.map?.generated, levels: st.map?.levels?.length,
+                           open: Object.fromEntries(open.map((r) => [r.kind, r.n])), record: summarise(this.closedReads()) });
   }
 
   priceAt(t) {
@@ -180,12 +193,21 @@ export class Brain extends DurableObject {
     }
     for (const id of Object.keys(st.lv)) if (!seen.has(id)) delete st.lv[id];
 
-    // proactive entry reads, and the record of the ones already made
-    events.push(...this.manageReads(st, p, now, atr));
-    if (turn && !st.read) {
-      const r = this.entryRead(turn, p, map, st, now, atr);
-      if (r) { st.read = r; events.push({ kind: "read", pri: 3, text: r.text }); }
+    // proactive entry reads: settle the open ones, follow every observation, then read this turn
+    events.push(...this.manageReads(p, now));
+    this.trackObservations(p, now);
+    if (turn) {
+      const { features, plans, skip } = assess({ ...turn, m15: st.m15?.dir }, p, map, st.lv, now, atr);
+      const o = newObs(turn, features, plans, skip, now);
+      this.putRec(o.id, "obs", null, 0, now, o);
+      for (const [v, plan] of Object.entries(plans)) {
+        if (!plan || this.sql.exec("SELECT 1 FROM rec WHERE kind = 'read' AND variant = ? AND done = 0", v).toArray().length) continue;
+        const r = { id: `read:${v}:${now}`, variant: v, obs: o.id, t: o.t, ...plan };
+        this.putRec(r.id, "read", v, 0, now, r);
+        if (v === POSTED) events.push({ kind: "read", pri: 3, text: this.readText(r, features, turn, map) });
+      }
     }
+    if (minute % (60 * MIN) === 0) this.sql.exec("DELETE FROM rec WHERE done = 1 AND u < ?", now - 30 * 24 * 60 * MIN);
 
     // sudden moves
     const p5 = this.priceAt(minute - 5 * MIN);
@@ -260,62 +282,52 @@ export class Brain extends DurableObject {
     await this.ctx.storage.put("st", st);
   }
 
-  // Reads the chart for an entry when a 15-minute BOS or CHoCH prints: price must have
-  // just come back to a level from the trade's side (a pullback into support in an
-  // uptrend, a retest of a broken level), the daily trend (or, with no daily trend, the
-  // hourly structure) must agree, the stop must sit beyond the level and the 15-minute
-  // structure, and there must be room to the next opposing level. Unproven: every read
-  // is tracked to its stop or target and kept in the Sentinel's own record.
-  entryRead(turn, p, map, st, now, atr) {
-    const d = turn.d;
-    const bias = map.trend || map.structure?.dir || 0;
-    if (bias !== d) return null;
-    const near = (map.levels || []).filter((lv) => {
-      const m = st.lv[lv.id];
-      if (!m?.last || now - m.last.t > 90 * MIN || m.last.from !== d) return false;
-      return d > 0 ? lv.hi < p + 0.05 * atr : lv.lo > p - 0.05 * atr;
-    }).sort((a, b) => (d > 0 ? b.hi - a.hi : a.lo - b.lo));
-    const lv = near[0];
-    if (!lv) return null;
-    const stop = d > 0 ? Math.min(lv.lo, turn.low) - 0.1 * atr : Math.max(lv.hi, turn.high) + 0.1 * atr;
-    const risk = (p - stop) * d;
-    if (!(risk >= 0.2 * atr && risk <= 1.5 * atr)) return null;
-    const next = (map.levels || []).filter((x) => (d > 0 ? x.lo > p : x.hi < p))
-      .sort((a, b) => (d > 0 ? a.lo - b.lo : b.hi - a.hi))[0];
-    const room = next ? ((d > 0 ? next.lo : next.hi) - p) * d / risk : Infinity;
-    if (room < 1.5) return null;
-    const rr = Math.min(2, room);
-    const target = p + d * rr * risk;
-    const retest = st.lv[lv.id]?.broke && now - st.lv[lv.id].broke.t < 8 * 60 * MIN && st.lv[lv.id].broke.d === d;
-    const why = [
-      map.trend ? `daily trend ${word(map.trend)}` : `hourly structure ${d > 0 ? "bullish" : "bearish"}`,
-      retest ? `retested the ${lv.label} it broke (${zone(lv)})` : `pulled back into the ${lv.label} (${zone(lv)})`,
-      turn.kind === "turn" ? `then turned ${word(d)} on the 15-minute chart (a close beyond the last three candles)`
-        : `then printed a 15-minute ${turn.kind} ${word(d)}`,
-      next ? `room to the ${next.label} at ${zone(next)}` : "no level in the way",
-    ];
-    if (map.trend && map.structure?.dir === d) why.splice(1, 0, "hourly structure agrees");
-    const rec = st.record || { n: 0, sumR: 0, wins: 0 };
-    const text = `**Entry read: ${d > 0 ? "LONG" : "SHORT"} near ${fmt(p)}**, stop ${fmt(stop)}, target ${fmt(target)} (${rr.toFixed(1)}R). `
-      + `Why: ${why.join("; ")}. Record so far: ${rec.n ? `${rec.n} reads, ${(rec.sumR / rec.n >= 0 ? "+" : "")}${(rec.sumR / rec.n).toFixed(2)}R average` : "none closed yet"} (unproven, tracked).`;
-    return { d, entry: p, stop, target, risk, t: now, why: why.join("; "), text };
+  putRec(id, kind, variant, done, now, data) {
+    this.sql.exec("INSERT OR REPLACE INTO rec (id, kind, variant, done, u, data) VALUES (?, ?, ?, ?, ?, ?)",
+      id, kind, variant, done, now, JSON.stringify(data));
   }
 
-  manageReads(st, p, now, atr) {
-    const r = st.read;
-    if (!r) return [];
-    const hitStop = (p - r.stop) * r.d <= 0, hitTarget = (p - r.target) * r.d >= 0, expired = now - r.t > 24 * 60 * MIN;
-    if (!hitStop && !hitTarget && !expired) return [];
-    const exit = hitStop ? r.stop : hitTarget ? r.target : p;
-    const R = ((exit - r.entry) * r.d - 0.35) / r.risk;     // $0.35 a trade, as in every gold test
-    const rec = (st.record ||= { n: 0, sumR: 0, wins: 0 });
-    rec.n += 1; rec.sumR += R; if (R > 0) rec.wins += 1;
-    (st.reads ||= []).unshift({ ...r, text: undefined, exit, R, closed: now });
-    st.reads = st.reads.slice(0, 200);
-    st.read = null;
-    const how = hitStop ? "stopped out" : hitTarget ? "reached its target" : "closed after 24 hours";
-    return [{ kind: "read", pri: 3, text: `The ${r.d > 0 ? "long" : "short"} read from ${new Date(r.t).toISOString().slice(11, 16)} UTC ${how}: `
-      + `${R >= 0 ? "+" : ""}${R.toFixed(2)}R. Record: ${rec.n} reads, ${rec.wins} won, ${(rec.sumR / rec.n >= 0 ? "+" : "")}${(rec.sumR / rec.n).toFixed(2)}R average.` }];
+  closedReads() {
+    return this.sql.exec("SELECT data FROM rec WHERE kind = 'read' AND done = 1").toArray().map((r) => JSON.parse(r.data));
+  }
+
+  trackObservations(p, now) {
+    for (const r of this.sql.exec("SELECT id, data FROM rec WHERE kind = 'obs' AND done = 0").toArray()) {
+      const o = JSON.parse(r.data);
+      const done = trackObs(o, p, now);
+      this.putRec(o.id, "obs", null, done ? 1 : 0, now, o);
+    }
+  }
+
+  // Unproven reads: each is followed to its stop or target (or 24 hours). Only V1's are posted.
+  manageReads(p, now) {
+    const out = [];
+    for (const row of this.sql.exec("SELECT data FROM rec WHERE kind = 'read' AND done = 0").toArray()) {
+      const c = settle(JSON.parse(row.data), p, now);
+      if (!c) continue;
+      this.putRec(c.id, "read", c.variant, 1, now, c);
+      if (c.variant !== POSTED) continue;
+      const rec = summarise(this.closedReads())[POSTED];
+      const how = c.how === "stop" ? "stopped out" : c.how === "target" ? "reached its target" : "closed after 24 hours";
+      out.push({ kind: "read", pri: 3, text: `The ${c.d > 0 ? "long" : "short"} read from ${c.t.slice(11, 16)} UTC ${how}: `
+        + `${c.R >= 0 ? "+" : ""}${c.R.toFixed(2)}R. Record: ${rec.n} reads, ${rec.won} won, ${rec.avg_r >= 0 ? "+" : ""}${rec.avg_r.toFixed(2)}R average.` });
+    }
+    return out;
+  }
+
+  readText(r, f, turn, map) {
+    const d = r.d;
+    const why = [
+      map.trend ? `daily trend ${word(map.trend)}` : `hourly structure ${d > 0 ? "bullish" : "bearish"}`,
+      ...(map.trend && map.structure?.dir === d ? ["hourly structure agrees"] : []),
+      `${f.retest ? "retested the" : "pulled back into the"} ${f.level_label} (${f.level_lo === f.level_hi ? fmt(f.level_lo) : `${fmt(f.level_lo)}-${fmt(f.level_hi)}`})`,
+      turn.kind === "turn" ? `then turned ${word(d)} on the 15-minute chart (a close beyond the last three candles)`
+        : `then printed a 15-minute ${turn.kind} ${word(d)}`,
+      f.next_label ? `room to the ${f.next_label}` : "no level in the way",
+    ];
+    const rec = summarise(this.closedReads())[POSTED];
+    return `**Entry read: ${d > 0 ? "LONG" : "SHORT"} near ${fmt(r.entry)}**, stop ${fmt(r.stop)}, target ${fmt(r.target)} (${r.rr.toFixed(1)}R). `
+      + `Why: ${why.join("; ")}. Record so far: ${rec.n ? `${rec.n} reads, ${rec.avg_r >= 0 ? "+" : ""}${rec.avg_r.toFixed(2)}R average` : "none closed yet"} (unproven, tracked).`;
   }
 
   context(lv, side, map) {

@@ -48,7 +48,10 @@ CHoCH or a close beyond the last three candles), with the daily trend agreeing,
 a stop beyond the level and room to the next opposing level, it posts an entry
 read with entry, stop, target and its reasons. These reads are unproven: each
 is followed to its stop or target (or 24 hours) and kept in the Sentinel's own
-record, which every read and close quotes. Trades for members are still decided
+record, which every read and close quotes. Four more variants and a control are
+tracked silently beside it, and every 15-minute turn is logged with its context
+and what price did over the next 24 hours (`src/reads.js`, `research/SENTINEL.md`);
+`sentinel_log.py` copies them into `data/sentinel/` every three hours. Trades for members are still decided
 by the hourly run.
 
 Secrets: `BRAIN_WEBHOOK` (the channel it posts to) and, optionally, `GH_TOKEN`, a
