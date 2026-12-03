@@ -36,15 +36,15 @@
   "fail_count": 0,
   "guardrails": {
     "inside_day": {
-      "dd": 0.32,
+      "dd": 0.0,
       "level": "ok",
-      "n": 2,
-      "streak": 1
+      "n": 0,
+      "streak": 0
     },
     "trend": {
-      "dd": 0.51,
+      "dd": 0.0,
       "level": "ok",
-      "n": 3,
+      "n": 0,
       "streak": 0
     }
   },
@@ -108,14 +108,14 @@
   },
   "idea": null,
   "last_daily_k_end": "2026-12-02T22:00:00+00:00",
-  "last_h1": "2026-12-03T14:00:00+00:00",
+  "last_h1": "2026-12-03T15:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
     "posts": 0,
     "skipped": 0,
-    "started": "2026-12-03T15:06:15.431866+00:00"
+    "started": "2026-12-03T16:06:32.089176+00:00"
   },
   "markets": {
     "btc": {
@@ -123,7 +123,7 @@
       "fail_count": 0,
       "idea": null,
       "last_daily_k_end": "2026-12-02T22:00:00+00:00",
-      "last_h1": "2026-12-03T14:00:00+00:00"
+      "last_h1": "2026-12-03T15:00:00+00:00"
     },
     "eth": {
       "announced": {
@@ -147,7 +147,7 @@
         "triggered": true
       },
       "last_daily_k_end": "2026-12-02T22:00:00+00:00",
-      "last_h1": "2026-12-03T14:00:00+00:00"
+      "last_h1": "2026-12-03T15:00:00+00:00"
     }
   },
   "near_miss": {
