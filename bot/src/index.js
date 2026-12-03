@@ -244,8 +244,21 @@ async function admin(req, env) {
   return new Response("Not found", { status: 404 });
 }
 
+export { Brain } from "./brain.js";
+
+const sentinel = (env) => env.BRAIN.get(env.BRAIN.idFromName("gold"));
+
 export default {
+  // Every minute: the Sentinel reads gold and reacts (src/brain.js).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sentinel(env).tick());
+  },
+
   async fetch(req, env, ctx) {
+    if (new URL(req.url).pathname === "/admin/brain") {
+      if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Forbidden", { status: 403 });
+      return sentinel(env).fetch(req);
+    }
     if (new URL(req.url).pathname.startsWith("/admin/")) return admin(req, env);
     if (req.method !== "POST") return new Response("LumnFx bot", { status: 200 });
     const signature = req.headers.get("x-signature-ed25519");

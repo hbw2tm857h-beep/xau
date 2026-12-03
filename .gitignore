@@ -12,3 +12,4 @@ data/volume/gc_daily_yahoo.csv
 
 # Twelve Data candles for round 42: not redistributable, never committed
 data/ict_td/
+bot/.dev.vars
