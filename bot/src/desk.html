@@ -89,6 +89,30 @@
   .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
   .empty { color: var(--muted); padding: 18px 14px; text-align: left !important; white-space: normal; }
 
+  .loghead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; }
+  .loghead .seg { margin-bottom: 16px; }
+  .logsum { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .logsum b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .log { list-style: none; margin: 0; padding: 0; }
+  .log .day { display: flex; justify-content: space-between; gap: 12px; padding: 18px 0 8px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .log .day b { color: var(--text); font-weight: 600; }
+  .log .day .tot { font-variant-numeric: tabular-nums; }
+  .trade { display: grid; grid-template-columns: 4px 1fr auto; gap: 0 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0;
+           border-bottom: 1px solid var(--line); padding: 12px 4px 12px 0; color: var(--text); font: inherit; cursor: pointer; }
+  .trade:hover { background: var(--raise); }
+  .trade:focus-visible { outline: 2px solid var(--up); outline-offset: -2px; }
+  .trade .bar { align-self: stretch; border-radius: 2px; background: var(--faint); }
+  .trade.win .bar { background: var(--up); } .trade.loss .bar { background: var(--down); }
+  .trade .what { min-width: 0; }
+  .trade .title { font-weight: 600; font-size: 15px; }
+  .trade .title .mk { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; margin-right: 8px; vertical-align: 1px; }
+  .trade .title .side { font-weight: 500; color: var(--muted); }
+  .trade .detail { color: var(--muted); font-size: 13px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .trade .detail .tag { color: var(--faint); }
+  .trade .res { text-align: right; font-variant-numeric: tabular-nums; }
+  .trade .res .r { font-weight: 700; font-size: 16px; }
+  .trade .res .usd { color: var(--muted); font-size: 13px; }
+  .more { margin-top: 14px; background: var(--raise); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px 16px; font: 600 14px Archivo, sans-serif; cursor: pointer; }
   footer { margin-top: 48px; color: var(--faint); font-size: 13px; max-width: 70ch; }
   footer p { margin: 0 0 8px; }
 
@@ -172,14 +196,19 @@
     </section>
 
     <section aria-labelledby="log-h">
-      <h2 id="log-h">Closed trades</h2>
-      <p class="sub">The latest 30, newest first.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th scope="col">Closed</th><th scope="col" class="l wide">Book</th><th scope="col" class="l">Idea</th><th scope="col" class="l wide">Side</th><th scope="col">R</th><th scope="col">P&amp;L</th></tr></thead>
-          <tbody id="logtable"></tbody>
-        </table>
+      <div class="loghead">
+        <div>
+          <h2 id="log-h">Trading history</h2>
+          <p class="sub" id="logsub">Newest first, grouped by day. Select a trade to see it on the chart.</p>
+        </div>
+        <div class="seg" id="logscope" role="group" aria-label="Which trades">
+          <button type="button" data-scope="book" aria-pressed="true">This book</button>
+          <button type="button" data-scope="all" aria-pressed="false">All books</button>
+        </div>
       </div>
+      <div class="logsum" id="logsum"></div>
+      <ol class="log" id="log"></ol>
+      <button type="button" class="more" id="logmore" hidden>Show more</button>
     </section>
 
     <footer>
@@ -234,19 +263,42 @@
   // ---- books: each a list of closed trades with an R, turned into a compounding balance
   function tierOf(s) { const t = nursery?.strategies?.[s || "trend"]?.tier || "live"; return ["candidate", "shadow", "live"].includes(t) ? t : "live"; }
   function label(s) { return nursery?.strategies?.[s || "trend"]?.label || s; }
+  // plain names for the journal's strategies, markets and exits
+  const clean = (s) => String(s || "").replace(/\s*\((failed test, )?tracking\)/, "").replace(/,? ?(gold|15-minute gold|hourly gold)$/i, (m) => m);
+  const MARKETS = { gold: "Gold", xagusd: "Silver", eurusd: "EUR/USD", gbpusd: "GBP/USD", eurjpy: "EUR/JPY", usdjpy: "USD/JPY", btc: "Bitcoin",
+                    eth: "Ether", spy: "SPY", qqq: "QQQ", dia: "DIA", iwm: "IWM", ndx: "Nasdaq 100", wti: "WTI" };
+  function marketOf(s, symbol) {
+    if (symbol) return { "BTC/USD": "btc", "ETH/USD": "eth" }[symbol] || symbol.toLowerCase();
+    const pre = { btc_: "btc", eth_: "eth", gbpusd_: "gbpusd", eurusd_: "eurusd", eurjpy_: "eurjpy", usdjpy_: "usdjpy", wti_: "wti", ndx_noise: "qqq", ndx_: "ndx", silver: "xagusd" };
+    for (const [k, v] of Object.entries(pre)) if (s.startsWith(k)) return v;
+    return "gold";
+  }
+  function outcome(how, r) {
+    if (how === "target" || how === "h4_target") return "Hit target";
+    if (how === "stop") return r > 0.05 ? "Took half at TP1, rest stopped at entry" : Math.abs(r) <= 0.05 ? "Stopped at breakeven" : "Stopped out";
+    return { ib_close: "Closed at the day's end", time_exit: "Closed on time", ibs_exit: "Closed on its exit signal", noise_exit: "Closed at the session's end",
+             m15_close: "Closed by its exit rule", factory_exit: "Closed by its exit rule", "24h": "Closed after 24 hours", "10 days": "Closed after 10 days" }[how] || "Closed";
+  }
+  const dur = (ms) => { const m = Math.round(ms / 60e3); return m < 60 ? `${m}m` : m < 2880 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ""}`.trim() : `${Math.round(m / 1440)} days`; };
+  const pxm = (v, mk) => v == null ? "–" : Number(v).toLocaleString("en-US", { minimumFractionDigits: mk === "gbpusd" || mk === "eurusd" ? 5 : 2, maximumFractionDigits: mk === "gbpusd" || mk === "eurusd" ? 5 : 2 });
+
   function bookTrades() {
     const out = Object.fromEntries(BOOKS.map((b) => [b.id, []]));
     for (const j of journal || []) {
       if (j.pre_tracking || j.r == null || !j.exit_time) continue;
       const s = j.strategy || "trend", tier = tierOf(s);
-      const t = { t: Date.parse(j.exit_time), r: j.r, mult: HALF[s] || 1, idea: label(s), d: j.dir, market: s };
+      const t = { t: Date.parse(j.exit_time), r: j.r, mult: HALF[s] || 1, idea: label(s), d: j.dir, strategy: s,
+                  market: marketOf(s, j.symbol), entry: j.entry, exit: j.exit, opened: Date.parse(j.entry_time || j.sig_time),
+                  how: outcome(j.how, j.r), research: tier === "candidate" };
       (tier === "candidate" ? out.candidates : out.members).push(t);
     }
     for (const r of data?.reads || []) {
       if (!r.done || r.R == null) continue;
-      out[r.variant]?.push({ t: Date.parse(r.closed), r: r.R, mult: 1, idea: `${r.how === "target" ? "Target" : r.how === "stop" ? "Stop" : "24h"}, ${r.rr?.toFixed?.(1) ?? "2.0"}R plan`, d: r.d });
+      out[r.variant]?.push({ t: Date.parse(r.closed), r: r.R, mult: 1, idea: BOOKS.find((b) => b.id === r.variant)?.name || r.variant, d: r.d,
+                             market: "gold", entry: r.entry, exit: r.exit, opened: Date.parse(r.t), how: outcome(r.how, r.R), research: true });
     }
-    for (const a of data?.adds || []) out.adds.push({ t: Date.parse(a.closed), r: a.R, mult: 1, idea: `Add at ${px(a.px)}, ${a.how}`, d: a.d });
+    for (const a of data?.adds || []) out.adds.push({ t: Date.parse(a.closed), r: a.R, mult: 1, idea: "Add at TP1 (shadow)", d: a.d,
+                                                      market: "gold", entry: a.px, exit: a.exit, opened: Date.parse(a.opened), how: outcome(a.how, a.R), research: true });
     return out;
   }
   function run(trades) {
@@ -327,13 +379,63 @@
       `<tr><td>${esc(b)}</td><td class="l">${d > 0 ? "Long" : "Short"}</td><td>${px(e)}</td><td class="wide">${px(s)}</td><td class="wide">${px(t)}</td><td class="wide">${px(now ?? p)}</td>` +
       `<td class="${cls(R)}">${sgn(R)}</td><td class="${cls(usd)}">${money(usd)}</td></tr>`).join("")
       : `<tr><td class="empty" colspan="8">Nothing open right now.</td></tr>`;
-    const all = BOOKS.flatMap((b) => results[b.id].trades.map((t) => ({ ...t, book: b.name })))
-      .sort((a, b) => b.t - a.t).slice(0, 30);
-    $("logtable").innerHTML = all.length ? all.map((t) =>
-      `<tr><td>${when(t.t)}</td><td class="l wide">${esc(t.book)}</td><td class="l idea">${esc(t.idea)}</td><td class="l wide">${t.d > 0 ? "Long" : t.d < 0 ? "Short" : "–"}</td>` +
-      `<td class="${cls(t.r)}">${sgn(t.r)}</td><td class="${cls(t.pnl)}">${money(t.pnl)}</td></tr>`).join("")
-      : `<tr><td class="empty" colspan="6">No closed trades yet.</td></tr>`;
+    drawLog(results);
   }
+
+  let logScope = "book", logLimit = 40;
+  try { logScope = localStorage.getItem("deskLogScope") || "book"; } catch (e) { /* fine */ }
+  function drawLog(results) {
+    const pool = logScope === "all"
+      ? BOOKS.flatMap((b) => results[b.id].trades.map((t) => ({ ...t, book: b.name })))
+      : results[selected].trades.map((t) => ({ ...t, book: BOOKS.find((b) => b.id === selected).name }));
+    const all = [...pool].sort((a, b) => b.t - a.t);
+    for (const btn of $("logscope").querySelectorAll("button")) btn.setAttribute("aria-pressed", String(btn.dataset.scope === logScope));
+    const n = all.length, won = all.filter((t) => t.r > 0).length, totR = all.reduce((a, t) => a + t.r * t.mult, 0), pnl = all.reduce((a, t) => a + t.pnl, 0);
+    $("logsub").textContent = logScope === "all" ? "Every book, newest first, grouped by day. Select a trade to see it on the chart."
+      : `${BOOKS.find((b) => b.id === selected).name}, newest first, grouped by day. Select a trade to see it on the chart.`;
+    $("logsum").innerHTML = n ? `<span><b>${n}</b> trade${n === 1 ? "" : "s"}</span><span><b>${won}</b> won (${Math.round(won / n * 100)}%)</span>`
+      + `<span>Total <b class="${cls(totR)}">${sgn(totR)}R</b></span><span>P&amp;L <b class="${cls(pnl)}">${money(pnl)}</b></span>` : "";
+    const days = new Map();
+    for (const t of all.slice(0, logLimit)) {
+      const k = new Date(t.t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+      if (!days.has(k)) days.set(k, []);
+      days.get(k).push(t);
+    }
+    const today = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+    const yest = new Date(Date.now() - 864e5).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+    let html = "", i = 0;
+    for (const [k, ts] of days) {
+      const dR = ts.reduce((a, t) => a + t.r * t.mult, 0), dP = ts.reduce((a, t) => a + t.pnl, 0);
+      html += `<li class="day"><b>${k === today ? "Today" : k === yest ? "Yesterday" : k}</b><span class="tot"><span class="${cls(dR)}">${sgn(dR)}R</span> · ${money(dP)}</span></li>`;
+      for (const t of ts) {
+        const idx = i++, res = t.r > 0.05 ? "win" : t.r < -0.05 ? "loss" : "flat";
+        const time = new Date(t.t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+        html += `<li><button type="button" class="trade ${res}" data-i="${idx}">`
+          + `<span class="bar"></span><span class="what"><span class="title"><span class="mk">${esc(MARKETS[t.market] || t.market || "Gold")}</span>${esc(clean(t.idea))} <span class="side">${t.d > 0 ? "long" : "short"}</span></span>`
+          + `<span class="detail">${pxm(t.entry, t.market)} to ${pxm(t.exit, t.market)} · ${esc(t.how || "Closed")}${t.opened ? ` · held ${dur(t.t - t.opened)}` : ""} · closed ${time}`
+          + `${logScope === "all" ? ` · <span class="tag">${esc(t.book)}</span>` : t.research ? ` · <span class="tag">research</span>` : ""}</span></span>`
+          + `<span class="res"><span class="r ${cls(t.r)}">${sgn(t.r)}R</span><br><span class="usd">${money(t.pnl)}</span></span></button></li>`;
+      }
+    }
+    $("log").innerHTML = html || `<li class="empty">No closed trades in this book yet.</li>`;
+    $("log")._trades = all.slice(0, logLimit);
+    $("logmore").hidden = all.length <= logLimit;
+  }
+  $("logscope").addEventListener("click", (e) => {
+    const sc = e.target.closest("button")?.dataset.scope;
+    if (!sc) return;
+    logScope = sc; logLimit = 40;
+    try { localStorage.setItem("deskLogScope", sc); } catch (err) { /* fine */ }
+    render();
+  });
+  $("logmore").addEventListener("click", () => { logLimit += 40; render(); });
+  $("log").addEventListener("click", (e) => {
+    const b = e.target.closest(".trade");
+    if (!b) return;
+    const t = $("log")._trades[Number(b.dataset.i)];
+    window.deskFocus?.(t.market, t.opened || t.t, t.t, t);
+    document.querySelector(".chartsec").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 
   function drawBooks(results) {
     $("books").innerHTML = BOOKS.map((b) => `<button type="button" data-id="${b.id}" aria-pressed="${b.id === selected}">${b.name}</button>`).join("");
