@@ -1,0 +1,176 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// Based on "SMC Structures and FVG" by LudoGH68 (MPL 2.0).
+// Improved for LumnFx (research/srsmc_v2.py, round 49): structure comes from confirmed swing
+// points, and each swing can be broken once, so a trend no longer prints a BOS on every
+// candle; the structure extends with the move; fair value gaps are read on the three candles
+// just closed (not one candle late) and must be at least 0.1 ATR wide. Shows the 0.618 and
+// 0.5 levels of the current structure. Colours are Lumn's.
+
+//@version=6
+indicator("SMC Structures and FVG (improved)", "SMC+", overlay = true, max_bars_back = 1000, max_lines_count = 100, max_labels_count = 100, max_boxes_count = 50)
+
+k          = input.int(3, "Swing strength", minval = 1, maxval = 10, tooltip = "Candles on each side of a swing high or low")
+minGapAtr  = input.float(0.1, "Minimum gap (x ATR 14)", minval = 0, step = 0.05)
+keepGaps   = input.int(5, "Gaps kept", minval = 1, maxval = 20)
+history    = input.int(10, "Breaks shown", minval = 1, maxval = 40)
+showFib618 = input.bool(true, "Show 0.618")
+showFib50  = input.bool(true, "Show 0.5")
+bosCol     = input.color(#a9b6b2, "BOS")
+chochCol   = input.color(#4fd1a8, "CHoCH")
+structCol  = input.color(#00a37f, "Current structure")
+bullCol    = input.color(color.new(#008a6c, 58), "Bullish gap")
+bearCol    = input.color(color.new(#ff6b4a, 70), "Bearish gap")
+mitCol     = input.color(color.new(#8b9a96, 78), "Mitigated gap")
+
+a14 = ta.sma(ta.tr(true), 14)
+hiBefore = ta.highest(high, k)[k + 1]   // the k candles before the candle k back
+hiAfter  = ta.highest(high, k)          // the k candles after it
+loBefore = ta.lowest(low, k)[k + 1]
+loAfter  = ta.lowest(low, k)
+
+// ---------------------------------------------------------------- fair value gaps
+var gapBoxes  = array.new_box()
+var gapDir    = array.new_int()
+var gapBorn   = array.new_int()
+var gapTouch  = array.new_bool()
+bool gapMitigated = false
+
+for x = array.size(gapBoxes) - 1 to 0
+    if array.size(gapBoxes) == 0
+        break
+    box g = array.get(gapBoxes, x)
+    if array.get(gapBorn, x) < bar_index
+        int d = array.get(gapDir, x)
+        bool gone = d == 1 ? low <= box.get_bottom(g) : high >= box.get_top(g)
+        if gone
+            box.delete(g)
+            array.remove(gapBoxes, x)
+            array.remove(gapDir, x)
+            array.remove(gapBorn, x)
+            array.remove(gapTouch, x)
+        else
+            bool into = d == 1 ? low < box.get_top(g) : high > box.get_bottom(g)
+            if into and not array.get(gapTouch, x)
+                array.set(gapTouch, x, true)
+                box.set_bgcolor(g, mitCol)
+                gapMitigated := true
+            box.set_right(g, bar_index)
+
+if bar_index >= 2 and not na(a14)
+    bool bull = low - high[2] >= minGapAtr * a14
+    bool bear = not bull and low[2] - high >= minGapAtr * a14
+    if bull or bear
+        float top = bull ? low : low[2]
+        float bot = bull ? high[2] : high
+        array.push(gapBoxes, box.new(bar_index - 2, top, bar_index, bot, border_color = color.new(color.white, 100), bgcolor = bull ? bullCol : bearCol, text = "FVG", text_color = color.new(color.white, 25), text_size = size.small))
+        array.push(gapDir, bull ? 1 : -1)
+        array.push(gapBorn, bar_index)
+        array.push(gapTouch, false)
+        while array.size(gapBoxes) > keepGaps + 1
+            box.delete(array.shift(gapBoxes))
+            array.shift(gapDir)
+            array.shift(gapBorn)
+            array.shift(gapTouch)
+
+// ---------------------------------------------------------------- swings and structure
+var float swHp = na
+var int   swHi = na
+var bool  swHb = true
+var float swLp = na
+var int   swLi = na
+var bool  swLb = true
+var int   dir = 0          // 2 bullish, 1 bearish, as the original codes it
+var float sH = na
+var float sL = na
+var int   hs = na
+var int   ls = na
+var breakLines  = array.new_line()
+var breakLabels = array.new_label()
+bool isBos = false
+bool isChoch = false
+
+if bar_index >= 2 * k
+    if high[k] > hiBefore and high[k] >= hiAfter
+        swHp := high[k]
+        swHi := bar_index - k
+        swHb := false
+    if low[k] < loBefore and low[k] <= loAfter
+        swLp := low[k]
+        swLi := bar_index - k
+        swLb := false
+
+addBreak(int x1, float price, string kind) =>
+    color c = kind == "CHoCH" ? chochCol : bosCol
+    array.push(breakLines, line.new(x1, price, bar_index, price, color = c, width = 1))
+    array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), price, kind, style = label.style_none, textcolor = c, size = size.small))
+    if array.size(breakLines) > history
+        line.delete(array.shift(breakLines))
+        label.delete(array.shift(breakLabels))
+
+if not swHb and close > swHp
+    swHb := true
+    string kind = dir == 2 ? "BOS" : "CHoCH"
+    addBreak(swHi, swHp, kind)
+    isBos := kind == "BOS"
+    isChoch := kind == "CHoCH"
+    dir := 2
+    int lowAt = swHi
+    for j = 0 to bar_index - swHi
+        if low[j] < low[bar_index - lowAt]
+            lowAt := bar_index - j
+    ls := lowAt
+    sL := low[bar_index - lowAt]
+    hs := bar_index
+    sH := high
+else if not swLb and close < swLp
+    swLb := true
+    string kind = dir == 1 ? "BOS" : "CHoCH"
+    addBreak(swLi, swLp, kind)
+    isBos := kind == "BOS"
+    isChoch := kind == "CHoCH"
+    dir := 1
+    int highAt = swLi
+    for j = 0 to bar_index - swLi
+        if high[j] > high[bar_index - highAt]
+            highAt := bar_index - j
+    hs := highAt
+    sH := high[bar_index - highAt]
+    ls := bar_index
+    sL := low
+else if dir == 2 and high > sH
+    sH := high
+    hs := bar_index
+else if dir == 1 and low < sL
+    sL := low
+    ls := bar_index
+
+// ---------------------------------------------------------------- the current structure and its levels
+var line hiLine = na
+var line loLine = na
+var line f618 = na
+var line f50 = na
+var label f618L = na
+var label f50L = na
+if barstate.islast and dir != 0
+    line.delete(hiLine)
+    line.delete(loLine)
+    line.delete(f618)
+    line.delete(f50)
+    label.delete(f618L)
+    label.delete(f50L)
+    hiLine := line.new(hs, sH, bar_index, sH, color = structCol, width = 2)
+    loLine := line.new(ls, sL, bar_index, sL, color = structCol, width = 2)
+    float rng = math.abs(sH - sL)
+    int fromBar = dir == 1 ? hs : ls
+    if showFib618
+        float p618 = dir == 1 ? sH - (rng - rng * 0.618) : sL + (rng - rng * 0.618)
+        f618 := line.new(fromBar, p618, bar_index, p618, color = #4fd1a8, style = line.style_dashed)
+        f618L := label.new(bar_index + 8, p618, "0.618 (" + str.tostring(p618, format.mintick) + ")", style = label.style_none, textcolor = #4fd1a8, size = size.small)
+    if showFib50
+        float p50 = dir == 1 ? sH - (rng - rng * 0.5) : sL + (rng - rng * 0.5)
+        f50 := line.new(fromBar, p50, bar_index, p50, color = #00a37f, style = line.style_dashed)
+        f50L := label.new(bar_index + 8, p50, "0.5 (" + str.tostring(p50, format.mintick) + ")", style = label.style_none, textcolor = #00a37f, size = size.small)
+
+alertcondition(isBos, "BOS", "BOS")
+alertcondition(isChoch, "CHoCH", "CHoCH")
+alertcondition(gapMitigated, "FVG mitigated", "FVG mitigated")

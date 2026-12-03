@@ -3,7 +3,7 @@
 // FVG), each on its own timeframe or the chart's, and EMA 21 and 240. Gold ticks
 // every 3 seconds and every indicator is recalculated on the forming candle,
 // as TradingView does on a live bar. Served at /desk/chart.js.
-import { ema, smc, srChannels } from "./indicators.js";
+import { ema, smc, smcV2, srChannels, srChannelsV2 } from "./indicators.js";
 
 const $ = (id) => document.getElementById(id);
 const MIN = 60e3;
@@ -19,7 +19,8 @@ const COL = {
 };
 const FIB_COL = { 0.786: "#7fd8bb", 0.705: "#ff8f72", 0.618: "#4fd1a8", 0.5: "#00a37f", 0.382: "#a9b6b2" };
 
-let P = { market: "gold", tf: "15m", srTf: "1h", smcTf: "chart", sr: true, smc: true, ema: true, bot: true };
+let P = { market: "gold", tf: "15m", srTf: "1h", smcTf: "chart", sr: true, smc: true, ema: true, bot: true, srVer: "original", smcVer: "original" };
+const VERS = [["original", "Original"], ["improved", "Improved"]];
 try { P = { ...P, ...JSON.parse(localStorage.getItem("deskChart") || "{}") }; } catch (e) { /* defaults */ }
 const save = () => { try { localStorage.setItem("deskChart", JSON.stringify(P)); } catch (e) { /* fine */ } };
 
@@ -154,7 +155,7 @@ function draw(fast = false) {
   const last = cs[cs.length - 1];
   if (P.sr && last) {
     const src = (P.srTf === "chart" ? cs : candles(tfMin(P.srTf))).slice(-MAX_BARS);
-    const chs = srChannels(src);
+    const chs = P.srVer === "improved" ? srChannelsV2(src) : srChannels(src);
     ind.sr = chs.length;
     for (const ch of chs) {
       const res = ch.bottom > last.c, sup = ch.top < last.c;
@@ -164,7 +165,7 @@ function draw(fast = false) {
   if (P.smc && last) {
     const src = (P.smcTf === "chart" ? cs : candles(tfMin(P.smcTf))).slice(-MAX_BARS);
     if (src.length > 12) {
-      const r = smc(src, { fibs: [0.618, 0.5] }), T = (i) => src[Math.max(0, Math.min(src.length - 1, i))].t;
+      const r = (P.smcVer === "improved" ? smcV2 : smc)(src, { fibs: [0.618, 0.5] }), T = (i) => src[Math.max(0, Math.min(src.length - 1, i))].t;
       ind.smc = r;
       for (const g of r.gaps) {
         items.boxes.push({ t0: T(g.from), t1: Infinity, top: g.top, bottom: g.bottom, label: "FVG",
@@ -229,10 +230,10 @@ function legend(bar) {
   const rows = [`<div class="row"><span class="sym">${m.name} · ${P.tf} · ${m.src || ""}</span>`
     + `O <b style="color:${col}">${fmt(b.open, dp)}</b> H <b style="color:${col}">${fmt(b.high, dp)}</b> L <b style="color:${col}">${fmt(b.low, dp)}</b> C <b style="color:${col}">${fmt(b.close, dp)}</b> `
     + `<b style="color:${col}">${ch >= 0 ? "+" : ""}${fmt(ch, dp)}</b></div>`];
-  if (P.sr) rows.push(`<div class="row">S/R channels 10 High/Low 5 1 6 290 · ${P.srTf === "chart" ? P.tf : P.srTf} <b>${ind?.sr ?? 0} shown</b></div>`);
+  if (P.sr) rows.push(`<div class="row">S/R channels ${P.srVer === "improved" ? "improved (1 ATR wide, 2+ pivots, rejections)" : "10 High/Low 5 1 6 290"} · ${P.srTf === "chart" ? P.tf : P.srTf} <b>${ind?.sr ?? 0} shown</b></div>`);
   if (P.smc) {
     const s = ind?.smc?.structure, lb = ind?.smc?.breaks?.at(-1);
-    rows.push(`<div class="row">SMC structures and FVG · ${P.smcTf === "chart" ? P.tf : P.smcTf} `
+    rows.push(`<div class="row">SMC structures and FVG${P.smcVer === "improved" ? " improved (swings, gaps over 0.1 ATR)" : ""} · ${P.smcTf === "chart" ? P.tf : P.smcTf} `
       + (s ? `<b style="color:${s.dir === 2 ? COL.up : s.dir === 1 ? COL.down : COL.muted}">${s.dir === 2 ? "bullish" : s.dir === 1 ? "bearish" : "forming"}</b>` : "")
       + (lb ? ` · last ${lb.kind} ${lb.d > 0 ? "up" : "down"} at ${fmt(lb.price, dp)}` : "") + `</div>`);
   }
@@ -243,6 +244,9 @@ function toolbar() {
   $("tfs").innerHTML = TFS.map(([n]) => `<button type="button" data-tf="${n}" aria-pressed="${n === P.tf}">${n}</button>`).join("");
   for (const [id, key] of [["tf-sr", "srTf"], ["tf-smc", "smcTf"]]) {
     $(id).innerHTML = IND_TFS.map(([v, l]) => `<option value="${v}"${P[key] === v ? " selected" : ""}>${l}</option>`).join("");
+  }
+  for (const [id, key] of [["ver-sr", "srVer"], ["ver-smc", "smcVer"]]) {
+    $(id).innerHTML = VERS.map(([v, l]) => `<option value="${v}"${P[key] === v ? " selected" : ""}>${l}</option>`).join("");
   }
   $("on-sr").checked = P.sr; $("on-smc").checked = P.smc; $("on-ema").checked = P.ema; $("on-bot").checked = P.bot;
   const d = S.data, ms = [{ id: "gold", name: "Gold", price: d.price, dp: 2, open: !d.closed }, ...(d.watch || [])];
@@ -270,7 +274,7 @@ $("markets").addEventListener("click", (e) => {
   P.market = id; save(); shown = []; draw(); window.deskRefresh?.();
 });
 for (const [id, key] of [["on-sr", "sr"], ["on-smc", "smc"], ["on-ema", "ema"], ["on-bot", "bot"]]) $(id).addEventListener("change", (e) => { P[key] = e.target.checked; save(); draw(); });
-for (const [id, key] of [["tf-sr", "srTf"], ["tf-smc", "smcTf"]]) $(id).addEventListener("change", (e) => { P[key] = e.target.value; save(); draw(); });
+for (const [id, key] of [["tf-sr", "srTf"], ["tf-smc", "smcTf"], ["ver-sr", "srVer"], ["ver-smc", "smcVer"]]) $(id).addEventListener("change", (e) => { P[key] = e.target.value; save(); draw(); });
 
 // ---------------------------------------------------------------- data from the main script, and live ticks
 function ingest() {

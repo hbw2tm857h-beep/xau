@@ -1,0 +1,112 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// Based on "Support Resistance Channels" by LonesomeTheBlue (MPL 2.0).
+// Improved for LumnFx (research/srsmc_v2.py, round 49): channels are sized by ATR so they
+// mean the same on every timeframe, need at least two pivots, and are scored on recent
+// rejections (a candle that trades into the channel and closes back out on the side it came
+// from) instead of on every touch. Colours are Lumn's.
+
+//@version=6
+indicator("S/R Channels (improved)", "SR+", overlay = true, max_bars_back = 1000, max_boxes_count = 20)
+
+prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, tooltip = "Candles on each side of a pivot")
+widthAtr  = input.float(1.0, "Maximum width (x ATR 50)", minval = 0.1, step = 0.1)
+minPivots = input.int(2, "Minimum pivots in a channel", minval = 1)
+loopback  = input.int(290, "Loopback", minval = 100, maxval = 400)
+halfLife  = input.int(100, "Rejection half-life (candles)", minval = 10)
+maxShown  = input.int(6, "Channels shown", minval = 1, maxval = 10)
+resCol    = input.color(color.new(#ff6b4a, 85), "Resistance")
+supCol    = input.color(color.new(#4fd1a8, 85), "Support")
+inCol     = input.color(color.new(#8b9a96, 82), "Price inside")
+
+a50 = ta.sma(ta.tr(true), 50)
+ph  = ta.pivothigh(high, prd, prd)
+pl  = ta.pivotlow(low, prd, prd)
+
+var vals  = array.new_float()
+var locs  = array.new_int()
+var chTop = array.new_float()
+var chBot = array.new_float()
+
+if (not na(ph) or not na(pl)) and not na(a50)
+    array.unshift(vals, not na(ph) ? ph : pl)
+    array.unshift(locs, bar_index)
+    while array.size(locs) > 0 and bar_index - array.get(locs, array.size(locs) - 1) > loopback
+        array.pop(vals)
+        array.pop(locs)
+    cw = widthAtr * a50
+    candS = array.new_float()
+    candH = array.new_float()
+    candL = array.new_float()
+    n = array.size(vals)
+    for x = 0 to n - 1
+        float lo = array.get(vals, x)
+        float hi = lo
+        int num = 0
+        for y = 0 to n - 1
+            float cpp = array.get(vals, y)
+            float w = cpp <= hi ? hi - cpp : cpp - lo
+            if w <= cw
+                lo := math.min(lo, cpp)
+                hi := math.max(hi, cpp)
+                num += 1
+        if num >= minPivots
+            float s = 0.0
+            for j = 0 to math.min(loopback, bar_index - 1)
+                bool fromAbove = close[j + 1] > hi and low[j] <= hi and close[j] > hi
+                bool fromBelow = close[j + 1] < lo and high[j] >= lo and close[j] < lo
+                if fromAbove or fromBelow
+                    s += math.pow(0.5, j / (halfLife * 1.0))
+            array.push(candS, 20 * num + 10 * s)
+            array.push(candH, hi)
+            array.push(candL, lo)
+    array.clear(chTop)
+    array.clear(chBot)
+    while array.size(candS) > 0 and array.size(chTop) < 10
+        int best = 0
+        if array.size(candS) > 1
+            for x = 1 to array.size(candS) - 1
+                if array.get(candS, x) > array.get(candS, best)
+                    best := x
+        float hh = array.get(candH, best)
+        float ll = array.get(candL, best)
+        array.push(chTop, hh)
+        array.push(chBot, ll)
+        for x = array.size(candS) - 1 to 0
+            float a = array.get(candH, x)
+            float b = array.get(candL, x)
+            if (a <= hh and a >= ll) or (b <= hh and b >= ll)
+                array.remove(candS, x)
+                array.remove(candH, x)
+                array.remove(candL, x)
+
+// breaks, as the original: only when the close is outside every shown channel
+shown = math.min(maxShown, array.size(chTop))
+bool inside = false
+bool resBroken = false
+bool supBroken = false
+if shown > 0
+    for x = 0 to shown - 1
+        if close <= array.get(chTop, x) and close >= array.get(chBot, x)
+            inside := true
+    if not inside
+        for x = 0 to shown - 1
+            if close[1] <= array.get(chTop, x) and close > array.get(chTop, x)
+                resBroken := true
+            if close[1] >= array.get(chBot, x) and close < array.get(chBot, x)
+                supBroken := true
+
+var boxes = array.new_box()
+if barstate.islast
+    while array.size(boxes) > 0
+        box.delete(array.pop(boxes))
+    if shown > 0
+        for x = 0 to shown - 1
+            float t = array.get(chTop, x)
+            float b = array.get(chBot, x)
+            color c = b > close ? resCol : t < close ? supCol : inCol
+            array.push(boxes, box.new(bar_index - 1, t, bar_index, b, border_color = color.new(c, 40), bgcolor = c, extend = extend.both))
+
+plotshape(resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(#4fd1a8, 0), size = size.tiny)
+plotshape(supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(#ff6b4a, 0), size = size.tiny)
+alertcondition(resBroken, "Resistance broken", "Resistance broken")
+alertcondition(supBroken, "Support broken", "Support broken")

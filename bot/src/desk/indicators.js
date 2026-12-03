@@ -138,3 +138,110 @@ export function smc(c, { lookback = 10, history = 10, keep = 5, fibs = [0.786, 0
     allGaps: gaps,
   };
 }
+
+// ---------------------------------------------------------------- improved versions (research/srsmc_v2.py, round 49)
+// The same two indicators with the faults found in porting them fixed: channels
+// sized by ATR, needing two pivots, scored on recent rejections; structure from
+// confirmed swings (one break per swing), extending with the move; gaps read on
+// time with a 0.1 ATR minimum. Matches research/srsmc_v2.py.
+
+function atr(c, n) {
+  const out = new Array(c.length).fill(NaN);
+  let sum = 0;
+  const tr = c.map((x, i) => {
+    const pc = i ? c[i - 1].c : c[0].c;
+    return Math.max(x.h - x.l, Math.abs(x.h - pc), Math.abs(x.l - pc));
+  });
+  for (let i = 0; i < c.length; i++) {
+    sum += tr[i];
+    if (i >= n) sum -= tr[i - n];
+    if (i >= n) out[i] = sum / n;
+  }
+  return out;
+}
+
+export function srChannelsV2(c, { prd = 10, loopback = 290, shown = 6, widthAtr = 1.0, minPivots = 2, halfLife = 100, rejectPts = 10 } = {}) {
+  const n = c.length, h = c.map((x) => x.h), l = c.map((x) => x.l), cl = c.map((x) => x.c);
+  const ph = pivots(h, prd, true), pl = pivots(l, prd, false), a50 = atr(c, 50);
+  const vals = [], locs = [];
+  let chans = [];
+  for (let i = 0; i < n; i++) {
+    const isPh = !Number.isNaN(ph[i]), isPl = !Number.isNaN(pl[i]);
+    if (!(isPh || isPl) || !Number.isFinite(a50[i])) continue;
+    vals.unshift(isPh ? ph[i] : pl[i]); locs.unshift(i);
+    while (locs.length && i - locs[locs.length - 1] > loopback) { vals.pop(); locs.pop(); }
+    const cw = widthAtr * a50[i], j0 = Math.max(1, i - loopback);
+    const cand = [];
+    for (let x = 0; x < vals.length; x++) {
+      let lo = vals[x], hi = vals[x], num = 0;
+      for (const cpp of vals) {
+        const w = cpp <= hi ? hi - cpp : cpp - lo;
+        if (w <= cw) { lo = Math.min(lo, cpp); hi = Math.max(hi, cpp); num++; }
+      }
+      if (num < minPivots) continue;
+      let s = 0;
+      for (let j = j0; j <= i; j++) {
+        const above = cl[j - 1] > hi && l[j] <= hi && cl[j] > hi, below = cl[j - 1] < lo && h[j] >= lo && cl[j] < lo;
+        if (above || below) s += 0.5 ** ((i - j) / halfLife);
+      }
+      cand.push([20 * num + rejectPts * s, hi, lo]);
+    }
+    chans = [];
+    let pool = cand;
+    while (pool.length && chans.length < 10) {
+      const best = pool.reduce((a, b) => (b[0] > a[0] ? b : a));
+      const [, hh, ll] = best;
+      chans.push({ top: hh, bottom: ll });
+      pool = pool.filter((z) => !((z[1] <= hh && z[1] >= ll) || (z[2] <= hh && z[2] >= ll)));
+    }
+  }
+  return chans.slice(0, shown);
+}
+
+export function smcV2(c, { k = 3, keep = 5, minGapAtr = 0.1, history = 10, fibs = [0.786, 0.705, 0.618, 0.5, 0.382] } = {}) {
+  const n = c.length, h = c.map((x) => x.h), l = c.map((x) => x.l), cl = c.map((x) => x.c), a14 = atr(c, 14);
+  const breaks = [], gaps = [];
+  let live = [], swH = null, swL = null, dir = 0, sH = NaN, sL = NaN, hs = 0, ls = 0;
+  const maxOf = (a, i0, i1) => { let m = -Infinity; for (let j = i0; j <= i1; j++) m = Math.max(m, a[j]); return m; };
+  const minOf = (a, i0, i1) => { let m = Infinity; for (let j = i0; j <= i1; j++) m = Math.min(m, a[j]); return m; };
+  for (let i = 0; i < n; i++) {
+    if (i >= 2 && Number.isFinite(a14[i])) {
+      if (l[i] - h[i - 2] >= minGapAtr * a14[i]) { gaps.push({ d: 1, bottom: h[i - 2], top: l[i], from: i - 2, at: i, gone: null, touched: null }); live.push(gaps.length - 1); }
+      else if (l[i - 2] - h[i] >= minGapAtr * a14[i]) { gaps.push({ d: -1, bottom: h[i], top: l[i - 2], from: i - 2, at: i, gone: null, touched: null }); live.push(gaps.length - 1); }
+      while (live.length > keep + 1) gaps[live.shift()].gone = i;
+    }
+    for (const gi of [...live]) {
+      const g = gaps[gi];
+      if (g.at === i) continue;
+      if (g.d === 1) {
+        if (l[i] <= g.bottom) { g.gone = i; g.touched ??= i; live = live.filter((x) => x !== gi); } else if (l[i] < g.top && g.touched === null) g.touched = i;
+      } else if (h[i] >= g.top) { g.gone = i; g.touched ??= i; live = live.filter((x) => x !== gi); } else if (h[i] > g.bottom && g.touched === null) g.touched = i;
+    }
+    if (i >= 2 * k) {
+      const p = i - k;
+      if (h[p] > maxOf(h, p - k, p - 1) && h[p] >= maxOf(h, p + 1, i)) swH = { price: h[p], at: p, broken: false };
+      if (l[p] < minOf(l, p - k, p - 1) && l[p] <= minOf(l, p + 1, i)) swL = { price: l[p], at: p, broken: false };
+    }
+    if (swH && !swH.broken && cl[i] > swH.price) {
+      swH.broken = true;
+      breaks.push({ d: 1, kind: dir === 2 ? "BOS" : "CHoCH", price: swH.price, from: swH.at, to: i });
+      dir = 2;
+      ls = swH.at; for (let j = swH.at; j <= i; j++) if (l[j] < l[ls]) ls = j;
+      sL = l[ls]; hs = i; sH = h[i];
+    } else if (swL && !swL.broken && cl[i] < swL.price) {
+      swL.broken = true;
+      breaks.push({ d: -1, kind: dir === 1 ? "BOS" : "CHoCH", price: swL.price, from: swL.at, to: i });
+      dir = 1;
+      hs = swL.at; for (let j = swL.at; j <= i; j++) if (h[j] > h[hs]) hs = j;
+      sH = h[hs]; ls = i; sL = l[i];
+    } else if (dir === 2 && h[i] > sH) { sH = h[i]; hs = i; }
+    else if (dir === 1 && l[i] < sL) { sL = l[i]; ls = i; }
+  }
+  const range = Math.abs(sH - sL);
+  return {
+    breaks: breaks.slice(-history), allBreaks: breaks,
+    structure: { dir, high: sH, low: sL, hs, ls },
+    fibs: dir ? fibs.map((f) => ({ f, price: dir === 1 ? sH - (range - range * f) : sL + (range - range * f), from: dir === 1 ? hs : ls })) : [],
+    gaps: live.map((x) => gaps[x]), allGaps: gaps,
+  };
+}
