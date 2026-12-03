@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-03T12:41:00.582078+00:00",
- "last_candle": "2026-12-03T11:00:00+00:00",
- "price": 3737.06,
- "atr_h1": 17.08,
+ "generated": "2026-12-03T13:06:21.818376+00:00",
+ "last_candle": "2026-12-03T12:00:00+00:00",
+ "price": 3751.82,
+ "atr_h1": 17.56,
  "trend": 0,
  "structure": {
   "dir": 1,
-  "high": 3745.74,
-  "low": 3636.67
+  "high": 3759.82,
+  "low": 3646.57
  },
  "levels": [
   {
@@ -67,17 +67,17 @@
    "label": "previous day low"
   },
   {
-   "id": "sh:3745.74",
+   "id": "sh:3759.82",
    "kind": "structure",
-   "lo": 3745.74,
-   "hi": 3745.74,
+   "lo": 3759.82,
+   "hi": 3759.82,
    "label": "hourly structure high"
   },
   {
-   "id": "sl:3636.67",
+   "id": "sl:3646.57",
    "kind": "structure",
-   "lo": 3636.67,
-   "hi": 3636.67,
+   "lo": 3646.57,
+   "hi": 3646.57,
    "label": "hourly structure low"
   },
   {
@@ -99,6 +99,13 @@
    "kind": "fvg",
    "lo": 3665.02,
    "hi": 3691.4,
+   "label": "bullish hourly fair value gap"
+  },
+  {
+   "id": "fvg:3699.24-3721.35",
+   "kind": "fvg",
+   "lo": 3699.24,
+   "hi": 3721.35,
    "label": "bullish hourly fair value gap"
   }
  ],
