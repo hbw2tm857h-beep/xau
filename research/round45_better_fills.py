@@ -132,7 +132,7 @@ def main():
                 gains.setdefault(pn, []).append(x - tr["r"])
                 if pn != R37.OLD[0]:
                     total += 1
-                    filled += x != 0.0
+                    filled += int(x != 0.0)
                     live_r.append(tr["r"])
                     new_r.append(x)
         allg = [g for pn, _, _ in R37.PERIODS for g in gains.get(pn, [])]
@@ -142,6 +142,11 @@ def main():
         line = (f"{v}: live {st.mean(live_r):+.3f}R vs {st.mean(new_r):+.3f}R a trade, gain {m:+.3f}R, p={p:.2g}, "
                 f"filled or kept {filled}/{total} | " + " | ".join(parts) + f" | {'PASS' if ok else 'fail'}")
         print(line)
+        # descriptive, not a test: the live R of trades whose price came back vs those that ran away
+        came = [lr for lr, nr in zip(live_r, new_r) if nr != 0.0]
+        ran = [lr for lr, nr in zip(live_r, new_r) if nr == 0.0]
+        if came and ran:
+            print(f"    live R where price came back {st.mean(came):+.3f} ({len(came)}), where it never did {st.mean(ran):+.3f} ({len(ran)})")
         rows.append({"variant": v, "live": round(st.mean(live_r), 3), "new": round(st.mean(new_r), 3),
                      "gain": round(m, 3), "p": f"{p:.2g}", "filled": filled, "total": total, "periods": parts,
                      "verdict": "PASS" if ok else "fail"})
