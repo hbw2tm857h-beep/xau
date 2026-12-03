@@ -1,6 +1,7 @@
 // The Sentinel: the bot's always-on reading of gold between hourly runs.
 //
-// A Durable Object woken every minute by the Worker's cron. It reads spot gold
+// A Durable Object that wakes itself every minute with its own alarm (no cron
+// trigger needed; GET /admin/brain starts it if it has ever stopped). It reads spot gold
 // (gold-api.com, free, no key), keeps three days of minute prices in its own
 // SQLite storage, builds 15-minute candles from them and runs the SMC structure
 // logic of round 43 (research/srsmc_lab.py) on them live. Against the map the
@@ -47,7 +48,13 @@ export class Brain extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS m1 (t INTEGER PRIMARY KEY, p REAL)");
   }
 
+  // The heartbeat: tick, then book the next minute. A failed tick never stops it.
+  async alarm() {
+    try { await this.tick(); } finally { await this.ctx.storage.setAlarm(Math.floor(Date.now() / MIN) * MIN + MIN + 5_000); }
+  }
+
   async fetch() {
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 1_000);
     const st = (await this.ctx.storage.get("st")) || {};
     const rows = this.sql.exec("SELECT COUNT(*) AS n, MAX(t) AS t FROM m1").toArray()[0];
     return Response.json({ minutes_stored: rows.n, last_minute: rows.t && new Date(rows.t).toISOString(), ...st, map: undefined,
@@ -106,14 +113,28 @@ export class Brain extends DurableObject {
     const smc = smcStructure(c15);
     const last = smc[smc.length - 1];
     st.m15 = last ? { dir: last.dir, high: last.high, low: last.low } : null;
+    let turn = null;     // a 15-minute BOS or CHoCH on the candle that has just closed
     if (last?.ev && c15.length > 40 && c15[c15.length - 1].t > (st.lastStructT || 0)) {
       st.lastStructT = c15[c15.length - 1].t;
       const e = last.ev;
+      turn = { ...e, low: last.low, high: last.high };
       const meaning = e.kind === "CHoCH"
         ? `the first sign of a turn ${word(e.d)} on the 15-minute chart`
         : `the 15-minute move ${word(e.d)} carries on`;
       const withTrend = map.trend && e.d === map.trend ? ", with the daily trend" : map.trend ? ", against the daily trend" : "";
-      events.push({ kind: "structure", pri: 2, text: `15-minute ${e.kind} ${word(e.d)} through ${fmt(e.level)}: ${meaning}${withTrend}.` });
+      // the script prints a BOS on every candle of a run, so BOS posts wait two hours
+      if (e.kind === "CHoCH" || !this.recent(st, `bos:${e.d}`, 120, now)) {
+        if (e.kind === "BOS") st.sent[`bos:${e.d}`] = now;
+        events.push({ kind: "structure", pri: 2, text: `15-minute ${e.kind} ${word(e.d)} through ${fmt(e.level)}: ${meaning}${withTrend}.` });
+      }
+    }
+    // a short-term turn: the closed 15-minute candle closes beyond the extreme of the three before it
+    const k = c15.length - 1;
+    if (!turn && k >= 4 && c15[k].t > (st.lastTurnT || 0)) {
+      st.lastTurnT = c15[k].t;
+      const prev = c15.slice(k - 3, k), four = c15.slice(k - 3, k + 1);
+      if (c15[k].c > Math.max(...prev.map((x) => x.h))) turn = { d: 1, kind: "turn", low: Math.min(...four.map((x) => x.l)), high: c15[k].h };
+      else if (c15[k].c < Math.min(...prev.map((x) => x.l))) turn = { d: -1, kind: "turn", low: c15[k].l, high: Math.max(...four.map((x) => x.h)) };
     }
 
     // levels
@@ -126,11 +147,13 @@ export class Brain extends DurableObject {
       const ctx = this.context(lv, m.side || pos, map);
       if (pos === 0 || (m.touch === null && m.side && pos === m.side && dist < 0.02 * atr)) {
         if (!m.touch) m.touch = { t: now, from: m.side };
+        m.last = { t: now, from: m.side };          // kept after a rejection clears m.touch: entry reads use it
       } else if (m.side && pos !== m.side && dist > BREAK_ATR * atr) {
         if (!this.recent(st, `break:${lv.id}`, COOLDOWN.break, now)) {
           st.sent[`break:${lv.id}`] = now;
           events.push({ kind: "break", pri: 2, text: `Broke ${word(pos)} through the ${lv.label} at ${zone(lv)}${ctx.breakNote}.` });
         }
+        m.broke = { t: now, d: pos };
         m.side = pos; m.touch = null;
       } else if (m.touch && pos === m.touch.from && dist > REJECT_ATR * atr) {
         if (now - m.touch.t < 45 * MIN && !this.recent(st, `rejection:${lv.id}`, COOLDOWN.rejection, now)) {
@@ -152,6 +175,13 @@ export class Brain extends DurableObject {
       }
     }
     for (const id of Object.keys(st.lv)) if (!seen.has(id)) delete st.lv[id];
+
+    // proactive entry reads, and the record of the ones already made
+    events.push(...this.manageReads(st, p, now, atr));
+    if (turn && !st.read) {
+      const r = this.entryRead(turn, p, map, st, now, atr);
+      if (r) { st.read = r; events.push({ kind: "read", pri: 3, text: r.text }); }
+    }
 
     // sudden moves
     const p5 = this.priceAt(minute - 5 * MIN);
@@ -224,6 +254,64 @@ export class Brain extends DurableObject {
     if (wake) await this.wakeWatch(st, now);
     for (const [k, t] of Object.entries(st.sent)) if (typeof t === "number" && now - t > 2 * 24 * 60 * MIN) delete st.sent[k];
     await this.ctx.storage.put("st", st);
+  }
+
+  // Reads the chart for an entry when a 15-minute BOS or CHoCH prints: price must have
+  // just come back to a level from the trade's side (a pullback into support in an
+  // uptrend, a retest of a broken level), the daily trend (or, with no daily trend, the
+  // hourly structure) must agree, the stop must sit beyond the level and the 15-minute
+  // structure, and there must be room to the next opposing level. Unproven: every read
+  // is tracked to its stop or target and kept in the Sentinel's own record.
+  entryRead(turn, p, map, st, now, atr) {
+    const d = turn.d;
+    const bias = map.trend || map.structure?.dir || 0;
+    if (bias !== d) return null;
+    const near = (map.levels || []).filter((lv) => {
+      const m = st.lv[lv.id];
+      if (!m?.last || now - m.last.t > 90 * MIN || m.last.from !== d) return false;
+      return d > 0 ? lv.hi < p + 0.05 * atr : lv.lo > p - 0.05 * atr;
+    }).sort((a, b) => (d > 0 ? b.hi - a.hi : a.lo - b.lo));
+    const lv = near[0];
+    if (!lv) return null;
+    const stop = d > 0 ? Math.min(lv.lo, turn.low) - 0.1 * atr : Math.max(lv.hi, turn.high) + 0.1 * atr;
+    const risk = (p - stop) * d;
+    if (!(risk >= 0.2 * atr && risk <= 1.5 * atr)) return null;
+    const next = (map.levels || []).filter((x) => (d > 0 ? x.lo > p : x.hi < p))
+      .sort((a, b) => (d > 0 ? a.lo - b.lo : b.hi - a.hi))[0];
+    const room = next ? ((d > 0 ? next.lo : next.hi) - p) * d / risk : Infinity;
+    if (room < 1.5) return null;
+    const rr = Math.min(2, room);
+    const target = p + d * rr * risk;
+    const retest = st.lv[lv.id]?.broke && now - st.lv[lv.id].broke.t < 8 * 60 * MIN && st.lv[lv.id].broke.d === d;
+    const why = [
+      map.trend ? `daily trend ${word(map.trend)}` : `hourly structure ${d > 0 ? "bullish" : "bearish"}`,
+      retest ? `retested the ${lv.label} it broke (${zone(lv)})` : `pulled back into the ${lv.label} (${zone(lv)})`,
+      turn.kind === "turn" ? `then turned ${word(d)} on the 15-minute chart (a close beyond the last three candles)`
+        : `then printed a 15-minute ${turn.kind} ${word(d)}`,
+      next ? `room to the ${next.label} at ${zone(next)}` : "no level in the way",
+    ];
+    if (map.trend && map.structure?.dir === d) why.splice(1, 0, "hourly structure agrees");
+    const rec = st.record || { n: 0, sumR: 0, wins: 0 };
+    const text = `**Entry read: ${d > 0 ? "LONG" : "SHORT"} near ${fmt(p)}**, stop ${fmt(stop)}, target ${fmt(target)} (${rr.toFixed(1)}R). `
+      + `Why: ${why.join("; ")}. Record so far: ${rec.n ? `${rec.n} reads, ${(rec.sumR / rec.n >= 0 ? "+" : "")}${(rec.sumR / rec.n).toFixed(2)}R average` : "none closed yet"} (unproven, tracked).`;
+    return { d, entry: p, stop, target, risk, t: now, why: why.join("; "), text };
+  }
+
+  manageReads(st, p, now, atr) {
+    const r = st.read;
+    if (!r) return [];
+    const hitStop = (p - r.stop) * r.d <= 0, hitTarget = (p - r.target) * r.d >= 0, expired = now - r.t > 24 * 60 * MIN;
+    if (!hitStop && !hitTarget && !expired) return [];
+    const exit = hitStop ? r.stop : hitTarget ? r.target : p;
+    const R = ((exit - r.entry) * r.d - 0.35) / r.risk;     // $0.35 a trade, as in every gold test
+    const rec = (st.record ||= { n: 0, sumR: 0, wins: 0 });
+    rec.n += 1; rec.sumR += R; if (R > 0) rec.wins += 1;
+    (st.reads ||= []).unshift({ ...r, text: undefined, exit, R, closed: now });
+    st.reads = st.reads.slice(0, 200);
+    st.read = null;
+    const how = hitStop ? "stopped out" : hitTarget ? "reached its target" : "closed after 24 hours";
+    return [{ kind: "read", pri: 3, text: `The ${r.d > 0 ? "long" : "short"} read from ${new Date(r.t).toISOString().slice(11, 16)} UTC ${how}: `
+      + `${R >= 0 ? "+" : ""}${R.toFixed(2)}R. Record: ${rec.n} reads, ${rec.wins} won, ${(rec.sumR / rec.n >= 0 ? "+" : "")}${(rec.sumR / rec.n).toFixed(2)}R average.` }];
   }
 
   context(lv, side, map) {

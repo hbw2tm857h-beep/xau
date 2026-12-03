@@ -11,8 +11,8 @@ DISCORD_APP_ID = "1573780915195482252"        # from the developer portal, Gener
 DISCORD_PUBLIC_KEY = "2a32a61ef556285149500aa308280c64e3563dd3f9dbc73fac270d7fd03b3ad9"    # from the developer portal, General Information (public, not a secret)
 GUILD_ID = "1573090531838402742"
 
-# The Sentinel (src/brain.js): an always-on Durable Object that reads gold every
-# minute and reacts between the hourly runs. Its posts go to BRAIN_WEBHOOK; with
+# The Sentinel (src/brain.js): an always-on Durable Object that wakes itself every
+# minute with its own alarm, reads gold and reacts between the hourly runs. Its posts go to BRAIN_WEBHOOK; with
 # GH_TOKEN (a fine-grained token, Actions: write on this repo) it also starts the
 # trade watch when an open trade nears its stop, target or entry.
 [[durable_objects.bindings]]
@@ -22,6 +22,3 @@ class_name = "Brain"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Brain"]
-
-[triggers]
-crons = ["* * * * *"]

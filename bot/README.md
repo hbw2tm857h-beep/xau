@@ -33,15 +33,22 @@ run commits; `src/data.js` mirrors `track_record.py`, so the bot and
 
 ## The Sentinel (`src/brain.js`)
 
-An always-on Durable Object in the same Worker, woken every minute by the cron
-trigger in `wrangler.toml`. It reads spot gold from gold-api.com, keeps three
+An always-on Durable Object in the same Worker that wakes itself every minute
+with its own alarm (the free plan's five cron triggers are all in use). It reads spot gold from gold-api.com, keeps three
 days of minute prices, runs round 43's SMC structure logic on 15-minute candles
 built from them (`src/sentinel_logic.js`, checked against
 `research/srsmc_lab.py` on 4,000 candles: identical), and watches the map the
 hourly run publishes in `brain.json` (`brain.py`). It posts as things happen:
 price nearing, breaking or rejecting a level, a 15-minute BOS or CHoCH, sudden
 moves, news before and after, the session opens, and the open trade nearing or
-reaching its stop, target or entry. It reads and warns; trades are still decided
+reaching its stop, target or entry. It also reads the chart for entries on its own: when price has just come back
+to a level from the trade's side (a pullback into support in an uptrend, a
+retest of a level it broke) and the 15-minute chart turns that way (a BOS,
+CHoCH or a close beyond the last three candles), with the daily trend agreeing,
+a stop beyond the level and room to the next opposing level, it posts an entry
+read with entry, stop, target and its reasons. These reads are unproven: each
+is followed to its stop or target (or 24 hours) and kept in the Sentinel's own
+record, which every read and close quotes. Trades for members are still decided
 by the hourly run.
 
 Secrets: `BRAIN_WEBHOOK` (the channel it posts to) and, optionally, `GH_TOKEN`, a
