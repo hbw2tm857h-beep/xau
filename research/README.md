@@ -1218,3 +1218,9 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 | P2 add half at TP1, stop at entry, target 3R | +0.030R | 0.077 | +0.001 | +0.048 | +0.068 | +0.088 | fail, near miss |
 
 **0 of 4 passed.** Cutting slow trades loses in every period: slow starters recover often enough that cutting them costs more than it saves, so round 45's split is not something a rule can act on early. Adding half at TP1 and letting it run to 3R is positive in all four periods, including the sealed 2004-07 (+0.09R), but small and not below the bar. It is the lead to watch. hypotheses_tested rises from 1,633 to 1,637 (recorded here only).
+
+## Round 48: the risk mix across the three gold streams (3 Dec 2026)
+
+`round48_sizing.py`, `round48_results.json`, `round48_log.txt`. Pre-registered and committed before it was run. Trend at 1, inside-day (I) and the 4-hour trigger (H) each at 0-1 in quarters, 25 mixes, judged on return per worst drawdown (MAR) on one account. Trades: the live code's replay, 720 trend (+0.182R), 722 inside-day (+0.103R), 526 four-hour (+0.139R). Monthly correlation: trend and inside-day 0.08, trend and four-hour 0.41, inside-day and four-hour 0.03.
+
+Search 2008-18 picked I 0, H 1 (MAR 5.66 against today's 4.61). Hold-out 2019-26: it made more (+121.0R against +83.6R) with a larger drawdown (12.0R against 8.2R), so MAR was slightly lower (10.11 against 10.19), and clearly lower in 2019-22 (2.66 against 4.11). **Not proposed: today's mix (I 0.5, H 0) stays.** More total R is available from the four-hour trigger at the cost of deeper drawdowns and up to 2.0R open at once instead of 1.5R; that is a risk appetite choice, not a better mix. hypotheses_tested rises by 25, from 1,637 to 1,662 (recorded here only).
