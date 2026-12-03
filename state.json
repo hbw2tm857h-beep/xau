@@ -36,15 +36,15 @@
   "fail_count": 0,
   "guardrails": {
     "inside_day": {
-      "dd": 0.0,
+      "dd": 0.32,
       "level": "ok",
-      "n": 0,
-      "streak": 0
+      "n": 2,
+      "streak": 1
     },
     "trend": {
-      "dd": 0.0,
+      "dd": 0.51,
       "level": "ok",
-      "n": 0,
+      "n": 3,
       "streak": 0
     }
   },
