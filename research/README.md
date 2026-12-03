@@ -1205,3 +1205,16 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 `guardrails.py` now runs after every hourly check: a live drawdown or losing streak beyond the 95th percentile is a warning and beyond the 99th an alarm, posted once per change to the staff reports channel. The weekly gate still decides demotion.
 
 **Part B, the same-direction cap** (skip a new gold trade while one is open the same way; inside-day at half risk): it skips 140 of 1,442 trades and costs 13.5% of total R (167.8R to 145.2R), and the worst drawdown does not fall (18.3R to 18.9R). It met the bar (at least 20% less drawdown for at most 10% of R) only in 2025-26. **Not proposed.** hypotheses_tested rises from 1,632 to 1,633 (recorded here only).
+
+## Round 47: follow-through, cut the trades that don't run and add to the ones that do (3 Dec 2026)
+
+`round47_follow_through.py`, `round47_results.json`, `round47_log.txt`. Pre-registered and committed before it was run. Round 45 found the edge sits in trend trades that run at once; round 2's time stops cut every trade, these cut only trades without follow-through, and nothing had tested adding to winners. Because round 45 saw the pattern on the 2008-26 trades, the sealed 2004-07 trades also had to agree. The re-run matches the live R on all 841 trades.
+
+| Rule | Gain a trade, 2008-26 | p | 2008-15 | 2016-24 | 2025-26 | 2004-07 | Verdict |
+|---|---|---|---|---|---|---|---|
+| F1 cut at 4 hours if under +0.5R and no TP1 | -0.088R | 1 | -0.097 | -0.085 | -0.070 | -0.005 | fail |
+| F2 the same at 8 hours | -0.052R | 0.99 | -0.093 | -0.015 | -0.042 | -0.021 | fail |
+| P1 add half at TP1, stop at entry, target TP2 | +0.006R | 0.34 | -0.011 | +0.009 | +0.056 | +0.001 | fail |
+| P2 add half at TP1, stop at entry, target 3R | +0.030R | 0.077 | +0.001 | +0.048 | +0.068 | +0.088 | fail, near miss |
+
+**0 of 4 passed.** Cutting slow trades loses in every period: slow starters recover often enough that cutting them costs more than it saves, so round 45's split is not something a rule can act on early. Adding half at TP1 and letting it run to 3R is positive in all four periods, including the sealed 2004-07 (+0.09R), but small and not below the bar. It is the lead to watch. hypotheses_tested rises from 1,633 to 1,637 (recorded here only).
