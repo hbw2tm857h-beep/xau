@@ -119,7 +119,7 @@ def r5(sets, cfg):
     names = [x[0] for x in R37.PERIODS] + [R37.OLD[0]]
     parts = [f"{pn} {st.mean(gains[pn]):+.3f}R ({len(gains[pn])})" if gains.get(pn) else f"{pn} n/a" for pn in names]
     ok = m > 0 and p < R37.ALPHA and all(gains.get(pn) and st.mean(gains[pn]) > 0 for pn, _, _ in R37.PERIODS)
-    changed = sum(1 for v in allg if abs(v) > 1e-9)
+    changed = sum(1 for v in allg if abs(v) > 0.002)   # the journal rounds R to 3 decimals
     print(f"  R5 CHoCH exit after TP1\n     2008-26: {m:+.3f}R a trade ({len(allg)}, {changed} changed), p={p:.2g} | "
           + " | ".join(parts) + f" | {'PASS' if ok else 'fail'}")
     return {"test": "R5 CHoCH exit after TP1", "n": len(allg), "changed": changed, "gain": round(m, 3),

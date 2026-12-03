@@ -1,0 +1,14 @@
+720 trend trades 2008-26, 121 in 2004-07; exit re-run differs from the live R on 0
+signal candle not found for 0 trades
+  R1 a channel stands between entry and target
+     2008-26: +0.198R (239) vs +0.174R (481), diff +0.024R, p=0.78 | 2008-15 +0.180 (101) vs +0.162 | 2016-24 +0.148 (111) vs +0.160 | 2025-26 +0.469 (27) vs +0.268 | 2004-07 +0.365 (30) vs -0.044 | fail
+  R2 entry at a channel on its own side
+     2008-26: +0.122R (348) vs +0.238R (372), diff -0.116R, p=0.15 | 2008-15 +0.104 (152) vs +0.228 | 2016-24 +0.122 (167) vs +0.193 | 2025-26 +0.213 (29) vs +0.395 | 2004-07 +0.017 (73) vs +0.118 | fail
+  R3 hourly SMC structure agrees
+     2008-26: +0.192R (592) vs +0.133R (128), diff +0.060R, p=0.57 | 2008-15 +0.180 (264) vs +0.097 | 2016-24 +0.165 (258) vs +0.122 | 2025-26 +0.337 (70) vs +0.308 | 2004-07 +0.054 (75) vs +0.061 | fail
+  R4 CHoCH in the trade's direction in the last 12 candles
+     2008-26: +0.398R (73) vs +0.157R (647), diff +0.241R, p=0.066 | 2008-15 +0.517 (32) vs +0.128 | 2016-24 +0.189 (30) vs +0.153 | 2025-26 +0.624 (11) vs +0.288 | 2004-07 -0.124 (8) vs +0.070 | fail
+  R5 CHoCH exit after TP1
+     2008-26: -0.000R a trade (720, 39 changed), p=0.52 | 2008-15 +0.003R (312) | 2016-24 +0.002R (324) | 2025-26 -0.019R (84) | 2004-07 -0.021R (121) | fail
+
+0 of 5 pass
