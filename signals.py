@@ -3754,17 +3754,31 @@ def post_slack(url, text):
 
 
 def load_json(path, default):
+    """A missing file gives the default. A file that exists but can't be parsed
+    raises: on 3 Dec 2026 a half-written journal.json was read as an empty
+    journal and the next save wiped every closed trade."""
     try:
         with open(path) as f:
             return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
+    except FileNotFoundError:
         return default
 
 
+def _plain(o):
+    """numpy numbers (and anything else with .item()) as plain Python values."""
+    if hasattr(o, "item"):
+        return o.item()
+    raise TypeError(f"Object of type {o.__class__.__name__} is not JSON serializable")
+
+
 def save_json(path, obj):
-    with open(path, "w") as f:
-        json.dump(obj, f, indent=2, sort_keys=True)
-        f.write("\n")
+    """Encode first, then swap the file in whole, so a failure never leaves a
+    half-written file behind."""
+    text = json.dumps(obj, indent=2, sort_keys=True, default=_plain) + "\n"
+    tmp = f"{path}.tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def sizing_from_env(api_key):
