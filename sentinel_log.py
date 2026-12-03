@@ -16,7 +16,8 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(ROOT, "data", "sentinel")
 URL = os.environ.get("SENTINEL_URL", "https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain/export")
-FILES = {"obs": os.path.join(DIR, "observations.jsonl"), "read": os.path.join(DIR, "reads.jsonl")}
+FILES = {"obs": os.path.join(DIR, "observations.jsonl"), "read": os.path.join(DIR, "reads.jsonl"),
+         "cost": os.path.join(DIR, "costs.jsonl"), "cross": os.path.join(DIR, "crossings.jsonl")}
 CURSOR = os.path.join(DIR, "cursor.json")
 REPORT = os.path.join(ROOT, "research", "sentinel_record.md")
 VARIANTS = ["v1_pullback", "v2_pullback_choch", "v3_retest", "v4_hourly_agrees", "v5_no_level"]
@@ -36,7 +37,7 @@ def main():
         sys.exit("SENTINEL_ADMIN_KEY is missing")
     os.makedirs(DIR, exist_ok=True)
     since = json.load(open(CURSOR))["since"] if os.path.exists(CURSOR) else 0
-    added = {"obs": 0, "read": 0}
+    added = {k: 0 for k in FILES}
     while True:
         req = urllib.request.Request(f"{URL}?since={since}", headers={"x-admin-key": key, "User-Agent": "xau-sentinel-log"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -56,7 +57,7 @@ def main():
     with open(CURSOR, "w") as f:
         json.dump({"since": since}, f)
     report()
-    print(f"added {added['obs']} observations and {added['read']} reads")
+    print("added " + ", ".join(f"{n} {k}" for k, n in added.items()))
 
 
 def report():
@@ -69,6 +70,29 @@ def report():
         rs = [x["R"] for x in reads if x["variant"] == v]
         lines.append(f"| {v} | {len(rs)} | {sum(r > 0 for r in rs)} | "
                      + (f"{st.mean(rs):+.3f} | {sum(rs):+.2f}" if rs else "– | –") + " |")
+    days, cross = load(FILES["cost"]), load(FILES["cross"])
+    if days:
+        tot = {}
+        for d in days:
+            for k, b in d["buckets"].items():
+                t = tot.setdefault(k, {"n": 0, "sum": 0.0, "max": 0.0})
+                t["n"] += b["n"]; t["sum"] += b["sum"]; t["max"] = max(t["max"], b["max"])
+        lines += ["", f"## Costs ({len(days)} days)", "",
+                  "Minute-to-minute moves in gold's spot price (gold-api.com gives one price, so the spread itself "
+                  "is not seen; a bigger typical jump means a wider effective cost).", "",
+                  "| When (UTC hour) | Minutes | Average jump | Largest |", "|---|---|---|---|"]
+        for k in sorted(tot):
+            t = tot[k]
+            lines.append(f"| {k} | {t['n']} | ${t['sum'] / t['n']:.2f} | ${t['max']:.2f} |")
+    if cross:
+        lines += ["", f"## Level crossings ({len(cross)})", "",
+                  "How far past a level the first minute beyond it landed: an upper bound on a stop order's slippage.", "",
+                  "| Level | Crossings | Median overshoot | 90th percentile | Near news |", "|---|---|---|---|---|"]
+        kinds = sorted({c["level_kind"] for c in cross})
+        for k in kinds:
+            o = sorted(c["overshoot"] for c in cross if c["level_kind"] == k)
+            lines.append(f"| {k} | {len(o)} | ${o[len(o) // 2]:.2f} | ${o[int(0.9 * (len(o) - 1))]:.2f} | "
+                         f"{sum(1 for c in cross if c['level_kind'] == k and c['near_news'])} |")
     n1 = sum(1 for x in reads if x["variant"] == "v1_pullback")
     lines += ["", f"Review at {REVIEW_AT} closed V1 reads ({max(0, REVIEW_AT - n1)} to go)." if n1 < REVIEW_AT
               else "**Review point reached**: judge once, by the rule in research/SENTINEL.md."]

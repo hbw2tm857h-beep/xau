@@ -111,6 +111,8 @@ export class Brain extends DurableObject {
     const reopened = st.closed;
     st.closed = false; st.fail = 0; st.price = p; st.at = new Date(now).toISOString();
     const minute = Math.floor(now / MIN) * MIN;
+    const prevRow = this.sql.exec("SELECT t, p FROM m1 WHERE t < ? ORDER BY t DESC LIMIT 1", minute).toArray()[0];
+    const prev = prevRow && minute - prevRow.t <= 2 * MIN ? prevRow.p : null;   // the minute before, if there was one
     this.sql.exec("INSERT OR REPLACE INTO m1 (t, p) VALUES (?, ?)", minute, p);
     this.sql.exec("DELETE FROM m1 WHERE t < ?", minute - KEEP_MIN * MIN);
 
@@ -153,6 +155,10 @@ export class Brain extends DurableObject {
       if (c15[k].c > Math.max(...prev.map((x) => x.h))) turn = { d: 1, kind: "turn", low: Math.min(...four.map((x) => x.l)), high: c15[k].h };
       else if (c15[k].c < Math.min(...prev.map((x) => x.l))) turn = { d: -1, kind: "turn", low: c15[k].l, high: Math.max(...four.map((x) => x.h)) };
     }
+
+    // costs: how far price jumps minute to minute (by UTC hour and around news), and how far
+    // past a level the first minute beyond it lands (an upper bound on a stop order's slippage)
+    this.trackCosts(st, map, p, prev, now, atr);
 
     // levels
     const seen = new Set();
@@ -280,6 +286,40 @@ export class Brain extends DurableObject {
     if (wake) await this.wakeWatch(st, now);
     for (const [k, t] of Object.entries(st.sent)) if (typeof t === "number" && now - t > 2 * 24 * 60 * MIN) delete st.sent[k];
     await this.ctx.storage.put("st", st);
+  }
+
+  trackCosts(st, map, p, prev, now, atr) {
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (st.costDay && st.costDay !== day && st.costs) {
+      this.putRec(`cost:${st.costDay}`, "cost", null, 1, now, { id: `cost:${st.costDay}`, day: st.costDay, buckets: st.costs });
+      st.costs = {};
+    }
+    st.costDay = day;
+    st.costs ||= {};
+    if (prev === null) return;
+    const jump = Math.abs(p - prev);
+    const nearNews = (map.news || []).some((e) => Math.abs(now - Date.parse(e.t)) <= 10 * MIN);
+    for (const key of [`h${String(new Date(now).getUTCHours()).padStart(2, "0")}`, ...(nearNews ? ["news"] : [])]) {
+      const b = (st.costs[key] ||= { n: 0, sum: 0, sumsq: 0, max: 0, sum_atr: 0 });
+      b.n += 1; b.sum += jump; b.sumsq += jump * jump; b.max = Math.max(b.max, jump); b.sum_atr += jump / atr;
+    }
+    const levels = [...(map.levels || []).map((l) => ({ kind: l.kind, label: l.label, lo: l.lo, hi: l.hi }))];
+    const tr = map.trade;
+    if (tr?.dir) {
+      for (const [name, v] of [["trade_entry", tr.triggered ? null : tr.entry], ["trade_stop", tr.stop], ["trade_target", tr.target]]) {
+        if (v != null) levels.push({ kind: name, label: name, lo: v, hi: v });
+      }
+    }
+    for (const l of levels) {
+      let d = 0, over = 0;
+      if (prev <= l.hi && p > l.hi) { d = 1; over = p - l.hi; }
+      else if (prev >= l.lo && p < l.lo) { d = -1; over = l.lo - p; }
+      if (!d) continue;
+      const id = `cross:${now}:${l.kind}:${l.lo}:${d}`;
+      this.putRec(id, "cross", null, 1, now, { id, t: new Date(now).toISOString(), level_kind: l.kind, label: l.label,
+        level: d > 0 ? l.hi : l.lo, d, prev, price: p, overshoot: +over.toFixed(3), overshoot_atr: +(over / atr).toFixed(4),
+        near_news: nearNews });
+    }
   }
 
   putRec(id, kind, variant, done, now, data) {
