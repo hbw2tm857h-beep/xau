@@ -1,0 +1,85 @@
+{
+ "trades_2008_26": 720,
+ "trades_2004_07": 121,
+ "rerun_mismatch": 0,
+ "tests": [
+  {
+   "test": "R1 a channel stands between entry and target",
+   "n_group": 239,
+   "n_rest": 481,
+   "group": 0.198,
+   "rest": 0.174,
+   "diff": 0.024,
+   "p": "0.78",
+   "periods": [
+    "2008-15 +0.180 (101) vs +0.162",
+    "2016-24 +0.148 (111) vs +0.160",
+    "2025-26 +0.469 (27) vs +0.268",
+    "2004-07 +0.365 (30) vs -0.044"
+   ],
+   "verdict": "fail"
+  },
+  {
+   "test": "R2 entry at a channel on its own side",
+   "n_group": 348,
+   "n_rest": 372,
+   "group": 0.122,
+   "rest": 0.238,
+   "diff": -0.116,
+   "p": "0.15",
+   "periods": [
+    "2008-15 +0.104 (152) vs +0.228",
+    "2016-24 +0.122 (167) vs +0.193",
+    "2025-26 +0.213 (29) vs +0.395",
+    "2004-07 +0.017 (73) vs +0.118"
+   ],
+   "verdict": "fail"
+  },
+  {
+   "test": "R3 hourly SMC structure agrees",
+   "n_group": 592,
+   "n_rest": 128,
+   "group": 0.192,
+   "rest": 0.133,
+   "diff": 0.06,
+   "p": "0.57",
+   "periods": [
+    "2008-15 +0.180 (264) vs +0.097",
+    "2016-24 +0.165 (258) vs +0.122",
+    "2025-26 +0.337 (70) vs +0.308",
+    "2004-07 +0.054 (75) vs +0.061"
+   ],
+   "verdict": "fail"
+  },
+  {
+   "test": "R4 CHoCH in the trade's direction in the last 12 candles",
+   "n_group": 73,
+   "n_rest": 647,
+   "group": 0.398,
+   "rest": 0.157,
+   "diff": 0.241,
+   "p": "0.066",
+   "periods": [
+    "2008-15 +0.517 (32) vs +0.128",
+    "2016-24 +0.189 (30) vs +0.153",
+    "2025-26 +0.624 (11) vs +0.288",
+    "2004-07 -0.124 (8) vs +0.070"
+   ],
+   "verdict": "fail"
+  },
+  {
+   "test": "R5 CHoCH exit after TP1",
+   "n": 720,
+   "changed": 39,
+   "gain": -0.0,
+   "p": "0.52",
+   "periods": [
+    "2008-15 +0.003R (312)",
+    "2016-24 +0.002R (324)",
+    "2025-26 -0.019R (84)",
+    "2004-07 -0.021R (121)"
+   ],
+   "verdict": "fail"
+  }
+ ]
+}

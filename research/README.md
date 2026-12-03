@@ -1163,3 +1163,17 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 `SRSMC.md`, `srsmc_lab.py`, `srsmc_round.py`, `srsmc_results.json`, `srsmc_round_log.txt`, `tests/test_srsmc.py`. Pre-registered and committed before it was run. Bradley asked for two TradingView indicators to be implemented in the bot: LonesomeTheBlue's Support Resistance Channels and LudoGH68's SMC Structures and FVG. Both are ported line by line, and seven setups were built on their alerts and levels (channel break, channel rejection, BOS, CHoCH, Fibonacci pullback, gap with structure, and structure and channel breaks together), each on 15-minute and hourly gold, 60 variants. Search 2008-18, hold-out 2019-26 at p < 0.05 / 14. One amendment after the first run: market fills less than $0.20 from their stop are skipped (one fill a fraction of a cent from its stop had swamped an average); no pick changed.
 
 **0 of 14 passed.** The structure breaks are close to break-even (the hourly CHoCH with the daily trend made +0.16R in 2008-18 and -0.01R after); the channel trades and the script's gaps lose 0.2-0.55R a trade, mostly to costs on small stops. All 14 picks are tracked silently (`srsmc_live.py`, `srsmc-live.yml`, hourly), labelled as failed tests in nursery.json, cards in #candidate-tracking only. hypotheses_tested rises from 1,563 to 1,623 (recorded here only).
+
+## Round 44: S/R channels and SMC structure on the gold trend strategy (3 Dec 2026)
+
+`round44_structure_filters.py`, `round44_results.json`, `round44_log.txt`. Pre-registered and committed before it was run. Round 43 found no edge in either indicator as an entry, so this round asked whether they improve the live trend strategy the way a discretionary trader would use them: 720 trend trades 2008-26 and 121 in 2004-07 (the exit re-run matches the live R on all of them), indicators read at the signal candle's close.
+
+| Test | Group | Rest | p | Verdict |
+|---|---|---|---|---|
+| R1 a channel stands between entry and target | +0.198R (239) | +0.174R (481) | 0.78 | fail |
+| R2 entry at a channel on its own side | +0.122R (348) | +0.238R (372) | 0.15 | fail |
+| R3 hourly SMC structure agrees | +0.192R (592) | +0.133R (128) | 0.57 | fail |
+| R4 CHoCH in the trade's direction in the last 12 candles | +0.398R (73) | +0.157R (647) | 0.066 | fail |
+| R5 close the rest on a CHoCH against the trade after TP1 | -0.000R a trade, 39 of 720 changed | | 0.52 | fail |
+
+**0 of 5 passed.** Blocking resistance does not hurt the trend trades, and buying at support, if anything, does worse (it puts the stop closer to where the level breaks). The one lead is R4: trend trades taken within 12 hours of a CHoCH their way made +0.40R against +0.16R, better in all three periods since 2008 but not in 2004-07 (8 trades) and not below the bar. It goes on the watch list for the live record, not into the rules. hypotheses_tested rises from 1,623 to 1,628 (recorded here only).
