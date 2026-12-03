@@ -288,6 +288,26 @@ function ingest() {
 window.addEventListener("deskdata", ingest);
 if (window.deskState) ingest();
 
+// A trade selected in the history: its market, a timeframe that fits it, the span it was
+// open, and lines at its entry and exit.
+let focusLines = [];
+window.deskFocus = (mkt, t0, t1, trade) => {
+  if (!S?.data) return;
+  const known = mkt === "gold" || (S.data.watch || []).some((w) => w.id === mkt);
+  const span = Math.max(t1 - t0, MIN);
+  P.market = known ? mkt : "gold";
+  P.tf = span < 3 * 60 * MIN ? "5m" : span < 24 * 60 * MIN ? "15m" : span < 5 * 24 * 60 * MIN ? "1h" : "4h";
+  save(); shown = [];
+  draw();
+  if (P.market !== "gold") window.deskRefresh?.();
+  for (const l of focusLines) series.removePriceLine(l);
+  focusLines = [];
+  if (trade?.entry != null) focusLines.push(series.createPriceLine({ price: trade.entry, color: COL.text, lineWidth: 1, lineStyle: 1, title: "selected entry", axisLabelVisible: true }));
+  if (trade?.exit != null) focusLines.push(series.createPriceLine({ price: trade.exit, color: trade.r > 0 ? COL.up : COL.down, lineWidth: 1, lineStyle: 1, title: `exit ${trade.r > 0 ? "+" : ""}${trade.r.toFixed(2)}R`, axisLabelVisible: true }));
+  const pad = span * 0.6 + tfMin("chart") * MIN * 10;
+  try { chart.timeScale().setVisibleRange({ from: Math.floor((t0 - pad) / 1000), to: Math.floor((t1 + pad) / 1000) }); } catch (e) { /* outside the history: leave the view */ }
+};
+
 async function tick() {
   if (document.hidden || P.market !== "gold" || !window.deskKey || !S) return;
   try {
