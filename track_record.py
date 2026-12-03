@@ -34,7 +34,7 @@ def how(j):
     if h in ("stop", "h4_stop"):
         return "TP1, then entry" if r > -0.5 else "stopped out"
     if h == "ib_stop":
-        return "stopped out"
+        return "stopped at entry" if r > -0.5 else "stopped out"
     if h == "ib_close":
         return "daily close"
     if h == "ibs_exit":

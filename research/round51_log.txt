@@ -1,0 +1,38 @@
+
+Ether before 2023 (choose): 193 trades
+  NOW  avg +0.125R  total   +24.1R  winners 48%
+  T1   avg -0.017R  total    -3.4R  winners 49%
+  T15  avg +0.029R  total    +5.7R  winners 48%
+  P1   avg +0.059R  total   +11.4R  winners 50%
+  BE1  avg +0.136R  total   +26.3R  winners 48%
+  L05  avg +0.128R  total   +24.7R  winners 50%
+
+Ether 2023-26 (test): 135 trades
+  NOW  avg +0.216R  total   +29.2R  winners 48%
+  T1   avg +0.097R  total   +13.2R  winners 51%
+  T15  avg +0.101R  total   +13.7R  winners 48%
+  P1   avg +0.165R  total   +22.3R  winners 51%
+  BE1  avg +0.233R  total   +31.4R  winners 47%
+  L05  avg +0.213R  total   +28.8R  winners 51%
+Ether pick BE1: test difference +0.016R per trade, p = 0.042 -> PASS
+
+Gold 2008-19 (choose): 494 trades
+  NOW  avg +0.089R  total   +43.8R  winners 49%
+  T1   avg +0.064R  total   +31.8R  winners 52%
+  T15  avg +0.090R  total   +44.5R  winners 51%
+  P1   avg +0.079R  total   +39.2R  winners 52%
+  BE1  avg +0.094R  total   +46.6R  winners 46%
+  L05  avg +0.105R  total   +51.7R  winners 52%
+
+Gold 2020-26 (test): 235 trades
+  NOW  avg +0.137R  total   +32.2R  winners 50%
+  T1   avg +0.095R  total   +22.4R  winners 55%
+  T15  avg +0.117R  total   +27.5R  winners 51%
+  P1   avg +0.131R  total   +30.8R  winners 55%
+  BE1  avg +0.167R  total   +39.2R  winners 50%
+  L05  avg +0.158R  total   +37.0R  winners 55%
+
+Gold 2004-07 (sealed): 158 trades
+  NOW  avg +0.194R  total   +30.6R  winners 48%
+  L05  avg +0.169R  total   +26.8R  winners 51%
+Gold pick L05: test difference +0.020R per trade, p = 0.19; sealed -0.025 -> fail

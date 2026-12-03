@@ -1244,3 +1244,22 @@ Search 2008-18 picked I 0, H 1 (MAR 5.66 against today's 4.61). Hold-out 2019-26
 **Part B, a chart signal: fail.** The best of 297 on 2008-19 was close above EMA 200 + squeeze momentum + not stretched (+0.045 ATR over 12 hours after costs). On 2020-26 it made +0.049 ATR a day (p 0.22) and on 2004-07 -0.051 ATR.
 
 hypotheses_tested rises by 603 (601 searched, 2 tested), from 1,726 to 2,329 (recorded here only). **Verdict:** no combination of these indicators confirms the trend trades or gives a chart signal that holds on unseen data. Filtering the trend trades by any of them risks removing the trades that pay.
+
+## Round 51: taking profit early on the inside-day breakout (3 Dec 2026)
+
+`IB_EXITS.md` (pre-registered, fbdbfe6), `round51_ib_exits.py`, `round51_results.json`, `round51_log.txt`. On 3 Dec an Ether breakout was more than 1R up during the day and closed at the daily close for +0.18R. Five alternative exits were replayed on every trade the live code takes, choosing on the early years and testing once on the later ones.
+
+| Exit | Ether 2023-26 | Gold 2020-26 |
+|---|---|---|
+| Now: hold to the daily close | +0.216R (135) | +0.137R (235) |
+| Take all at +1R | +0.097R | +0.095R |
+| Take all at +1.5R | +0.101R | +0.117R |
+| Half at +1R, stop to entry | +0.165R | +0.131R |
+| Stop to entry once +1R is touched | +0.233R | +0.167R |
+| Stop to +0.5R once +1R is touched | +0.213R | +0.158R |
+
+**Ether: pass.** Chosen on 2017-22: stop to entry once +1R is touched. On 2023-26 it adds +0.016R per trade (paired one-sided p = 0.042). It is now the live Ether rule: an alert tells members to move the stop to entry, and the trade still closes at the daily close. The live code reproduces the research on all 328 Ether trades.
+
+**Gold: fail.** Chosen on 2008-19: stop to +0.5R once +1R is touched. On 2020-26 it adds +0.020R per trade (p = 0.19), and on the sealed 2004-07 trades it loses 0.025R per trade. Gold's rule is unchanged.
+
+Every take-profit version made less than holding to the close in both markets: the breakout pays through the days that run, and capping them costs more than the give-backs it saves. The breakeven move protects a trade that has been 1R up from turning into a loss; it does not lock in the 1R. hypotheses_tested rises by 12, from 2,329 to 2,341 (recorded here only).
