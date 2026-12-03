@@ -164,7 +164,7 @@ function draw(fast = false) {
   if (P.smc && last) {
     const src = (P.smcTf === "chart" ? cs : candles(tfMin(P.smcTf))).slice(-MAX_BARS);
     if (src.length > 12) {
-      const r = smc(src), T = (i) => src[Math.max(0, Math.min(src.length - 1, i))].t;
+      const r = smc(src, { fibs: [0.618, 0.5] }), T = (i) => src[Math.max(0, Math.min(src.length - 1, i))].t;
       ind.smc = r;
       for (const g of r.gaps) {
         items.boxes.push({ t0: T(g.from), t1: Infinity, top: g.top, bottom: g.bottom, label: "FVG",
