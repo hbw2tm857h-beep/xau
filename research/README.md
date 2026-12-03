@@ -1177,3 +1177,16 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 | R5 close the rest on a CHoCH against the trade after TP1 | -0.000R a trade, 39 of 720 changed | | 0.52 | fail |
 
 **0 of 5 passed.** Blocking resistance does not hurt the trend trades, and buying at support, if anything, does worse (it puts the stop closer to where the level breaks). The one lead is R4: trend trades taken within 12 hours of a CHoCH their way made +0.40R against +0.16R, better in all three periods since 2008 but not in 2004-07 (8 trades) and not below the bar. It goes on the watch list for the live record, not into the rules. hypotheses_tested rises from 1,623 to 1,628 (recorded here only).
+
+## Round 45: a better fill on the live gold trend trades (3 Dec 2026)
+
+`round45_better_fills.py`, `round45_results.json`, `round45_log.txt`. Pre-registered and committed before it was run. After the live entry triggers, wait for a limit at a better price instead; same stop, targets and size, so results are in the live trade's R, and a limit that never fills scores 0R. 720 trend trades 2008-26 (the re-run matches the live R on all of them) and 121 in 2004-07.
+
+| Variant | Live | With the limit | Gain | Filled | Verdict |
+|---|---|---|---|---|---|
+| L1 midpoint of the signal candle, 4 hours | +0.182R | +0.081R | -0.101R | 435/720 | fail |
+| L2 0.25R better, 4 hours | +0.182R | +0.052R | -0.130R | 419/720 | fail |
+| L3 the nearest S/R channel between stop and entry, 4 hours (else the live fill) | +0.182R | +0.126R | -0.055R | 527/720 | fail |
+| L4 0.5R better, 8 hours | +0.182R | +0.012R | -0.169R | 349/720 | fail |
+
+**0 of 4 passed; every version is worse in every period since 2008.** The reason is plain in the split (descriptive): trades whose price came back to the limit made -0.12R to -0.36R live, and those that never came back made +0.64R to +0.69R. The edge is in the trades that run straight away, and a limit misses exactly those. The live stop-order entry stays. This is also a caution for the Sentinel's V1 pullback reads; its V5 control will show whether they suffer the same. hypotheses_tested rises from 1,628 to 1,632 (recorded here only).

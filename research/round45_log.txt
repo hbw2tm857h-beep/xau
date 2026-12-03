@@ -1,0 +1,9 @@
+720 trend trades 2008-26, 121 in 2004-07; re-run differs from the live R on 0
+L1: live +0.182R vs +0.081R a trade, gain -0.101R, p=1, filled or kept 435/720 | 2008-15 -0.138R (312) | 2016-24 -0.045R (324) | 2025-26 -0.180R (84) | 2004-07 +0.039R (121) | fail
+    live R where price came back -0.119 (435), where it never did +0.641 (285)
+L2: live +0.182R vs +0.052R a trade, gain -0.130R, p=1, filled or kept 419/720 | 2008-15 -0.156R (312) | 2016-24 -0.085R (324) | 2025-26 -0.201R (84) | 2004-07 +0.066R (121) | fail
+    live R where price came back -0.162 (419), where it never did +0.660 (301)
+L3: live +0.182R vs +0.126R a trade, gain -0.055R, p=0.99, filled or kept 527/720 | 2008-15 -0.054R (312) | 2016-24 -0.045R (324) | 2025-26 -0.099R (84) | 2004-07 +0.054R (121) | fail
+    live R where price came back +0.090 (527), where it never did +0.431 (193)
+L4: live +0.182R vs +0.012R a trade, gain -0.169R, p=1, filled or kept 349/720 | 2008-15 -0.197R (312) | 2016-24 -0.108R (324) | 2025-26 -0.300R (84) | 2004-07 -0.062R (121) | fail
+    live R where price came back -0.364 (349), where it never did +0.694 (371)
