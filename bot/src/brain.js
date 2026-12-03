@@ -53,7 +53,11 @@ export class Brain extends DurableObject {
     try { await this.tick(); } finally { await this.ctx.storage.setAlarm(Math.floor(Date.now() / MIN) * MIN + MIN + 5_000); }
   }
 
-  async fetch() {
+  async fetch(req) {
+    // POST /admin/brain/dispatch-test: start the trade watch once, to check GH_TOKEN
+    if (req && new URL(req.url).pathname === "/admin/brain/dispatch-test" && req.method === "POST") {
+      return Response.json({ github_status: await this.dispatch() });
+    }
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 1_000);
     const st = (await this.ctx.storage.get("st")) || {};
     const rows = this.sql.exec("SELECT COUNT(*) AS n, MAX(t) AS t FROM m1").toArray()[0];
@@ -358,10 +362,21 @@ export class Brain extends DurableObject {
   async wakeWatch(st, now) {
     if (!this.env.GH_TOKEN || this.recent(st, "dispatch", 5, now)) return;
     st.sent.dispatch = now;
-    await fetch(WATCH_DISPATCH, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.env.GH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "lumnfx-sentinel" },
-      body: JSON.stringify({ ref: "main" }),
-    }).catch(() => {});
+    st.lastDispatch = { t: new Date(now).toISOString(), status: await this.dispatch() };
+  }
+
+  // Starts the trade watch (watch.yml). GitHub answers 204 when it is accepted.
+  async dispatch() {
+    if (!this.env.GH_TOKEN) return "no GH_TOKEN";
+    try {
+      const r = await fetch(WATCH_DISPATCH, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.env.GH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "lumnfx-sentinel" },
+        body: JSON.stringify({ ref: "main" }),
+      });
+      return r.status;
+    } catch (e) {
+      return String(e).slice(0, 80);
+    }
   }
 }

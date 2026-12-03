@@ -53,5 +53,7 @@ by the hourly run.
 
 Secrets: `BRAIN_WEBHOOK` (the channel it posts to) and, optionally, `GH_TOKEN`, a
 fine-grained token with Actions: write on this repo, so it can start the trade
-watch (`watch.yml`) the moment an open trade nears a level. State:
+watch (`watch.yml`) the moment an open trade nears a level. Check it with
+`curl -X POST -H "x-admin-key: $ADMIN_KEY" https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain/dispatch-test`
+(GitHub status 204 means it works). State:
 `curl -H "x-admin-key: $ADMIN_KEY" https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain`.

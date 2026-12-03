@@ -250,7 +250,7 @@ const sentinel = (env) => env.BRAIN.get(env.BRAIN.idFromName("gold"));
 
 export default {
   async fetch(req, env, ctx) {
-    if (new URL(req.url).pathname === "/admin/brain") {
+    if (new URL(req.url).pathname.startsWith("/admin/brain")) {
       if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Forbidden", { status: 403 });
       return sentinel(env).fetch(req);
     }
