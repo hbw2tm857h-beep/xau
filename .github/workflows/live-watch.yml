@@ -26,6 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt 2>/dev/null || true
+      - run: pip install --quiet numpy || python3 -m pip install --quiet --break-system-packages numpy
       - name: Tag live trades
         run: python3 research/live_watch.py
       - name: Commit the report
