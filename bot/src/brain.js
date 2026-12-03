@@ -25,6 +25,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { candles15, smcStructure } from "./sentinel_logic.js";
+import { WATCH, openTrades, quote } from "./watch.js";
 import { POSTED, assess, newObs, settle, summarise, trackObs } from "./reads.js";
 
 const PRICE_URL = "https://api.gold-api.com/price/XAU";                 // fallback: one price, about once a minute
@@ -64,6 +65,8 @@ export class Brain extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS m1 (t INTEGER PRIMARY KEY, p REAL)");
     // observations and reads (src/reads.js); done = 1 once settled, u = when last changed
     this.sql.exec("CREATE TABLE IF NOT EXISTS rec (id TEXT PRIMARY KEY, kind TEXT, variant TEXT, done INTEGER, u INTEGER, data TEXT)");
+    // minute prices for every other market on the watchlist (src/watch.js)
+    this.sql.exec("CREATE TABLE IF NOT EXISTS mx (sym TEXT, t INTEGER, p REAL, PRIMARY KEY (sym, t))");
   }
 
   // The heartbeat: tick, then book the next minute. A failed tick never stops it.
@@ -233,6 +236,9 @@ export class Brain extends DurableObject {
     }
     if (minute % (60 * MIN) === 0) this.sql.exec("DELETE FROM rec WHERE done = 1 AND u < ?", now - 30 * 24 * 60 * MIN);
 
+    // every other market: prices, and the open trades the hourly run keeps for them
+    events.push(...(await this.watchAll(st, minute, now)));
+
     // the round 47 near miss, followed live: on each live gold trend trade, add half at TP1
     this.shadowAdd(st, map, p, now);
 
@@ -380,6 +386,46 @@ export class Brain extends DurableObject {
     }
   }
 
+  async watchAll(st, minute, now) {
+    st.watch ||= {}; st.wsent ||= {};
+    const qs = await Promise.all(WATCH.map((m) => quote(m)));
+    WATCH.forEach((m, i) => {
+      const q = qs[i];
+      if (!q) return;
+      const fresh = now - q.ts < STALE_MIN * MIN;
+      st.watch[m.id] = { price: q.price, bid: q.bid, ask: q.ask, ts: q.ts, open: fresh };
+      if (fresh) this.sql.exec("INSERT OR REPLACE INTO mx (sym, t, p) VALUES (?, ?, ?)", m.id, minute, q.price);
+    });
+    if (minute % (60 * MIN) === 0) this.sql.exec("DELETE FROM mx WHERE t < ?", minute - KEEP_MIN * MIN);
+    // the hourly run's state, for the open trades in other markets
+    if (!st.stateAt || now - st.stateAt > MAP_EVERY) {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/state.json?t=${minute}`);
+        if (r.ok) { st.others = openTrades(await r.json()); st.stateAt = now; }
+      } catch (e) { /* keep the last */ }
+    }
+    const events = [];
+    for (const t of st.others || []) {
+      const w = st.watch[t.market];
+      if (!w?.open || !t.risk) continue;
+      const p = w.price, R = ((p - t.entry) * t.d) / t.risk;
+      const levels = [["stop", t.stop], ["target", t.target], ...(t.triggered ? [] : [["entry", t.entry]])];
+      for (const [name, v] of levels) {
+        if (v == null) continue;
+        const past = name === "stop" ? (p - v) * t.d <= 0 : (p - v) * t.d >= 0;
+        const near = Math.abs(p - v) < 0.25 * t.risk;
+        const k = `${t.market}:${t.entry}:${name}:${past ? "hit" : "near"}`;
+        if ((past || near) && !st.wsent[k]) {
+          st.wsent[k] = now;
+          events.push({ kind: "trade", pri: past ? 3 : 2, text: `${t.name}: the open ${t.d > 0 ? "long" : "short"} `
+            + (past ? `has reached its ${name} (${v})` : `is near its ${name} (${v}), now ${+p.toFixed(2)}`) + ` (${R >= 0 ? "+" : ""}${R.toFixed(2)}R).` });
+        }
+      }
+    }
+    for (const [k, t] of Object.entries(st.wsent)) if (now - t > 7 * 24 * 60 * MIN) delete st.wsent[k];
+    return events;
+  }
+
   async deskData() {
     const st = (await this.ctx.storage.get("st")) || {};
     const now = Date.now();
@@ -396,6 +442,10 @@ export class Brain extends DurableObject {
       reads: parse("read"),
       adds: parse("add"),
       adds_open: Object.values(st.adds || {}).filter((a) => a.stage === "open"),
+      spread: st.spread ?? null,
+      watch: WATCH.map((m) => ({ ...m, ...(st.watch?.[m.id] || {}),
+        candles: candles15(this.sql.exec("SELECT t, p FROM mx WHERE sym = ? AND t >= ? ORDER BY t", m.id, now - 3 * 24 * 60 * MIN).toArray(), now + 15 * MIN) })),
+      others: (st.others || []).map((t) => ({ ...t, price: st.watch?.[t.market]?.price ?? null })),
     };
   }
 

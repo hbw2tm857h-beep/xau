@@ -53,6 +53,8 @@
   .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
   .gold-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .gold-price { font-size: 28px; font-weight: 700; font-stretch: 108%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .markets { border-bottom: 0; padding: 0 0 10px; }
+  .markets button small { color: inherit; opacity: .7; font-weight: 500; margin-left: 6px; font-variant-numeric: tabular-nums; }
   #gold { height: 420px; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
   .read { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
   .read b { color: var(--text); font-weight: 600; }
@@ -117,10 +119,11 @@
       <div class="gold-head">
         <div>
           <h2 id="gold-h">Gold, 15 minutes</h2>
-          <p class="sub">The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.</p>
+          <p class="sub" id="goldsub">The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.</p>
         </div>
         <div class="gold-price" id="goldprice">–</div>
       </div>
+      <nav class="books markets" id="markets" aria-label="Markets"></nav>
       <div id="gold" role="img" aria-label="Gold 15-minute price chart with levels and trades"></div>
       <div class="read" id="read"></div>
       <div class="legend" aria-hidden="true">
@@ -145,7 +148,7 @@
 
     <section aria-labelledby="open-h">
       <h2 id="open-h">Open now</h2>
-      <p class="sub">Marked to the live gold price. Other markets' open trades show once they close.</p>
+      <p class="sub">Marked to each market's live price. Gold, Bitcoin and Ether trades show while open; the strategies that rebuild their trades each run (US index rebounds, research candidates) show once they close.</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">Book</th><th scope="col" class="l">Side</th><th scope="col">Entry</th><th scope="col" class="wide">Stop</th><th scope="col" class="wide">Target</th><th scope="col" class="wide">Now</th><th scope="col">Open R</th><th scope="col">Open $</th></tr></thead>
@@ -196,7 +199,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   let key = null, data = null, journal = null, nursery = null, selected = "members";
-  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [], lastBar = null;
+  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [], lastBar = null, market = "gold";
+  try { market = localStorage.getItem("deskMarket") || "gold"; } catch (e) { /* fine */ }
 
   // ---- the desk key: from #k=... once, then kept in this browser
   try {
@@ -281,7 +285,48 @@
     $("equitydelta").innerHTML = `${d >= 0 ? "+" : "-"}${money(Math.abs(d)).replace("-", "")} (${sgn(pct)}%) <small>${res.trades.length ? `over ${res.trades.length} trade${res.trades.length === 1 ? "" : "s"}` : "no closed trades yet"}</small>`;
   }
 
+  function drawMarkets() {
+    const ms = [{ id: "gold", name: "Gold", price: data.price, dp: 2, open: !data.closed }, ...(data.watch || [])];
+    if (!ms.some((m) => m.id === market)) market = "gold";
+    $("markets").innerHTML = ms.map((m) => `<button type="button" data-id="${m.id}" aria-pressed="${m.id === market}">${esc(m.name)}` +
+      `<small>${m.price ? Number(m.price).toFixed(m.dp ?? 2) : "–"}${m.open === false ? " · shut" : ""}</small></button>`).join("");
+  }
+  $("markets").addEventListener("click", (e) => {
+    const id = e.target.closest("button")?.dataset.id;
+    if (!id) return;
+    market = id; lastBar = null;
+    try { localStorage.setItem("deskMarket", id); } catch (err) { /* fine */ }
+    render();
+  });
+
+  function drawOther(m) {
+    for (const l of priceLines) goldSeries.removePriceLine(l);
+    priceLines = [];
+    goldSeries.setMarkers([]);
+    goldSeries.applyOptions({ priceFormat: { type: "price", precision: m.dp, minMove: 10 ** -m.dp } });
+    const bars = (m.candles || []).map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c }));
+    goldSeries.setData(bars);
+    for (const t of (data.others || []).filter((t) => t.market === m.id)) {
+      priceLines.push(goldSeries.createPriceLine({ price: t.entry, color: "#4fd1a8", lineWidth: 2, title: "entry", axisLabelVisible: true }));
+      priceLines.push(goldSeries.createPriceLine({ price: t.stop, color: "#ff6b4a", lineWidth: 2, title: "stop", axisLabelVisible: true }));
+      if (t.target != null) priceLines.push(goldSeries.createPriceLine({ price: t.target, color: "#4fd1a8", lineWidth: 2, lineStyle: 2, title: "target", axisLabelVisible: true }));
+    }
+    $("gold-h").textContent = `${m.name}, 15 minutes`;
+    $("goldsub").textContent = "Built from the Sentinel's own reading, once a minute, since 3 Dec 2026, so the history grows from there. "
+      + "Levels and the bot's markers are drawn on gold only; open trades here show their entry, stop and target.";
+    $("goldprice").textContent = m.price ? Number(m.price).toFixed(m.dp) + (m.bid != null ? "" : "") : "–";
+    $("read").innerHTML = `<span>${m.open ? "Trading now" : "Market shut"}${m.ts ? `, last quote ${when(m.ts)}` : ""}</span>`
+      + (m.bid != null ? `<span>Spread <b>${(m.ask - m.bid).toFixed(m.dp)}</b></span>` : "");
+    goldChart.timeScale().fitContent();
+  }
+
   function drawGold() {
+    drawMarkets();
+    const other = (data.watch || []).find((m) => m.id === market);
+    if (other) return drawOther(other);
+    goldSeries.applyOptions({ priceFormat: { type: "price", precision: 2, minMove: 0.01 } });
+    $("gold-h").textContent = "Gold, 15 minutes";
+    $("goldsub").textContent = "The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.";
     const own = data.candles || [];
     const first = own.length ? own[0].t : Infinity;
     const back = (data.map?.m15_recent || []).filter((x) => x[0] < first).map(([t, o, h, l, cl]) => ({ t, o, h, l, c: cl }));
@@ -324,7 +369,7 @@
     }
     const times = new Set(c.map((x) => x.t / 1000));
     goldSeries.setMarkers(mk.filter((x) => times.has(x.time)).sort((a, b) => a.time - b.time));
-    if (!tickOn) $("goldprice").textContent = data.price ? px(data.price) : "–";
+    if (!tickOn || market !== "gold") $("goldprice").textContent = data.price ? px(data.price) : "–";
     const read = [];
     if (m.trend) read.push(`Daily trend <b>${m.trend > 0 ? "up" : "down"}</b>`); else read.push("Daily trend <b>none</b>");
     if (m.structure?.dir) read.push(`Hourly structure <b>${m.structure.dir > 0 ? "bullish" : "bearish"}</b>`);
@@ -353,14 +398,20 @@
       const R = p ? ((p - tr.entry) * tr.dir) / tr.risk : 0;
       rows.push([`Member signals · ${label(tr.strategy)}`, tr.dir, tr.entry, tr.stop, tr.target, R, R * RISK * results.members.eq]);
     }
+    for (const t of data.others || []) {
+      if (!t.triggered || t.price == null) continue;
+      const R = ((t.price - t.entry) * t.d) / t.risk;
+      const bookId = tierOf(t.strategy) === "candidate" ? "candidates" : "members";
+      rows.push([`${bookId === "members" ? "Member signals" : "Silent candidates"} · ${t.name}`, t.d, t.entry, t.stop, t.target, R, R * RISK * results[bookId].eq, t.price]);
+    }
     for (const a of data.adds_open || []) {
       const R = p ? 0.5 * ((p - a.px) * a.d) / a.risk : 0;
       rows.push(["Add at TP1", a.d, a.px, a.entry, a.target, R, R * RISK * results.adds.eq]);
     }
-    $("opentable").innerHTML = rows.length ? rows.map(([b, d, e, s, t, R, usd]) =>
-      `<tr><td>${esc(b)}</td><td class="l">${d > 0 ? "Long" : "Short"}</td><td>${px(e)}</td><td class="wide">${px(s)}</td><td class="wide">${px(t)}</td><td class="wide">${px(p)}</td>` +
+    $("opentable").innerHTML = rows.length ? rows.map(([b, d, e, s, t, R, usd, now]) =>
+      `<tr><td>${esc(b)}</td><td class="l">${d > 0 ? "Long" : "Short"}</td><td>${px(e)}</td><td class="wide">${px(s)}</td><td class="wide">${px(t)}</td><td class="wide">${px(now ?? p)}</td>` +
       `<td class="${cls(R)}">${sgn(R)}</td><td class="${cls(usd)}">${money(usd)}</td></tr>`).join("")
-      : `<tr><td class="empty" colspan="8">Nothing open on gold right now.</td></tr>`;
+      : `<tr><td class="empty" colspan="8">Nothing open right now.</td></tr>`;
     const all = BOOKS.flatMap((b) => results[b.id].trades.map((t) => ({ ...t, book: b.name })))
       .sort((a, b) => b.t - a.t).slice(0, 30);
     $("logtable").innerHTML = all.length ? all.map((t) =>
@@ -415,7 +466,7 @@
   // ---- live ticks: Swissquote's bid and ask through the Worker, every 3 seconds while the page is visible
   let tickOn = false;
   async function tick() {
-    if (!key || document.hidden || !goldSeries || !lastBar) return;
+    if (!key || document.hidden || !goldSeries || !lastBar || market !== "gold") return;
     try {
       const r = await fetch("/desk/tick", { headers: { "x-desk-key": key }, cache: "no-store" });
       if (!r.ok) return;
