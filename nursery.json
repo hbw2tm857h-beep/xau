@@ -234,6 +234,132 @@
       "label": "WTI London first-hour breaks (tracking)",
       "note": "Strategy factory batch 2 (research/factory_batch2.md), approved as a silent candidate on 27 Nov 2026 and tracked on Dukascopy candles by factory_live.py. London first-hour range break (the 08:00 London candle's range, broken within the next 6 hours, stop at the other side). Batch 1 near miss; it held at 1.5 times costs in batch 2 part A, the costs it is tracked at. 2020-26 was seen before it was proposed, so no p-value is claimed. Both ways, with the daily Heikin Ashi colour; 2-ATR trailing stop.",
       "tier": "candidate"
+    },
+    "srsmc_m15_s1": {
+      "expected_avg_r": -0.303,
+      "expected_n": 11893,
+      "expected_win": null,
+      "history": [],
+      "label": "Channel break, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.303R a trade over 11,893 trades on 15-minute gold, 2019-26 (pick: S1 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_s2": {
+      "expected_avg_r": -0.27,
+      "expected_n": 4775,
+      "expected_win": null,
+      "history": [],
+      "label": "Channel rejection, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.270R a trade over 4,775 trades on 15-minute gold, 2019-26 (pick: S2 htf 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_m1": {
+      "expected_avg_r": -0.022,
+      "expected_n": 1986,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC BOS, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.022R a trade over 1,986 trades on 15-minute gold, 2019-26 (pick: M1 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_m2": {
+      "expected_avg_r": -0.033,
+      "expected_n": 1446,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC CHoCH, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.033R a trade over 1,446 trades on 15-minute gold, 2019-26 (pick: M2 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_m3": {
+      "expected_avg_r": -0.214,
+      "expected_n": 1978,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC Fibonacci pullback, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.214R a trade over 1,978 trades on 15-minute gold, 2019-26 (pick: M3 none 0.618). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_m4": {
+      "expected_avg_r": -0.546,
+      "expected_n": 10150,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC gap with structure, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.546R a trade over 10,150 trades on 15-minute gold, 2019-26 (pick: M4 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_m15_c1": {
+      "expected_avg_r": 0.017,
+      "expected_n": 786,
+      "expected_win": null,
+      "history": [],
+      "label": "BOS/CHoCH with channel break, 15-minute gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: +0.017R a trade over 786 trades on 15-minute gold, 2019-26 (pick: C1 htf 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_s1": {
+      "expected_avg_r": -0.22,
+      "expected_n": 3133,
+      "expected_win": null,
+      "history": [],
+      "label": "Channel break, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.220R a trade over 3,133 trades on hourly gold, 2019-26 (pick: S1 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_s2": {
+      "expected_avg_r": -0.209,
+      "expected_n": 1257,
+      "expected_win": null,
+      "history": [],
+      "label": "Channel rejection, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.209R a trade over 1,257 trades on hourly gold, 2019-26 (pick: S2 htf 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_m1": {
+      "expected_avg_r": -0.003,
+      "expected_n": 821,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC BOS, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.003R a trade over 821 trades on hourly gold, 2019-26 (pick: M1 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_m2": {
+      "expected_avg_r": -0.012,
+      "expected_n": 170,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC CHoCH, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.012R a trade over 170 trades on hourly gold, 2019-26 (pick: M2 htf 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_m3": {
+      "expected_avg_r": -0.113,
+      "expected_n": 543,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC Fibonacci pullback, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.113R a trade over 543 trades on hourly gold, 2019-26 (pick: M3 none 0.705). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_m4": {
+      "expected_avg_r": -0.42,
+      "expected_n": 2469,
+      "expected_win": null,
+      "history": [],
+      "label": "SMC gap with structure, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.420R a trade over 2,469 trades on hourly gold, 2019-26 (pick: M4 none 2r). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
+    },
+    "srsmc_h1_c1": {
+      "expected_avg_r": -0.038,
+      "expected_n": 687,
+      "expected_win": null,
+      "history": [],
+      "label": "BOS/CHoCH with channel break, hourly gold (failed test, tracking)",
+      "note": "Round 43 (research/SRSMC.md): Support/Resistance Channels and SMC Structures on gold, tracked silently for testing at Bradley's request on 3 Dec 2026. Failed its backtest: -0.038R a trade over 687 trades on hourly gold, 2019-26 (pick: C1 none half). Tracked by srsmc_live.py; cards go to #candidate-tracking only.",
+      "tier": "candidate"
     }
   }
 }

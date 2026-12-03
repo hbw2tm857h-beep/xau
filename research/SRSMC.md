@@ -49,3 +49,34 @@ Variants per timeframe: S1 4, S2 4, M1 4, M2 4, M3 6 (three levels by two contex
 ## What goes into the bot
 
 As with round 42, Bradley asked for these to be in the bot for testing, so every family's pick on each timeframe is tracked live whether or not it passes: silently, by `srsmc_live.py` every hour on Twelve Data's 15-minute gold (hourly candles are built from them), with the research code itself, so the live record measures exactly the tested rules. Closed trades are journalled under their own strategy names in nursery tier `candidate` and posted only to the staff channel #candidate-tracking. A pick that passes the hold-out is proposed as a nursery candidate; one that fails is labelled a failed test on its cards.
+
+## Amendment (3 Dec 2026, after the first run): a minimum risk for market fills
+
+The first run had one 15-minute S1 trade whose next open landed a fraction of a cent above its stop, so its cost in R was in the millions and it swamped the hold-out average (-64 million R). That is an artefact, not a trade anyone could take, so every fill with less than $0.20 (the stop buffer) between entry and stop is skipped, in every family, and the round was run again. No pick changed; the S1 and S2 averages moved by a few hundredths of an R. The results below are the second run; the first run's picks were the same.
+
+## Results
+
+Hold-out 2019-2026; the bar is p < 0.0036 with a positive average in both halves.
+
+| Timeframe | Family | Pick | Search avg R (n) | Hold-out avg R (n) | p | 2019-22 | 2023-26 | Pass |
+|---|---|---|---|---|---|---|---|---|
+| 15m | S1 channel break | none, 2R | -0.386 (15,414) | -0.303 (11,893) | 1.00 | -0.348 | -0.259 | no |
+| 15m | S2 channel rejection | htf, 2R | -0.327 (6,159) | -0.270 (4,775) | 1.00 | -0.343 | -0.196 | no |
+| 15m | M1 BOS | none, 2R | -0.045 (2,498) | -0.022 (1,986) | 0.78 | -0.017 | -0.027 | no |
+| 15m | M2 CHoCH | none, 2R | -0.052 (1,841) | -0.033 (1,446) | 0.83 | -0.060 | -0.007 | no |
+| 15m | M3 Fibonacci | none, 0.618 | -0.223 (2,656) | -0.214 (1,978) | 1.00 | -0.247 | -0.182 | no |
+| 15m | M4 gap with structure | none, 2R | -0.617 (13,446) | -0.546 (10,150) | 1.00 | -0.622 | -0.471 | no |
+| 15m | C1 both agree | htf, 2R | -0.044 (1,006) | +0.017 (786) | 0.36 | -0.111 | +0.135 | no |
+| 1h | S1 channel break | none, 2R | -0.203 (4,089) | -0.220 (3,133) | 1.00 | -0.254 | -0.187 | no |
+| 1h | S2 channel rejection | htf, 2R | -0.243 (1,555) | -0.209 (1,257) | 1.00 | -0.236 | -0.180 | no |
+| 1h | M1 BOS | none, 2R | -0.015 (1,068) | -0.003 (821) | 0.53 | -0.067 | +0.060 | no |
+| 1h | M2 CHoCH | htf, 2R | +0.159 (229) | -0.012 (170) | 0.55 | -0.217 | +0.147 | no |
+| 1h | M3 Fibonacci | none, 0.705 | -0.149 (778) | -0.113 (543) | 0.97 | -0.056 | -0.166 | no |
+| 1h | M4 gap with structure | none, 2R | -0.503 (3,572) | -0.420 (2,469) | 1.00 | -0.514 | -0.325 | no |
+| 1h | C1 both agree | none, half | -0.004 (888) | -0.038 (687) | 0.86 | -0.112 | +0.035 | no |
+
+**0 of 14 pass.** Every variant is in `srsmc_results.json`.
+
+**Verdict:** neither indicator gives gold an edge after costs as a rule. The structure breaks (M1, M2, C1) are close to break-even, which is what a coin flip with a 2R target costs; the hourly CHoCH with the daily trend looked good in 2008-18 (+0.16R) and did not hold. The channel trades lose clearly: the channels are narrow (5% of the 300-candle range is often $15-40 on gold), so a stop at the far side is small and $0.35 of costs is a large share of it. The script's gaps have no minimum size, so most M4 trades risk well under a dollar and lose about half an R to costs alone.
+
+All 14 picks are tracked silently by `srsmc_live.py` (`srsmc-live.yml`, hourly at :50), labelled as failed tests with their hold-out averages in nursery.json, cards in #candidate-tracking only. hypotheses_tested rises by 60, from 1,563 to 1,623 (recorded in research/README.md only).

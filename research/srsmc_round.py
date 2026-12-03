@@ -32,7 +32,7 @@ def main():
         F = S.Frame(B)
         rows = {}
         for fam, name, build, ex in S.variants():
-            tr = L.simulate(F.C, build(F), ex, flat=False)
+            tr = L.simulate(F.C, build(F), ex, flat=False, min_risk=S.BUF)
             se = [t for t in tr if t["t"] < SEARCH_END]
             rows[name] = {"family": fam, "exit": ex, "search": stats(se), "_trades": tr}
             print(tf, name, rows[name]["search"], flush=True)

@@ -549,7 +549,8 @@ def fam_judas(C: Ctx, ctx: str, opposite: bool):
 
 
 # ---------------------------------------------------------------- simulator
-def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False, flat: bool = True) -> list[dict]:
+def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False, flat: bool = True,
+             min_risk: float = 0.0) -> list[dict]:
     """Limit orders, one trade at a time. A limit fills when a candle trades
     through it, at the limit or at the open if the candle opened beyond it. On the
     fill candle only the stop is checked. Exit rules: "ict" (all at 2R with ICT's
@@ -558,7 +559,8 @@ def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False, fl
     "2r" (all at 2R, no stop moves) or "target" (the order's own target, no stop
     moves). Anything open at 16:00 New York, or across a gap of more than two
     hours, is closed at that candle's close; with `flat` False (swing trades,
-    round 43) only the gap rule applies. Cost $0.35 a trade.
+    round 43) only the gap rule applies. Fills with less than `min_risk` to the
+    stop are skipped. Cost $0.35 a trade.
 
     With `live`, the list stops at the first order the data has not settled (an
     order that could still fill, or a trade still open), because one trade at a
@@ -588,8 +590,8 @@ def simulate(C: Ctx, orders: list[Order], exit_rule: str, live: bool = False, fl
             continue
         fill = min(od.entry, o[f]) if d == 1 else max(od.entry, o[f])
         risk = abs(fill - od.stop)
-        if risk <= 0:
-            continue
+        if risk <= max(0.0, min_risk):
+            continue   # a market fill that opened at (or within min_risk of) the stop
         # ICT's stop management (2022 mentorship, episode 41): measure the range from entry
         # to target; at 50% of it the stop is trimmed by a quarter of its distance, at 75%
         # it goes to breakeven. "half" is the live bot's exit instead.

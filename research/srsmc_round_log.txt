@@ -1,0 +1,74 @@
+m15 S1 none 2r {'n': 15414, 'avg_r': np.float64(-0.3858), 't': np.float64(-34.017), 'p': 1.0}
+m15 S2 none 2r {'n': 14345, 'avg_r': np.float64(-0.3593), 't': np.float64(-30.325), 'p': 1.0}
+m15 M1 none 2r {'n': 2498, 'avg_r': np.float64(-0.0449), 't': np.float64(-1.736), 'p': 0.95873}
+m15 M2 none 2r {'n': 1841, 'avg_r': np.float64(-0.0516), 't': np.float64(-1.685), 'p': 0.95396}
+m15 M4 none 2r {'n': 13446, 'avg_r': np.float64(-0.6171), 't': np.float64(-47.179), 'p': 1.0}
+m15 C1 none 2r {'n': 2097, 'avg_r': np.float64(-0.0518), 't': np.float64(-1.814), 'p': 0.96518}
+m15 S1 none half {'n': 17277, 'avg_r': np.float64(-0.4059), 't': np.float64(-47.321), 'p': 1.0}
+m15 S2 none half {'n': 16038, 'avg_r': np.float64(-0.3857), 't': np.float64(-43.209), 'p': 1.0}
+m15 M1 none half {'n': 2747, 'avg_r': np.float64(-0.0582), 't': np.float64(-2.99), 'p': 0.9986}
+m15 M2 none half {'n': 2048, 'avg_r': np.float64(-0.078), 't': np.float64(-3.468), 'p': 0.99974}
+m15 M4 none half {'n': 14260, 'avg_r': np.float64(-0.7071), 't': np.float64(-67.233), 'p': 1.0}
+m15 C1 none half {'n': 2337, 'avg_r': np.float64(-0.0829), 't': np.float64(-3.959), 'p': 0.99996}
+m15 M3 none 0.618 {'n': 2656, 'avg_r': np.float64(-0.223), 't': np.float64(-9.073), 'p': 1.0}
+m15 M3 none 0.705 {'n': 2311, 'avg_r': np.float64(-0.266), 't': np.float64(-8.595), 'p': 1.0}
+m15 M3 none 0.786 {'n': 2054, 'avg_r': np.float64(-0.3379), 't': np.float64(-8.669), 'p': 1.0}
+m15 S1 htf 2r {'n': 7513, 'avg_r': np.float64(-0.3981), 't': np.float64(-24.46), 'p': 1.0}
+m15 S2 htf 2r {'n': 6159, 'avg_r': np.float64(-0.3272), 't': np.float64(-18.054), 'p': 1.0}
+m15 M1 htf 2r {'n': 1233, 'avg_r': np.float64(-0.0776), 't': np.float64(-2.104), 'p': 0.9823}
+m15 M2 htf 2r {'n': 958, 'avg_r': np.float64(-0.0564), 't': np.float64(-1.325), 'p': 0.90736}
+m15 M4 htf 2r {'n': 5378, 'avg_r': np.float64(-0.6459), 't': np.float64(-31.197), 'p': 1.0}
+m15 C1 htf 2r {'n': 1006, 'avg_r': np.float64(-0.0436), 't': np.float64(-1.054), 'p': 0.85408}
+m15 S1 htf half {'n': 8020, 'avg_r': np.float64(-0.4234), 't': np.float64(-33.608), 'p': 1.0}
+m15 S2 htf half {'n': 6737, 'avg_r': np.float64(-0.3495), 't': np.float64(-25.484), 'p': 1.0}
+m15 M1 htf half {'n': 1285, 'avg_r': np.float64(-0.0559), 't': np.float64(-1.946), 'p': 0.97419}
+m15 M2 htf half {'n': 1002, 'avg_r': np.float64(-0.0828), 't': np.float64(-2.538), 'p': 0.99443}
+m15 M4 htf half {'n': 5609, 'avg_r': np.float64(-0.7447), 't': np.float64(-44.315), 'p': 1.0}
+m15 C1 htf half {'n': 1061, 'avg_r': np.float64(-0.0505), 't': np.float64(-1.6), 'p': 0.94518}
+m15 M3 htf 0.618 {'n': 1002, 'avg_r': np.float64(-0.2608), 't': np.float64(-7.046), 'p': 1.0}
+m15 M3 htf 0.705 {'n': 866, 'avg_r': np.float64(-0.3033), 't': np.float64(-6.427), 'p': 1.0}
+m15 M3 htf 0.786 {'n': 772, 'avg_r': np.float64(-0.4012), 't': np.float64(-6.802), 'p': 1.0}
+m15 S1 {'pick': 'S1 none 2r', 'search': {'n': 15414, 'avg_r': np.float64(-0.3858), 't': np.float64(-34.017), 'p': 1.0}, 'holdout': {'n': 11893, 'avg_r': np.float64(-0.303), 't': np.float64(-23.487), 'p': 1.0}, '2019-22': {'n': 5901, 'avg_r': np.float64(-0.3477), 't': np.float64(-18.993), 'p': 1.0}, '2023-26': {'n': 5992, 'avg_r': np.float64(-0.2589), 't': np.float64(-14.256), 'p': 1.0}, 'pass': np.False_}
+m15 S2 {'pick': 'S2 htf 2r', 'search': {'n': 6159, 'avg_r': np.float64(-0.3272), 't': np.float64(-18.054), 'p': 1.0}, 'holdout': {'n': 4775, 'avg_r': np.float64(-0.2697), 't': np.float64(-13.161), 'p': 1.0}, '2019-22': {'n': 2388, 'avg_r': np.float64(-0.3433), 't': np.float64(-11.95), 'p': 1.0}, '2023-26': {'n': 2387, 'avg_r': np.float64(-0.196), 't': np.float64(-6.723), 'p': 1.0}, 'pass': np.False_}
+m15 M1 {'pick': 'M1 none 2r', 'search': {'n': 2498, 'avg_r': np.float64(-0.0449), 't': np.float64(-1.736), 'p': 0.95873}, 'holdout': {'n': 1986, 'avg_r': np.float64(-0.0223), 't': np.float64(-0.766), 'p': 0.77816}, '2019-22': {'n': 945, 'avg_r': np.float64(-0.0169), 't': np.float64(-0.399), 'p': 0.65519}, '2023-26': {'n': 1041, 'avg_r': np.float64(-0.0273), 't': np.float64(-0.677), 'p': 0.75092}, 'pass': np.False_}
+m15 M2 {'pick': 'M2 none 2r', 'search': {'n': 1841, 'avg_r': np.float64(-0.0516), 't': np.float64(-1.685), 'p': 0.95396}, 'holdout': {'n': 1446, 'avg_r': np.float64(-0.0325), 't': np.float64(-0.938), 'p': 0.82576}, '2019-22': {'n': 694, 'avg_r': np.float64(-0.0601), 't': np.float64(-1.197), 'p': 0.88442}, '2023-26': {'n': 752, 'avg_r': np.float64(-0.007), 't': np.float64(-0.146), 'p': 0.55813}, 'pass': np.False_}
+m15 M3 {'pick': 'M3 none 0.618', 'search': {'n': 2656, 'avg_r': np.float64(-0.223), 't': np.float64(-9.073), 'p': 1.0}, 'holdout': {'n': 1978, 'avg_r': np.float64(-0.214), 't': np.float64(-7.949), 'p': 1.0}, '2019-22': {'n': 976, 'avg_r': np.float64(-0.2471), 't': np.float64(-6.493), 'p': 1.0}, '2023-26': {'n': 1002, 'avg_r': np.float64(-0.1819), 't': np.float64(-4.774), 'p': 1.0}, 'pass': np.False_}
+m15 M4 {'pick': 'M4 none 2r', 'search': {'n': 13446, 'avg_r': np.float64(-0.6171), 't': np.float64(-47.179), 'p': 1.0}, 'holdout': {'n': 10150, 'avg_r': np.float64(-0.5464), 't': np.float64(-36.69), 'p': 1.0}, '2019-22': {'n': 5074, 'avg_r': np.float64(-0.6221), 't': np.float64(-29.408), 'p': 1.0}, '2023-26': {'n': 5076, 'avg_r': np.float64(-0.4707), 't': np.float64(-22.506), 'p': 1.0}, 'pass': np.False_}
+m15 C1 {'pick': 'C1 htf 2r', 'search': {'n': 1006, 'avg_r': np.float64(-0.0436), 't': np.float64(-1.054), 'p': 0.85408}, 'holdout': {'n': 786, 'avg_r': np.float64(0.0166), 't': np.float64(0.348), 'p': 0.36408}, '2019-22': {'n': 379, 'avg_r': np.float64(-0.111), 't': np.float64(-1.674), 'p': 0.95296}, '2023-26': {'n': 407, 'avg_r': np.float64(0.1354), 't': np.float64(1.985), 'p': 0.02356}, 'pass': False}
+h1 S1 none 2r {'n': 4089, 'avg_r': np.float64(-0.203), 't': np.float64(-9.39), 'p': 1.0}
+h1 S2 none 2r {'n': 3821, 'avg_r': np.float64(-0.2443), 't': np.float64(-11.018), 'p': 1.0}
+h1 M1 none 2r {'n': 1068, 'avg_r': np.float64(-0.0146), 't': np.float64(-0.421), 'p': 0.66329}
+h1 M2 none 2r {'n': 729, 'avg_r': np.float64(0.0272), 't': np.float64(0.631), 'p': 0.2641}
+h1 M4 none 2r {'n': 3572, 'avg_r': np.float64(-0.5025), 't': np.float64(-20.578), 'p': 1.0}
+h1 C1 none 2r {'n': 845, 'avg_r': np.float64(-0.0197), 't': np.float64(-0.51), 'p': 0.69499}
+h1 S1 none half {'n': 4407, 'avg_r': np.float64(-0.2316), 't': np.float64(-13.858), 'p': 1.0}
+h1 S2 none half {'n': 4141, 'avg_r': np.float64(-0.275), 't': np.float64(-16.135), 'p': 1.0}
+h1 M1 none half {'n': 1125, 'avg_r': np.float64(-0.0161), 't': np.float64(-0.582), 'p': 0.71965}
+h1 M2 none half {'n': 764, 'avg_r': np.float64(0.0186), 't': np.float64(0.542), 'p': 0.29381}
+h1 M4 none half {'n': 3677, 'avg_r': np.float64(-0.5855), 't': np.float64(-28.997), 'p': 1.0}
+h1 C1 none half {'n': 888, 'avg_r': np.float64(-0.0038), 't': np.float64(-0.124), 'p': 0.54917}
+h1 M3 none 0.618 {'n': 876, 'avg_r': np.float64(-0.162), 't': np.float64(-4.145), 'p': 0.99998}
+h1 M3 none 0.705 {'n': 778, 'avg_r': np.float64(-0.149), 't': np.float64(-2.955), 'p': 0.99844}
+h1 M3 none 0.786 {'n': 694, 'avg_r': np.float64(-0.2538), 't': np.float64(-4.013), 'p': 0.99997}
+h1 S1 htf 2r {'n': 1800, 'avg_r': np.float64(-0.2425), 't': np.float64(-7.471), 'p': 1.0}
+h1 S2 htf 2r {'n': 1555, 'avg_r': np.float64(-0.2425), 't': np.float64(-6.973), 'p': 1.0}
+h1 M1 htf 2r {'n': 586, 'avg_r': np.float64(-0.081), 't': np.float64(-1.733), 'p': 0.95849}
+h1 M2 htf 2r {'n': 229, 'avg_r': np.float64(0.1587), 't': np.float64(2.094), 'p': 0.01812}
+h1 M4 htf 2r {'n': 1675, 'avg_r': np.float64(-0.5389), 't': np.float64(-14.918), 'p': 1.0}
+h1 C1 htf 2r {'n': 400, 'avg_r': np.float64(-0.1231), 't': np.float64(-2.252), 'p': 0.98785}
+h1 S1 htf half {'n': 1881, 'avg_r': np.float64(-0.283), 't': np.float64(-11.097), 'p': 1.0}
+h1 S2 htf half {'n': 1657, 'avg_r': np.float64(-0.2716), 't': np.float64(-10.124), 'p': 1.0}
+h1 M1 htf half {'n': 592, 'avg_r': np.float64(-0.0593), 't': np.float64(-1.529), 'p': 0.93683}
+h1 M2 htf half {'n': 232, 'avg_r': np.float64(0.1322), 't': np.float64(2.107), 'p': 0.01755}
+h1 M4 htf half {'n': 1702, 'avg_r': np.float64(-0.6351), 't': np.float64(-21.068), 'p': 1.0}
+h1 C1 htf half {'n': 401, 'avg_r': np.float64(-0.065), 't': np.float64(-1.407), 'p': 0.92032}
+h1 M3 htf 0.618 {'n': 368, 'avg_r': np.float64(-0.2526), 't': np.float64(-4.318), 'p': 0.99999}
+h1 M3 htf 0.705 {'n': 328, 'avg_r': np.float64(-0.3119), 't': np.float64(-4.298), 'p': 0.99999}
+h1 M3 htf 0.786 {'n': 297, 'avg_r': np.float64(-0.3739), 't': np.float64(-4.132), 'p': 0.99998}
+h1 S1 {'pick': 'S1 none 2r', 'search': {'n': 4089, 'avg_r': np.float64(-0.203), 't': np.float64(-9.39), 'p': 1.0}, 'holdout': {'n': 3133, 'avg_r': np.float64(-0.22), 't': np.float64(-9.139), 'p': 1.0}, '2019-22': {'n': 1549, 'avg_r': np.float64(-0.2536), 't': np.float64(-7.409), 'p': 1.0}, '2023-26': {'n': 1584, 'avg_r': np.float64(-0.1871), 't': np.float64(-5.528), 'p': 1.0}, 'pass': np.False_}
+h1 S2 {'pick': 'S2 htf 2r', 'search': {'n': 1555, 'avg_r': np.float64(-0.2425), 't': np.float64(-6.973), 'p': 1.0}, 'holdout': {'n': 1257, 'avg_r': np.float64(-0.2094), 't': np.float64(-5.413), 'p': 1.0}, '2019-22': {'n': 658, 'avg_r': np.float64(-0.2364), 't': np.float64(-4.378), 'p': 0.99999}, '2023-26': {'n': 599, 'avg_r': np.float64(-0.1797), 't': np.float64(-3.241), 'p': 0.99941}, 'pass': np.False_}
+h1 M1 {'pick': 'M1 none 2r', 'search': {'n': 1068, 'avg_r': np.float64(-0.0146), 't': np.float64(-0.421), 'p': 0.66329}, 'holdout': {'n': 821, 'avg_r': np.float64(-0.0031), 't': np.float64(-0.078), 'p': 0.53091}, '2019-22': {'n': 408, 'avg_r': np.float64(-0.0668), 't': np.float64(-1.214), 'p': 0.88756}, '2023-26': {'n': 413, 'avg_r': np.float64(0.0598), 't': np.float64(1.04), 'p': 0.14924}, 'pass': np.False_}
+h1 M2 {'pick': 'M2 htf 2r', 'search': {'n': 229, 'avg_r': np.float64(0.1587), 't': np.float64(2.094), 'p': 0.01812}, 'holdout': {'n': 170, 'avg_r': np.float64(-0.0116), 't': np.float64(-0.131), 'p': 0.55224}, '2019-22': {'n': 74, 'avg_r': np.float64(-0.2169), 't': np.float64(-1.838), 'p': 0.96696}, '2023-26': {'n': 96, 'avg_r': np.float64(0.1466), 't': np.float64(1.163), 'p': 0.1225}, 'pass': np.False_}
+h1 M3 {'pick': 'M3 none 0.705', 'search': {'n': 778, 'avg_r': np.float64(-0.149), 't': np.float64(-2.955), 'p': 0.99844}, 'holdout': {'n': 543, 'avg_r': np.float64(-0.1134), 't': np.float64(-1.835), 'p': 0.96676}, '2019-22': {'n': 258, 'avg_r': np.float64(-0.0559), 't': np.float64(-0.613), 'p': 0.73017}, '2023-26': {'n': 285, 'avg_r': np.float64(-0.1655), 't': np.float64(-1.969), 'p': 0.97555}, 'pass': np.False_}
+h1 M4 {'pick': 'M4 none 2r', 'search': {'n': 3572, 'avg_r': np.float64(-0.5025), 't': np.float64(-20.578), 'p': 1.0}, 'holdout': {'n': 2469, 'avg_r': np.float64(-0.4201), 't': np.float64(-14.33), 'p': 1.0}, '2019-22': {'n': 1247, 'avg_r': np.float64(-0.5136), 't': np.float64(-12.473), 'p': 1.0}, '2023-26': {'n': 1222, 'avg_r': np.float64(-0.3247), 't': np.float64(-7.807), 'p': 1.0}, 'pass': np.False_}
+h1 C1 {'pick': 'C1 none half', 'search': {'n': 888, 'avg_r': np.float64(-0.0038), 't': np.float64(-0.124), 'p': 0.54917}, 'holdout': {'n': 687, 'avg_r': np.float64(-0.0383), 't': np.float64(-1.082), 'p': 0.86029}, '2019-22': {'n': 343, 'avg_r': np.float64(-0.1122), 't': np.float64(-2.3), 'p': 0.98927}, '2023-26': {'n': 344, 'avg_r': np.float64(0.0354), 't': np.float64(0.694), 'p': 0.24373}, 'pass': np.False_}
