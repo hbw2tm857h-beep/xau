@@ -1,0 +1,17 @@
+trend: 720 trades, +0.182R a trade
+inside_day: 722 trades, +0.103R a trade
+h4_trend: 526 trades, +0.139R a trade
+monthly correlation: {'trend~inside_day': 0.079, 'trend~h4_trend': 0.412, 'inside_day~h4_trend': 0.032}
+search 2008-18, best five by MAR:
+   I 0, H 1.0: +82.7R, worst drawdown 14.6R, MAR 5.66
+   I 0, H 0.75: +77.6R, worst drawdown 14.0R, MAR 5.54
+   I 0, H 0.5: +72.6R, worst drawdown 13.4R, MAR 5.41
+   I 0.25, H 1.0: +93.7R, worst drawdown 17.5R, MAR 5.34
+   I 0, H 0.25: +67.5R, worst drawdown 12.8R, MAR 5.27
+   today's mix (I 0.5, H 0): +84.2R, drawdown 18.3R, MAR 4.61
+hold-out, pick I 0, H 1.0 vs today's I 0.5, H 0:
+   2019-26: +121.0R / drawdown 12.0R / MAR 10.11  vs  +83.6R / 8.2R / 10.19
+   2019-22: +31.8R / drawdown 12.0R / MAR 2.66  vs  +32.3R / 7.9R / 4.11
+   2023-26: +89.2R / drawdown 9.2R / MAR 9.66  vs  +51.3R / 8.2R / 6.25
+most risk open at once: pick 2.00, today 1.50
+keep today's mix
