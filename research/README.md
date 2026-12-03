@@ -1234,3 +1234,13 @@ Search 2008-18 picked I 0, H 1 (MAR 5.66 against today's 4.61). Hold-out 2019-26
 **Part B, round 44's filters: 0 of 4 passed.** The near miss from round 44 does not survive the cleaner definition: trend trades within 12 hours of a swing-based CHoCH their way made +0.14R against +0.20R. Round 44's lead was tied to the original script's quirks, so W6 in the live watch should be read with that in mind. hypotheses_tested rises by 64, from 1,662 to 1,726 (recorded here only).
 
 **Verdict:** the improved versions are better tools for reading a chart (fewer false breaks, no noise gaps, channels that mean the same on every timeframe) and are on the desk chart and in `tradingview/`, but neither gives the bot an edge as a rule.
+
+## Round 50: a confirmation system for gold (3 Dec 2026)
+
+`CONFIRM.md`, `round50_confirmation.py`, `round50_results.json`, `round50_log.txt`. Pre-registered and committed before it was run. Bradley asked for the best combination of indicators to use as confirmation. Twelve candidates (RSI, MACD, EMA 21/50, EMA 200, Supertrend, squeeze momentum, ADX with DI, 4-hour EMAs, round 49's structure, WaveTrend, the day's average price, not stretched from EMA 21) in every combination of one to three, plus "k of 11 agree".
+
+**Part A, confirmation of the live trend trades: fail.** The best of 304 combinations on 2008-19 was RSI + EMA 21/50 + not stretched (+0.275R a trade on 189 confirmed trades, against +0.144R for all 449). On 2020-26 it reversed: confirmed trades made +0.132R (117) and unconfirmed ones +0.328R (154), so filtering would have cut the hold-out from 65.9R to 15.5R. It held on 2004-07 (+0.118R against -0.011R), but the hold-out decides.
+
+**Part B, a chart signal: fail.** The best of 297 on 2008-19 was close above EMA 200 + squeeze momentum + not stretched (+0.045 ATR over 12 hours after costs). On 2020-26 it made +0.049 ATR a day (p 0.22) and on 2004-07 -0.051 ATR.
+
+hypotheses_tested rises by 603 (601 searched, 2 tested), from 1,726 to 2,329 (recorded here only). **Verdict:** no combination of these indicators confirms the trend trades or gives a chart signal that holds on unseen data. Filtering the trend trades by any of them risks removing the trades that pay.

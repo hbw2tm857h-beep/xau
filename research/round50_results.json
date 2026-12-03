@@ -1,0 +1,156 @@
+{
+ "part_a": {
+  "combinations_searched": 304,
+  "eligible": 246,
+  "search_trades": 449,
+  "search_all_avg": 0.144,
+  "top10_search": [
+   {
+    "combo": "RSI + EMAX + CALM",
+    "avg": 0.275,
+    "n": 189
+   },
+   {
+    "combo": "EMAX + VWAPD + CALM",
+    "avg": 0.269,
+    "n": 182
+   },
+   {
+    "combo": "EMAX + CALM",
+    "avg": 0.268,
+    "n": 190
+   },
+   {
+    "combo": "EMAX + E200 + CALM",
+    "avg": 0.268,
+    "n": 190
+   },
+   {
+    "combo": "EMAX + H4 + CALM",
+    "avg": 0.267,
+    "n": 186
+   },
+   {
+    "combo": "RSI + CALM",
+    "avg": 0.261,
+    "n": 203
+   },
+   {
+    "combo": "RSI + E200 + CALM",
+    "avg": 0.261,
+    "n": 203
+   },
+   {
+    "combo": "RSI + VWAPD + CALM",
+    "avg": 0.261,
+    "n": 195
+   },
+   {
+    "combo": "RSI + H4 + CALM",
+    "avg": 0.26,
+    "n": 199
+   },
+   {
+    "combo": "CALM",
+    "avg": 0.255,
+    "n": 205
+   }
+  ],
+  "chosen": "RSI + EMAX + CALM",
+  "holdout": {
+   "confirmed": [
+    0.132,
+    117
+   ],
+   "unconfirmed": [
+    0.328,
+    154
+   ],
+   "all": 0.243,
+   "diff": -0.195,
+   "p": 0.9288,
+   "total_R_confirmed": 15.5,
+   "total_R_all": 65.9
+  },
+  "sealed_2004_07": {
+   "confirmed": [
+    0.118,
+    64
+   ],
+   "unconfirmed": [
+    -0.011,
+    57
+   ]
+  },
+  "verdict": "fail"
+ },
+ "part_b": {
+  "combinations_searched": 297,
+  "eligible": 297,
+  "top10_search": [
+   {
+    "combo": "E200 + SQZ + CALM",
+    "avg_atr": 0.045,
+    "events": 5358
+   },
+   {
+    "combo": "ST",
+    "avg_atr": 0.039,
+    "events": 1725
+   },
+   {
+    "combo": "MACD + SQZ + CALM",
+    "avg_atr": 0.035,
+    "events": 6872
+   },
+   {
+    "combo": "MACD + SQZ + H4",
+    "avg_atr": 0.033,
+    "events": 2419
+   },
+   {
+    "combo": "EMAX + ST",
+    "avg_atr": 0.032,
+    "events": 1511
+   },
+   {
+    "combo": "E200 + SQZ + SMC",
+    "avg_atr": 0.03,
+    "events": 2673
+   },
+   {
+    "combo": "MACD + E200 + SQZ",
+    "avg_atr": 0.026,
+    "events": 3452
+   },
+   {
+    "combo": "MACD + E200 + CALM",
+    "avg_atr": 0.023,
+    "events": 5231
+   },
+   {
+    "combo": "E200 + SQZ",
+    "avg_atr": 0.02,
+    "events": 2943
+   },
+   {
+    "combo": "MACD + EMAX + CALM",
+    "avg_atr": 0.018,
+    "events": 4857
+   }
+  ],
+  "chosen": "E200 + SQZ + CALM",
+  "holdout": {
+   "avg_atr": 0.13,
+   "events": 3181,
+   "day_blocks": 1605,
+   "day_avg": 0.049,
+   "p": 0.2201
+  },
+  "sealed_2004_07": {
+   "avg_atr": -0.051,
+   "events": 1631
+  },
+  "verdict": "fail"
+ }
+}
