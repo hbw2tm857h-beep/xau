@@ -1,7 +1,7 @@
 """Live watch: do the research near misses hold up on live gold trend trades?
 (rules fixed 27 Nov 2026, before any trade they will judge was signalled)
 
-Five leads looked good on history but ran out of untouched data to prove
+Six leads looked good on history but ran out of untouched data to prove
 themselves. History can't settle them any more; live trades can. This script
 tags every live gold trend trade with each lead, using only information that
 was public before the trade's signal, and compares tagged with untagged trades.
@@ -33,6 +33,11 @@ research used and are left out.
      +0.21R vs +0.06R on 2008-17 and +0.24R vs +0.11R on 2018-21): the 14-bar
      hourly ATR divided by its mean over the last 100 bars, at the last hourly
      bar closed by the signal, ranks above the middle of its last 2,000 bars.
+     Left empty when the history file ends more than 4 days before the signal.
+  W6 Fresh CHoCH (added 3 Dec 2026, before any live trend trade had closed;
+     round 44 R4, +0.40R vs +0.16R on 2008-26, p 0.066, not in 2004-07): the
+     hourly SMC structure (LudoGH68's script, research/srsmc_lab.py) printed a
+     CHoCH in the trade's direction on the signal's candle or the 11 before it.
      Left empty when the history file ends more than 4 days before the signal.
 
 Review, fixed now: when 40 live trend trades have closed (roughly a year at the
@@ -79,7 +84,8 @@ LEADS = [("W1", "Trade agrees with the last 5 days of GLD flows", "+0.26R vs +0.
          ("W2", "Signal within 24h after FOMC or a jobs report", "+0.60R vs +0.16R (2008-26)"),
          ("W3", "Trade agrees with gold's 12-month return", "+0.24R vs +0.09R (2008-26)"),
          ("W4", "COMEX volume dried up over the last 5 days", "+0.43R vs +0.19R (Sep 2020-26)"),
-         ("W5", "Hourly ATR above its recent average (expanded energy)", "+0.21R vs +0.06R (2008-17), +0.24R vs +0.11R (2018-21)")]
+         ("W5", "Hourly ATR above its recent average (expanded energy)", "+0.21R vs +0.06R (2008-17), +0.24R vs +0.11R (2018-21)"),
+         ("W6", "Hourly CHoCH in the trade's direction in the last 12 candles", "+0.40R vs +0.16R (2008-26)")]
 CODES = [c for c, _, _ in LEADS]
 
 
@@ -187,6 +193,16 @@ def tagger():
     bar_close = [b["t"] + timedelta(hours=1) for b in bars]
     days = sorted(closes.items())
     vol = volume(newest) if trades else []
+    choch = None
+    try:                                # needs numpy; without it W6 stays empty
+        import numpy as np
+        sys.path.insert(0, HERE)
+        import srsmc_lab
+        if trades:
+            choch = srsmc_lab.smc_structure({k: np.array([b[k] for b in bars], dtype=float)
+                                             for k in ("o", "h", "l", "c")})["choch"]
+    except ImportError:
+        pass
     v_known = [t for t, _ in vol]
 
     def w1(tr):
@@ -223,8 +239,14 @@ def tagger():
             return None
         return sum(1 for x in past if x <= ratio[k]) / len(past) > 0.5
 
+    def w6(tr):
+        k = bisect.bisect_right(bar_close, tr["t"]) - 1
+        if choch is None or k < 0 or (tr["t"] - bar_close[k]).days > 4:
+            return None
+        return bool((choch[max(0, k - 11):k + 1] == tr["dir"]).any())
+
     for tr in trades:
-        for name, fn in zip(CODES, (w1, w2, w3, w4, w5)):
+        for name, fn in zip(CODES, (w1, w2, w3, w4, w5, w6)):
             try:
                 tr[name] = fn(tr)
             except Exception:           # a missing input leaves the tag empty
