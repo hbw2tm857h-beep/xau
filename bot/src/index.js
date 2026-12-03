@@ -245,11 +245,23 @@ async function admin(req, env) {
 }
 
 export { Brain } from "./brain.js";
+import DESK_PAGE from "./desk.html";
 
 const sentinel = (env) => env.BRAIN.get(env.BRAIN.idFromName("gold"));
 
 export default {
   async fetch(req, env, ctx) {
+    // The paper desk: the page is public (it holds no data); its data needs the desk key.
+    const path = new URL(req.url).pathname;
+    if (path === "/desk" || path === "/desk/") {
+      return new Response(DESK_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache",
+        "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+    }
+    if (path === "/desk/api") {
+      if (!env.DESK_KEY || req.headers.get("x-desk-key") !== env.DESK_KEY) return new Response("Forbidden", { status: 403 });
+      const r = await sentinel(env).fetch(new Request("https://sentinel/desk-data"));
+      return new Response(r.body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
     if (new URL(req.url).pathname.startsWith("/admin/brain")) {
       if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return new Response("Forbidden", { status: 403 });
       return sentinel(env).fetch(req);

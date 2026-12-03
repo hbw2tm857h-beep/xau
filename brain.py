@@ -12,7 +12,8 @@ once an hour, into brain.json:
 * the open or pending gold trade from state.json;
 * the economic releases due in the next two days (calendar.json).
 
-One Twelve Data request a run. Run by .github/workflows/signals.yml after the
+Two Twelve Data requests a run: the hourly candles for the map, and the last
+three days of 15-minute candles for the paper desk's chart (bot/src/desk.html). Run by .github/workflows/signals.yml after the
 signal check. Environment: TWELVEDATA_API_KEY.
 """
 import json
@@ -35,6 +36,12 @@ H1_BARS = 3000       # about four months: the daily trend needs 51 completed day
 
 def r2(x):
     return None if x is None or not np.isfinite(x) else round(float(x), 2)
+
+
+def recent_m15(bars, now):
+    """[time in ms, open, high, low, close] for closed 15-minute candles."""
+    return [[int(b["t"].timestamp() * 1000), round(b["o"], 2), round(b["h"], 2), round(b["l"], 2), round(b["c"], 2)]
+            for b in bars if b["t"] + timedelta(minutes=15) <= now]
 
 
 def build(bars, state, calendar, now):
@@ -89,6 +96,10 @@ def main():
     now = datetime.now(UTC)
     bars = S.td_time_series(key, "XAU/USD", H1_BARS, interval="1h")
     out = build(bars, S.load_json("state.json", {}), S.load_json("calendar.json", []), now)
+    try:
+        out["m15_recent"] = recent_m15(S.td_time_series(key, "XAU/USD", 300, interval="15min"), now)
+    except Exception as e:  # noqa: BLE001 - the chart falls back to the Sentinel's own candles
+        print(f"15-minute candles not fetched: {e}", file=sys.stderr)
     with open(os.path.join(ROOT, "brain.json"), "w") as f:
         json.dump(out, f, indent=1)
     print(f"brain.json: {len(out['levels'])} levels, trend {out['trend']}, structure {out['structure']}")
