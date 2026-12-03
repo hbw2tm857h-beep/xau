@@ -64,15 +64,15 @@ eqAtr      = input.float(0.1, "Equal within (x ATR 14)", minval = 0.01, step = 0
 
 G_ZONE = "Fair value gaps and order blocks"
 showGaps   = input.bool(true, "Fair value gaps", group = G_ZONE, display = display.none)
-gapBull    = input.color(color.new(BLUE, 85), "Bullish", group = G_ZONE, display = display.none)
-gapBear    = input.color(color.new(RED, 85), "Bearish", group = G_ZONE, display = display.none)
-gapMit     = input.color(color.new(GREY, 88), "Traded into", group = G_ZONE, display = display.none)
+gapBull    = input.color(color.new(BLUE, 60), "Bullish", group = G_ZONE, display = display.none)
+gapBear    = input.color(color.new(RED, 60), "Bearish", group = G_ZONE, display = display.none)
+gapMit     = input.color(color.new(GREY, 70), "Traded into", group = G_ZONE, display = display.none)
 gapText    = input.bool(true, "Label gaps \"FVG\"", group = G_ZONE, display = display.none)
 minGapAtr  = input.float(0.1, "Minimum gap (x ATR 14)", minval = 0, step = 0.05, group = G_ZONE, display = display.none)
 keepGaps   = input.int(5, "Gaps kept", minval = 1, maxval = 20, group = G_ZONE, display = display.none)
 showOb     = input.bool(true, "Order blocks", group = G_ZONE, display = display.none)
-obBullCol  = input.color(color.new(BLUE, 85), "Bullish", group = G_ZONE, display = display.none)
-obBearCol  = input.color(color.new(RED, 85), "Bearish", group = G_ZONE, display = display.none)
+obBullCol  = input.color(color.new(BLUE, 70), "Bullish", group = G_ZONE, display = display.none)
+obBearCol  = input.color(color.new(RED, 70), "Bearish", group = G_ZONE, display = display.none)
 obBorder   = input.bool(true, "Border", group = G_ZONE, display = display.none)
 keepOb     = input.int(3, "Order blocks kept, each side", minval = 1, maxval = 10, group = G_ZONE, display = display.none)
 
@@ -126,17 +126,17 @@ fibTagSz  = input.string("Normal", "Number size", options = ["Tiny", "Small", "N
 
 G_FVG = "Fair value gap style"
 fvgSz    = input.string("Normal", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FVG, display = display.none)
-fvgW     = input.int(2, "Border width", minval = 0, maxval = 4, group = G_FVG, tooltip = "0 hides the border", display = display.none)
+fvgW     = input.int(0, "Border width", minval = 0, maxval = 4, group = G_FVG, tooltip = "0 hides the border", display = display.none)
 fvgStyle = input.string("Dashed", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_FVG, display = display.none)
-fvgBullLn = input.color(BLUE, "Bullish border and title", group = G_FVG, display = display.none)
-fvgBearLn = input.color(RED, "Bearish border and title", group = G_FVG, display = display.none)
+fvgBullLn = input.color(TEXT, "Bullish border and title", group = G_FVG, display = display.none)
+fvgBearLn = input.color(TEXT, "Bearish border and title", group = G_FVG, display = display.none)
 
 G_OB = "Order block style"
 obSz     = input.string("Normal", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_OB, display = display.none)
-obW      = input.int(2, "Border width", minval = 0, maxval = 4, group = G_OB, tooltip = "0 hides the border", display = display.none)
+obW      = input.int(0, "Border width", minval = 0, maxval = 4, group = G_OB, tooltip = "0 hides the border", display = display.none)
 obStyle  = input.string("Solid", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_OB, display = display.none)
-obBullLn = input.color(BLUE, "Bullish border and title", group = G_OB, display = display.none)
-obBearLn = input.color(RED, "Bearish border and title", group = G_OB, display = display.none)
+obBullLn = input.color(TEXT, "Bullish border and title", group = G_OB, display = display.none)
+obBearLn = input.color(TEXT, "Bearish border and title", group = G_OB, display = display.none)
 
 G_MK = "BOS, CHoCH, equal highs and lows, previous day: size and width"
 bosSz    = input.string("Normal", "BOS title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
@@ -220,8 +220,8 @@ if array.size(gapBoxes) > 0
                 if into and not array.get(gapTouch, x)
                     array.set(gapTouch, x, true)
                     box.set_bgcolor(g, gapMit)
-                    box.set_border_color(g, color.new(neutCol, 30))
-                    box.set_text_color(g, color.new(neutCol, 0))
+                    box.set_border_color(g, fvgW == 0 ? CLEAR : color.new(neutCol, 30))
+                    box.set_text_color(g, TEXT)
                     gapMitigated := true
                 box.set_right(g, bar_index)
 if showGaps and bar_index >= 2 and not na(atr14)
