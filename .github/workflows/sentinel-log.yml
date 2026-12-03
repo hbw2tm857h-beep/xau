@@ -1,0 +1,41 @@
+name: Sentinel log
+
+# Copies the Sentinel's settled observations and reads into data/sentinel/ and
+# updates research/sentinel_record.md (sentinel_log.py). Research only: nothing
+# is posted. Needs the SENTINEL_ADMIN_KEY secret (the Worker's ADMIN_KEY).
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sentinel-log
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export
+        env:
+          SENTINEL_ADMIN_KEY: ${{ secrets.SENTINEL_ADMIN_KEY }}
+        run: python3 sentinel_log.py
+      - name: Commit
+        run: |
+          git add data/sentinel research/sentinel_record.md
+          if ! git diff --cached --quiet; then
+            git config user.name "xau-signals-bot"
+            git config user.email "xau-signals-bot@users.noreply.github.com"
+            git commit -m "Update the Sentinel's live record"
+            for i in 1 2 3 4 5; do
+              git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+              git rebase --abort 2>/dev/null || true
+              [ "$i" = 5 ] && exit 1
+              sleep $(( i * 4 ))
+            done
+          fi
