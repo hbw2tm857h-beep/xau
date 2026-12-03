@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "dir": 1,
+    "entry": 673.56,
+    "entry_time": "2026-12-03T17:30:00+00:00",
+    "exit": 671.79,
+    "exit_time": "2026-12-03T18:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": -0.273,
+    "sig_time": "2026-12-03T17:30:00+00:00",
+    "strategy": "ndx_noise"
+  },
+  {
+    "dir": 1,
+    "entry": 733.13,
+    "entry_time": "2026-12-03T14:30:00+00:00",
+    "exit": 739.03,
+    "exit_time": "2026-12-03T21:00:00+00:00",
+    "grade": null,
+    "how": "gap_exit",
+    "r": 0.48,
+    "sig_time": "2026-12-03T14:30:00+00:00",
+    "strategy": "us_gap_fill",
+    "symbol": "SPY"
+  }
+]
