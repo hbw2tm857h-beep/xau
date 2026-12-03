@@ -15,8 +15,15 @@
 //   structure   a 15-minute BOS or CHoCH has just printed
 //   shock       a sudden move against the hourly ATR
 //   news        a release is due, and how gold took it
-//   trade       the open trade is near its stop, target or entry: the trade
-//               watch is started at once (needs the GH_TOKEN secret)
+//   trade       the open trade is near or at its stop, target or entry
+//
+// It also drives the member alerts. state.json is read through the GitHub API
+// every minute (ETag, so an unchanged file costs nothing), and every price that
+// would make the trade watch post (a fill, stop, partial, target, or a breakout's
+// next whole R) is checked against live prices in every market. When one is
+// crossed, the trade watch (watch.yml, GH_TOKEN) is started just after that
+// 5-minute candle closes, so the member alert follows within a minute or two
+// instead of waiting for the next scheduled watch.
 //   session     a short read at the London and New York opens
 //
 // Every event of one minute goes into one post to the BRAIN_WEBHOOK channel.
@@ -25,7 +32,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { candles15, smcStructure } from "./sentinel_logic.js";
-import { WATCH, openTrades, quote } from "./watch.js";
+import { WATCH, openTrades, quote, wakeLevels } from "./watch.js";
 import { POSTED, assess, newObs, settle, summarise, trackObs } from "./reads.js";
 
 const PRICE_URL = "https://api.gold-api.com/price/XAU";                 // fallback: one price, about once a minute
@@ -45,6 +52,8 @@ export async function goldQuote() {
   return { price: Number(d.price), bid: null, ask: null, ts: Date.parse(d.updatedAt), source: "gold-api" };
 }
 const MAP_URL = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/brain.json";
+const API_FILE = "https://api.github.com/repos/hbw2tm857h-beep/xau/contents/";
+const WAKE_AFTER_CLOSE = 45_000;       // Twelve Data has the 5-minute candle by then
 const WATCH_DISPATCH = "https://api.github.com/repos/hbw2tm857h-beep/xau/actions/workflows/watch.yml/dispatches";
 const MIN = 60_000;
 const KEEP_MIN = 3 * 24 * 60;          // minute prices kept
@@ -150,6 +159,10 @@ export class Brain extends DurableObject {
     st.source = quote.source;
     if (!Number.isFinite(p) || !fresh) {
       st.closed = true; st.fail = 0;
+      // gold is shut, but crypto trades run through the weekend: keep their alerts live
+      const m = Math.floor(now / MIN) * MIN;
+      await this.watchAll(st, m, now);
+      await this.checkWakes(st, null, now);
       await this.ctx.storage.put("st", st);
       return;
     }
@@ -163,7 +176,9 @@ export class Brain extends DurableObject {
     this.sql.exec("DELETE FROM g1 WHERE t < ?", minute - 7 * 24 * 60 * MIN);
 
     // the map from the hourly run
-    if (!st.map || !st.mapAt || now - st.mapAt > MAP_EVERY) {
+    const fresh_map = await this.ghFile(st, "brain.json");
+    if (fresh_map) { st.map = fresh_map; st.mapAt = now; }
+    else if (!st.map || !st.mapAt || now - st.mapAt > MAP_EVERY) {
       try {
         const r = await fetch(`${MAP_URL}?t=${minute}`, { headers: { "Cache-Control": "no-cache" } });
         if (r.ok) { st.map = await r.json(); st.mapAt = now; }
@@ -292,8 +307,10 @@ export class Brain extends DurableObject {
       }
     }
 
+    // the member alerts: start the trade watch once a level that makes it post is crossed
+    await this.checkWakes(st, p, now);
+
     // the open trade
-    let wake = false;
     const tr = map.trade;
     if (tr && tr.dir) {
       const pts = [["stop", tr.stop], ["target", tr.target], ...(tr.triggered ? [] : [["entry", tr.entry]])];
@@ -304,12 +321,10 @@ export class Brain extends DurableObject {
         const past = name === "stop" ? (p - v) * tr.dir <= 0 : (p - v) * tr.dir >= 0;
         if (past && !st.sent[`trade:hit:${name}:${v}`]) {
           st.sent[`trade:hit:${name}:${v}`] = now;
-          wake = true;
           events.push({ kind: "trade", pri: 3,
-            text: `The open ${tr.dir > 0 ? "long" : "short"} has reached its ${name} (${fmt(v)}). Checking it now.` });
+            text: `The open ${tr.dir > 0 ? "long" : "short"} has reached its ${name} (${fmt(v)}).` });
         } else if (!past && d < 0.25 * atr && !this.recent(st, `trade:near:${name}:${v}`, COOLDOWN.trade, now)) {
           st.sent[`trade:near:${name}:${v}`] = now;
-          wake = true;
           events.push({ kind: "trade", pri: 2,
             text: `The open ${tr.dir > 0 ? "long" : "short"} is ${fmt(d)} from its ${name} (${fmt(v)}).` });
         }
@@ -335,7 +350,6 @@ export class Brain extends DurableObject {
         st.log = [...events.map((e) => ({ t: new Date(now).toISOString(), ...e })), ...st.log].slice(0, 50);
       }
     }
-    if (wake) await this.wakeWatch(st, now);
     for (const [k, t] of Object.entries(st.sent)) if (typeof t === "number" && now - t > 2 * 24 * 60 * MIN) delete st.sent[k];
     await this.ctx.storage.put("st", st);
   }
@@ -423,12 +437,14 @@ export class Brain extends DurableObject {
     });
     if (minute % (60 * MIN) === 0) this.sql.exec("DELETE FROM mx WHERE t < ?", minute - KEEP_MIN * MIN);
     // the hourly run's state, for the open trades in other markets
-    if (!st.stateAt || now - st.stateAt > MAP_EVERY) {
+    let state = await this.ghFile(st, "state.json");
+    if (!state && (!st.stateAt || now - st.stateAt > MAP_EVERY)) {
       try {
         const r = await fetch(`https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/state.json?t=${minute}`);
-        if (r.ok) { st.others = openTrades(await r.json()); st.stateAt = now; }
+        if (r.ok) state = await r.json();
       } catch (e) { /* keep the last */ }
     }
+    if (state) { st.others = openTrades(state); st.wl = wakeLevels(state); st.stateAt = now; }
     const events = [];
     for (const t of st.others || []) {
       const w = st.watch[t.market];
@@ -567,10 +583,44 @@ export class Brain extends DurableObject {
     }).catch(() => {});
   }
 
-  async wakeWatch(st, now) {
-    if (!this.env.GH_TOKEN || this.recent(st, "dispatch", 5, now)) return;
-    st.sent.dispatch = now;
-    st.lastDispatch = { t: new Date(now).toISOString(), status: await this.dispatch() };
+  // A file from the repo through the GitHub API, or null when it is unchanged (ETag) or
+  // can't be read. Needs GH_TOKEN; without it the raw-file fallbacks above are used.
+  async ghFile(st, path) {
+    if (!this.env.GH_TOKEN) return null;
+    st.etag ||= {};
+    try {
+      const r = await fetch(`${API_FILE}${path}?ref=main`, { headers: {
+        Authorization: `Bearer ${this.env.GH_TOKEN}`, Accept: "application/vnd.github.raw+json", "User-Agent": "lumnfx-sentinel",
+        ...(st.etag[path] ? { "If-None-Match": st.etag[path] } : {}) } });
+      if (r.status !== 200) return null;
+      const body = await r.json();
+      st.etag[path] = r.headers.get("ETag");
+      return body;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Each level in st.wl that live prices have crossed books one start of the trade watch,
+  // just after the 5-minute candle that crossed it closes; then starts it when that's due.
+  async checkWakes(st, goldPrice, now) {
+    st.woke ||= {};
+    for (const w of st.wl || []) {
+      if (st.woke[w.key]) continue;
+      const q = w.market === "gold" ? { price: goldPrice, open: goldPrice != null } : st.watch?.[w.market];
+      if (!q?.open || !Number.isFinite(q.price)) continue;
+      if ((q.price - w.level) * w.side >= 0) {
+        st.woke[w.key] = now;
+        const due = Math.floor(now / (5 * MIN)) * 5 * MIN + 5 * MIN + WAKE_AFTER_CLOSE;
+        st.wakeAt = st.wakeAt ? Math.min(st.wakeAt, due) : due;
+        st.wakeWhy = `${w.key} at ${w.level}`;
+      }
+    }
+    for (const [k, t] of Object.entries(st.woke)) if (now - t > 7 * 24 * 60 * MIN) delete st.woke[k];
+    if (st.wakeAt && now >= st.wakeAt) {
+      st.wakeAt = null;
+      st.lastDispatch = { t: new Date(now).toISOString(), why: st.wakeWhy, status: await this.dispatch() };
+    }
   }
 
   // Starts the trade watch (watch.yml). GitHub answers 204 when it is accepted.

@@ -1145,26 +1145,36 @@ def ib_step(F, i, st, cfg):
                 st["ib"] = ib = None
     elif ib:
         d = ib["dir"]
-        be_r = cfg.get("ib_breakeven_r")
         if (b["l"] <= ib["stop"]) if d == 1 else (b["h"] >= ib["stop"]):
             ev.append({"type": "ib_stop", "idea": dict(ib), "t": t_close,
                        "r": _close_r(ib, ib["stop"], cost), "price": ib["stop"]})
             st["ib"] = ib = None
-        elif ib["risk"]:
-            fav = ((b["h"] - ib["entry"]) if d == 1 else (ib["entry"] - b["l"])) / ib["risk"]
-            moved = bool(be_r and not ib.get("be") and fav >= be_r)
-            if moved:
-                ib.update(stop=ib["entry"], be=True)
-            step = cfg.get("ib_profit_step_r")
-            lvl = math.floor(fav / step + 1e-9) * step if step else 0
-            if moved or (step and lvl >= step and lvl > ib.get("noted_r", 0)):
-                ib["noted_r"] = max(lvl, ib.get("noted_r", 0))
-                ev.append({"type": "ib_be" if moved else "ib_profit", "idea": dict(ib), "t": t_close,
-                           "level": max(lvl, be_r if moved else 0), "price": b["c"],
-                           "r": _close_r(ib, b["c"], cost)})
+        else:
+            ev += ib_progress(ib, b, cfg, cost, t_close)
 
     if new_day and F.daily[k]["end"] > b["t"]:
         ev += _ib_day_close(F, k, st, b["c"], t_close, cost, cfg)  # this candle closed the day
+    return ev
+
+
+def ib_progress(ib, b, cfg, cost, t):
+    """The breakeven move and the profit notes for an open inside-day trade
+    after candle b (any length). Updates ib in place and returns the events:
+    "ib_be" (level = the breakeven R) when the stop moves to entry, and
+    "ib_profit" for a new whole step of open profit beyond what was noted."""
+    ev = []
+    if not ib.get("risk"):
+        return ev
+    d, be_r, step = ib["dir"], cfg.get("ib_breakeven_r"), cfg.get("ib_profit_step_r")
+    fav = ((b["h"] - ib["entry"]) if d == 1 else (ib["entry"] - b["l"])) / ib["risk"]
+    now_r = _close_r(ib, b["c"], cost)
+    if be_r and not ib.get("be") and fav >= be_r:
+        ib.update(stop=ib["entry"], be=True, noted_r=max(ib.get("noted_r", 0), be_r))
+        ev.append({"type": "ib_be", "idea": dict(ib), "t": t, "level": be_r, "price": b["c"], "r": now_r})
+    lvl = math.floor(fav / step + 1e-9) * step if step else 0
+    if step and lvl >= step and lvl > ib.get("noted_r", 0):
+        ib["noted_r"] = lvl
+        ev.append({"type": "ib_profit", "idea": dict(ib), "t": t, "level": lvl, "price": b["c"], "r": now_r})
     return ev
 
 
@@ -3695,6 +3705,10 @@ def watch_events(st, bars5, cfg, now):
         elif (b["l"] <= ib["stop"]) if ib["dir"] == 1 else (b["h"] >= ib["stop"]):
             ev.append({"type": "ib_stop", "idea": dict(ib), "t": t,
                        "r": _close_r(ib, ib["stop"], cost), "price": ib["stop"]})
+        else:
+            # the breakeven and profit notes, posted as soon as a 5-minute candle shows them; the
+            # copy is thrown away, so the stop itself still moves on the hourly run, as tested
+            ev += ib_progress(ib, b, cfg, cost, t)
     return ev
 
 

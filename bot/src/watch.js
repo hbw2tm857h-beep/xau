@@ -59,3 +59,38 @@ export function openTrades(state) {
   }
   return out;
 }
+
+// Every price that would make the trade watch (watch.yml) post a member alert, for each
+// trade and pending order in state.json, gold included: a fill, a stop, a partial or
+// target, and on an inside-day trade the next whole R of profit (the breakeven and
+// profit notes). The 4-hour candidate is left out: the watch never posts for it.
+export function wakeLevels(state) {
+  const out = [];
+  const books = [["gold", state], ...Object.entries(state?.markets || {})];
+  for (const [market, bk] of books) {
+    for (const slot of ["idea", "ib"]) {
+      const x = bk?.[slot];
+      if (!x) continue;
+      const tag = `${market}:${slot}:${x.sig_time || ""}`;
+      if (slot === "ib" && !x.triggered) {
+        if (x.hi != null) out.push({ market, key: `${tag}:buy`, level: x.hi, side: 1 });
+        if (x.lo != null) out.push({ market, key: `${tag}:sell`, level: x.lo, side: -1 });
+        continue;
+      }
+      if (!x.dir || x.entry == null) continue;
+      const d = x.dir;
+      if (!x.triggered) out.push({ market, key: `${tag}:entry`, level: x.entry, side: d });
+      else {
+        if (x.stop != null) out.push({ market, key: `${tag}:stop:${x.stop}`, level: x.stop, side: -d });
+        if (x.partial != null && !x.done) out.push({ market, key: `${tag}:partial`, level: x.partial, side: d });
+        if (x.target != null) out.push({ market, key: `${tag}:target`, level: x.target, side: d });
+        const risk = x.risk || Math.abs(x.entry - x.stop);
+        if (slot === "ib" && risk > 0) {
+          const next = Math.floor(x.noted_r || 0) + 1;
+          out.push({ market, key: `${tag}:r${next}`, level: x.entry + d * next * risk, side: d });
+        }
+      }
+    }
+  }
+  return out;
+}
