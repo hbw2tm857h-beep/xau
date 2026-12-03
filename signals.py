@@ -3235,7 +3235,12 @@ def verify_run(state, now, cfg=None):
     lr = state.get("last_run") or {}
     problems = []
     started = datetime.fromisoformat(lr.get("hour_first") or lr["started"]) if lr.get("started") else None
-    hour = now.replace(minute=0, second=0, microsecond=0)
+    # The verify step runs straight after its own run. A run started by hand just
+    # before the hour has its verify land after it; judge that run by its own hour,
+    # not the next one, which hasn't had its run yet (false alarm, 3 Dec 2026 13:58).
+    this_run = datetime.fromisoformat(lr["started"]) if lr.get("started") else None
+    ref = this_run if this_run and timedelta(0) <= now - this_run < timedelta(minutes=10) else now
+    hour = ref.replace(minute=0, second=0, microsecond=0)
     if started is None or started < hour - timedelta(minutes=5):
         problems.append(f"no run has started since {uk_hm(hour)} UK" + (f" (last one {uk_day(started)} UK)" if started else ""))
         run_hour = hour
