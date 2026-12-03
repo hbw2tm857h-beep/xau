@@ -30,3 +30,21 @@ run commits; `src/data.js` mirrors `track_record.py`, so the bot and
 5. Invite the app with the `bot` and `applications.commands` scopes and the
    Manage Roles permission, then drag its role above Gold, Crypto and
    US indices so `/alerts` can change them.
+
+## The Sentinel (`src/brain.js`)
+
+An always-on Durable Object in the same Worker, woken every minute by the cron
+trigger in `wrangler.toml`. It reads spot gold from gold-api.com, keeps three
+days of minute prices, runs round 43's SMC structure logic on 15-minute candles
+built from them (`src/sentinel_logic.js`, checked against
+`research/srsmc_lab.py` on 4,000 candles: identical), and watches the map the
+hourly run publishes in `brain.json` (`brain.py`). It posts as things happen:
+price nearing, breaking or rejecting a level, a 15-minute BOS or CHoCH, sudden
+moves, news before and after, the session opens, and the open trade nearing or
+reaching its stop, target or entry. It reads and warns; trades are still decided
+by the hourly run.
+
+Secrets: `BRAIN_WEBHOOK` (the channel it posts to) and, optionally, `GH_TOKEN`, a
+fine-grained token with Actions: write on this repo, so it can start the trade
+watch (`watch.yml`) the moment an open trade nears a level. State:
+`curl -H "x-admin-key: $ADMIN_KEY" https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain`.

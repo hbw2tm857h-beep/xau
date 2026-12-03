@@ -52,10 +52,19 @@ jobs:
           MODE: ${{ github.event.inputs.mode || (github.event.schedule == '37 22 * * 5' && 'scorecard') || 'run' }}
         run: python3 signals.py
 
+      # The map the live Sentinel (bot/src/brain.js) watches until the next run.
+      - name: Update the Sentinel's map
+        continue-on-error: true
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages numpy 2>/dev/null || python3 -m pip install --quiet numpy
+          python3 brain.py
+
       - name: Save state, journal and reports
         if: always()
         run: |
-          for f in state.json journal.json backtest.md nursery.json \
+          for f in state.json journal.json backtest.md nursery.json brain.json \
                    data/ledger.csv data/outcomes.csv data/ledger_backfill.csv.gz; do
             [ -f "$f" ] && git add "$f"
           done

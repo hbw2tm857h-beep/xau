@@ -1,0 +1,279 @@
+// The Sentinel: the bot's always-on reading of gold between hourly runs.
+//
+// A Durable Object woken every minute by the Worker's cron. It reads spot gold
+// (gold-api.com, free, no key), keeps three days of minute prices in its own
+// SQLite storage, builds 15-minute candles from them and runs the SMC structure
+// logic of round 43 (research/srsmc_lab.py) on them live. Against the map the
+// hourly run publishes (brain.json: hourly S/R channels, structure, open fair
+// value gaps, previous day's range, daily trend, the open trade, the news) it
+// reacts as things happen:
+//
+//   approach    price is nearing a level that matters
+//   break       price has gone through a level
+//   rejection   price traded into a level and was pushed back out
+//   structure   a 15-minute BOS or CHoCH has just printed
+//   shock       a sudden move against the hourly ATR
+//   news        a release is due, and how gold took it
+//   trade       the open trade is near its stop, target or entry: the trade
+//               watch is started at once (needs the GH_TOKEN secret)
+//   session     a short read at the London and New York opens
+//
+// Every event of one minute goes into one post to the BRAIN_WEBHOOK channel.
+// The hourly signal run still makes every trade decision; this reads, warns and
+// wakes it early.
+
+import { DurableObject } from "cloudflare:workers";
+import { candles15, smcStructure } from "./sentinel_logic.js";
+
+const PRICE_URL = "https://api.gold-api.com/price/XAU";
+const MAP_URL = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/brain.json";
+const WATCH_DISPATCH = "https://api.github.com/repos/hbw2tm857h-beep/xau/actions/workflows/watch.yml/dispatches";
+const MIN = 60_000;
+const KEEP_MIN = 3 * 24 * 60;          // minute prices kept
+const STALE_MIN = 15;                  // a quote older than this means the market is shut
+const MAP_EVERY = 10 * MIN;
+const APPROACH_ATR = 0.35, BREAK_ATR = 0.1, REJECT_ATR = 0.15, SHOCK_ATR = 0.8;
+const COOLDOWN = { approach: 180, break: 120, rejection: 120, shock: 30, trade: 120 };   // minutes, per level or kind
+const QUIET_LOW = 10 * MIN;            // approach notes: at most one post every 10 minutes
+
+const fmt = (x) => Number(x).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const zone = (l) => (l.lo === l.hi ? fmt(l.lo) : `${fmt(l.lo)}-${fmt(l.hi)}`);
+const word = (d) => (d > 0 ? "up" : d < 0 ? "down" : "flat");
+
+export class Brain extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec("CREATE TABLE IF NOT EXISTS m1 (t INTEGER PRIMARY KEY, p REAL)");
+  }
+
+  async fetch() {
+    const st = (await this.ctx.storage.get("st")) || {};
+    const rows = this.sql.exec("SELECT COUNT(*) AS n, MAX(t) AS t FROM m1").toArray()[0];
+    return Response.json({ minutes_stored: rows.n, last_minute: rows.t && new Date(rows.t).toISOString(), ...st, map: undefined,
+                           map_generated: st.map?.generated, levels: st.map?.levels?.length });
+  }
+
+  priceAt(t) {
+    const r = this.sql.exec("SELECT p FROM m1 WHERE t <= ? ORDER BY t DESC LIMIT 1", t).toArray()[0];
+    return r ? r.p : null;
+  }
+
+  recent(st, key, minutes, now) {
+    const t = st.sent[key];
+    return t && now - t < minutes * MIN;
+  }
+
+  async tick(now = Date.now()) {
+    const st = (await this.ctx.storage.get("st")) || {};
+    st.sent ||= {}; st.lv ||= {}; st.log ||= [];
+    const events = [];
+    let quote;
+    try {
+      const r = await fetch(PRICE_URL, { headers: { "User-Agent": "lumnfx-sentinel" } });
+      quote = await r.json();
+    } catch (e) {
+      st.fail = (st.fail || 0) + 1;
+      await this.ctx.storage.put("st", st);
+      return;
+    }
+    const p = Number(quote.price);
+    const fresh = now - Date.parse(quote.updatedAt) < STALE_MIN * MIN;
+    if (!Number.isFinite(p) || !fresh) {
+      st.closed = true; st.fail = 0;
+      await this.ctx.storage.put("st", st);
+      return;
+    }
+    const reopened = st.closed;
+    st.closed = false; st.fail = 0; st.price = p; st.at = new Date(now).toISOString();
+    const minute = Math.floor(now / MIN) * MIN;
+    this.sql.exec("INSERT OR REPLACE INTO m1 (t, p) VALUES (?, ?)", minute, p);
+    this.sql.exec("DELETE FROM m1 WHERE t < ?", minute - KEEP_MIN * MIN);
+
+    // the map from the hourly run
+    if (!st.map || !st.mapAt || now - st.mapAt > MAP_EVERY) {
+      try {
+        const r = await fetch(`${MAP_URL}?t=${minute}`, { headers: { "Cache-Control": "no-cache" } });
+        if (r.ok) { st.map = await r.json(); st.mapAt = now; }
+      } catch (e) { /* keep the last map */ }
+    }
+    const map = st.map || { levels: [], news: [], atr_h1: 10, trend: 0, structure: {} };
+    const atr = map.atr_h1 || 10;
+
+    // 15-minute structure, live
+    const rows = this.sql.exec("SELECT t, p FROM m1 WHERE t >= ? ORDER BY t", minute - 2 * 24 * 60 * MIN).toArray();
+    const c15 = candles15(rows, now);
+    const smc = smcStructure(c15);
+    const last = smc[smc.length - 1];
+    st.m15 = last ? { dir: last.dir, high: last.high, low: last.low } : null;
+    if (last?.ev && c15.length > 40 && c15[c15.length - 1].t > (st.lastStructT || 0)) {
+      st.lastStructT = c15[c15.length - 1].t;
+      const e = last.ev;
+      const meaning = e.kind === "CHoCH"
+        ? `the first sign of a turn ${word(e.d)} on the 15-minute chart`
+        : `the 15-minute move ${word(e.d)} carries on`;
+      const withTrend = map.trend && e.d === map.trend ? ", with the daily trend" : map.trend ? ", against the daily trend" : "";
+      events.push({ kind: "structure", pri: 2, text: `15-minute ${e.kind} ${word(e.d)} through ${fmt(e.level)}: ${meaning}${withTrend}.` });
+    }
+
+    // levels
+    const seen = new Set();
+    for (const lv of map.levels || []) {
+      seen.add(lv.id);
+      const pos = p > lv.hi ? 1 : p < lv.lo ? -1 : 0;
+      const m = (st.lv[lv.id] ||= { side: pos, touch: null });
+      const dist = pos > 0 ? p - lv.hi : pos < 0 ? lv.lo - p : 0;
+      const ctx = this.context(lv, m.side || pos, map);
+      if (pos === 0 || (m.touch === null && m.side && pos === m.side && dist < 0.02 * atr)) {
+        if (!m.touch) m.touch = { t: now, from: m.side };
+      } else if (m.side && pos !== m.side && dist > BREAK_ATR * atr) {
+        if (!this.recent(st, `break:${lv.id}`, COOLDOWN.break, now)) {
+          st.sent[`break:${lv.id}`] = now;
+          events.push({ kind: "break", pri: 2, text: `Broke ${word(pos)} through the ${lv.label} at ${zone(lv)}${ctx.breakNote}.` });
+        }
+        m.side = pos; m.touch = null;
+      } else if (m.touch && pos === m.touch.from && dist > REJECT_ATR * atr) {
+        if (now - m.touch.t < 45 * MIN && !this.recent(st, `rejection:${lv.id}`, COOLDOWN.rejection, now)) {
+          st.sent[`rejection:${lv.id}`] = now;
+          events.push({ kind: "rejection", pri: 2,
+            text: `Rejected at the ${lv.label} (${zone(lv)}): traded into it and is back ${pos > 0 ? "above" : "below"}${ctx.rejectNote}.` });
+        }
+        m.touch = null;
+      } else if (pos !== 0) {
+        if (!m.side) m.side = pos;
+        if (m.touch && now - m.touch.t > 45 * MIN) m.touch = null;
+        const before = this.priceAt(minute - 5 * MIN);
+        const closing = before !== null && Math.abs(before - (pos > 0 ? lv.hi : lv.lo)) > dist;
+        if (dist < APPROACH_ATR * atr && closing && !this.recent(st, `approach:${lv.id}`, COOLDOWN.approach, now)) {
+          st.sent[`approach:${lv.id}`] = now;
+          events.push({ kind: "approach", pri: 1,
+            text: `Nearing the ${lv.label} at ${zone(lv)}, ${fmt(dist)} away${ctx.approachNote}.` });
+        }
+      }
+    }
+    for (const id of Object.keys(st.lv)) if (!seen.has(id)) delete st.lv[id];
+
+    // sudden moves
+    const p5 = this.priceAt(minute - 5 * MIN);
+    if (p5 !== null && Math.abs(p - p5) > SHOCK_ATR * atr && !this.recent(st, "shock", COOLDOWN.shock, now)) {
+      st.sent.shock = now;
+      events.push({ kind: "shock", pri: 3,
+        text: `Sudden move: ${p > p5 ? "+" : "-"}${fmt(Math.abs(p - p5))} in 5 minutes, ${(Math.abs(p - p5) / atr).toFixed(1)} times the hourly ATR.` });
+    }
+
+    // news
+    for (const e of map.news || []) {
+      const t = Date.parse(e.t), key = `${e.t}|${e.title}`;
+      if (t - now > 0 && t - now <= 15 * MIN && !st.sent[`pre:${key}`]) {
+        st.sent[`pre:${key}`] = now;
+        const fp = [e.forecast && `forecast ${e.forecast}`, e.previous && `previous ${e.previous}`].filter(Boolean).join(", ");
+        events.push({ kind: "news", pri: 2, text: `${e.title} is due in ${Math.round((t - now) / MIN)} minutes${fp ? ` (${fp})` : ""}. Expect a fast move and wider spreads.` });
+      }
+      if (now - t >= 5 * MIN && now - t <= 30 * MIN && !st.sent[`post:${key}`]) {
+        const before = this.priceAt(t - MIN);
+        if (before !== null) {
+          st.sent[`post:${key}`] = now;
+          events.push({ kind: "news", pri: 2, text: `${e.title} is out. Gold has moved ${p >= before ? "+" : "-"}${fmt(Math.abs(p - before))} since (${(Math.abs(p - before) / atr).toFixed(1)} hourly ATRs).` });
+        }
+      }
+    }
+
+    // the open trade
+    let wake = false;
+    const tr = map.trade;
+    if (tr && tr.dir) {
+      const pts = [["stop", tr.stop], ["target", tr.target], ...(tr.triggered ? [] : [["entry", tr.entry]])];
+      for (const [name, v] of pts) {
+        if (v == null) continue;
+        const d = Math.abs(p - v);
+        // past the level in the direction that settles it: a stop against the trade, a target or an entry for it
+        const past = name === "stop" ? (p - v) * tr.dir <= 0 : (p - v) * tr.dir >= 0;
+        if (past && !st.sent[`trade:hit:${name}:${v}`]) {
+          st.sent[`trade:hit:${name}:${v}`] = now;
+          wake = true;
+          events.push({ kind: "trade", pri: 3,
+            text: `The open ${tr.dir > 0 ? "long" : "short"} has reached its ${name} (${fmt(v)}). Checking it now.` });
+        } else if (!past && d < 0.25 * atr && !this.recent(st, `trade:near:${name}:${v}`, COOLDOWN.trade, now)) {
+          st.sent[`trade:near:${name}:${v}`] = now;
+          wake = true;
+          events.push({ kind: "trade", pri: 2,
+            text: `The open ${tr.dir > 0 ? "long" : "short"} is ${fmt(d)} from its ${name} (${fmt(v)}).` });
+        }
+      }
+    }
+
+    // session opens and the market reopening
+    const u = new Date(now), hm = u.getUTCHours() * 60 + u.getUTCMinutes(), day = u.toISOString().slice(0, 10);
+    for (const [name, at] of [["London", 7 * 60], ["New York", 13 * 60]]) {
+      if (hm >= at && hm < at + 5 && st.sent[`session:${name}`] !== day && u.getUTCDay() >= 1 && u.getUTCDay() <= 5) {
+        st.sent[`session:${name}`] = day;
+        events.push({ kind: "session", pri: 2, text: `${name} open. ${this.read(p, map, st.m15)}` });
+      }
+    }
+    if (reopened) events.push({ kind: "session", pri: 2, text: `Gold is trading again. ${this.read(p, map, st.m15)}` });
+
+    // post
+    if (events.length) {
+      const urgent = events.some((e) => e.pri >= 2);
+      if (urgent || !st.lastPost || now - st.lastPost > QUIET_LOW) {
+        await this.post(p, events, map, st.m15);
+        st.lastPost = now;
+        st.log = [...events.map((e) => ({ t: new Date(now).toISOString(), ...e })), ...st.log].slice(0, 50);
+      }
+    }
+    if (wake) await this.wakeWatch(st, now);
+    for (const [k, t] of Object.entries(st.sent)) if (typeof t === "number" && now - t > 2 * 24 * 60 * MIN) delete st.sent[k];
+    await this.ctx.storage.put("st", st);
+  }
+
+  context(lv, side, map) {
+    // what a reaction at this level would mean, given the daily trend
+    const t = map.trend || 0, above = side < 0;     // the level is above price when price is below it
+    const trendWord = t > 0 ? "up" : "down";
+    if (!t) return { approachNote: "", breakNote: "", rejectNote: "" };
+    const breakWith = (above && t > 0) || (!above && t < 0);
+    return {
+      approachNote: breakWith
+        ? `. The daily trend is ${trendWord}, so a break here would be with it`
+        : `. The daily trend is ${trendWord}, so a rejection here would be with it`,
+      breakNote: breakWith ? `, with the daily trend (${trendWord})` : `, against the daily trend (${trendWord})`,
+      rejectNote: breakWith ? `, against the daily trend (${trendWord})` : `, with the daily trend (${trendWord})`,
+    };
+  }
+
+  read(p, map, m15) {
+    const lv = map.levels || [];
+    const above = lv.filter((l) => l.lo > p).sort((a, b) => a.lo - b.lo)[0];
+    const below = lv.filter((l) => l.hi < p).sort((a, b) => b.hi - a.hi)[0];
+    const parts = [`Gold ${fmt(p)}.`];
+    if (map.trend) parts.push(`Daily trend ${word(map.trend)}.`);
+    if (map.structure?.dir) parts.push(`Hourly structure ${map.structure.dir > 0 ? "bullish" : "bearish"} (${fmt(map.structure.low)}-${fmt(map.structure.high)}).`);
+    if (m15?.dir) parts.push(`15-minute structure ${m15.dir > 0 ? "bullish" : "bearish"}.`);
+    if (above) parts.push(`Next above: ${above.label} ${zone(above)}.`);
+    if (below) parts.push(`Next below: ${below.label} ${zone(below)}.`);
+    return parts.join(" ");
+  }
+
+  async post(p, events, map, m15) {
+    if (!this.env.BRAIN_WEBHOOK) return;
+    const ctxLine = [map.trend ? `daily trend ${word(map.trend)}` : null,
+      map.structure?.dir ? `hourly structure ${map.structure.dir > 0 ? "bullish" : "bearish"}` : null,
+      m15?.dir ? `15m structure ${m15.dir > 0 ? "bullish" : "bearish"}` : null].filter(Boolean).join(" · ");
+    const body = [`**Gold ${fmt(p)}**`, ...events.sort((a, b) => b.pri - a.pri).map((e) => `• ${e.text}`)];
+    if (ctxLine) body.push(`-# ${ctxLine} · Sentinel, live reading, not a trade signal`);
+    await fetch(this.env.BRAIN_WEBHOOK, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: body.join("\n").slice(0, 1900), allowed_mentions: { parse: [] } }),
+    }).catch(() => {});
+  }
+
+  async wakeWatch(st, now) {
+    if (!this.env.GH_TOKEN || this.recent(st, "dispatch", 5, now)) return;
+    st.sent.dispatch = now;
+    await fetch(WATCH_DISPATCH, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.env.GH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "lumnfx-sentinel" },
+      body: JSON.stringify({ ref: "main" }),
+    }).catch(() => {});
+  }
+}
