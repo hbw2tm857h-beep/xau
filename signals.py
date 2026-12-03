@@ -39,6 +39,7 @@ Standard library only.
 """
 
 import json
+import math
 import os
 import sys
 import time
@@ -244,7 +245,12 @@ CONFIG = {
     # close half and move the stop, and an inside-day entry does, because the
     # other side of the pair has to be deleted by hand.
     "mention_events": ["signal", "ib_signal", "h4_signal", "entry", "h4_entry", "ib_entry", "partial", "ib_be",
-                       "ib_close"],
+                       "ib_profit", "ib_close"],
+    # Breakout trades held to the daily close: tell members each time the trade
+    # reaches another whole R of open profit (1R, 2R, ...), so they can take it
+    # or let it run. Information only: the tested rule and the track record
+    # still hold to the close.
+    "ib_profit_step_r": 1.0,
 
     "fail_alert_after": 3,
     # The verify step (a minute after each run) flags a run that started later
@@ -1111,6 +1117,8 @@ def ib_step(F, i, st, cfg):
     assumed; whatever is open is closed at that day's close. With
     cfg["ib_breakeven_r"] (Ether, research round 51) the stop moves to the entry
     once a candle after the fill has reached that many R, from the next candle.
+    cfg["ib_profit_step_r"] adds an "ib_profit" note each time the open profit
+    reaches another multiple of that many R; it changes no trade.
     """
     ev = []
     if not cfg.get("inside_day"):
@@ -1142,10 +1150,18 @@ def ib_step(F, i, st, cfg):
             ev.append({"type": "ib_stop", "idea": dict(ib), "t": t_close,
                        "r": _close_r(ib, ib["stop"], cost), "price": ib["stop"]})
             st["ib"] = ib = None
-        elif be_r and not ib.get("be") and ib["risk"] and \
-                ((b["h"] - ib["entry"]) if d == 1 else (ib["entry"] - b["l"])) >= be_r * ib["risk"]:
-            ib.update(stop=ib["entry"], be=True)
-            ev.append({"type": "ib_be", "idea": dict(ib), "t": t_close})
+        elif ib["risk"]:
+            fav = ((b["h"] - ib["entry"]) if d == 1 else (ib["entry"] - b["l"])) / ib["risk"]
+            moved = bool(be_r and not ib.get("be") and fav >= be_r)
+            if moved:
+                ib.update(stop=ib["entry"], be=True)
+            step = cfg.get("ib_profit_step_r")
+            lvl = math.floor(fav / step + 1e-9) * step if step else 0
+            if moved or (step and lvl >= step and lvl > ib.get("noted_r", 0)):
+                ib["noted_r"] = max(lvl, ib.get("noted_r", 0))
+                ev.append({"type": "ib_be" if moved else "ib_profit", "idea": dict(ib), "t": t_close,
+                           "level": max(lvl, be_r if moved else 0), "price": b["c"],
+                           "r": _close_r(ib, b["c"], cost)})
 
     if new_day and F.daily[k]["end"] > b["t"]:
         ev += _ib_day_close(F, k, st, b["c"], t_close, cost, cfg)  # this candle closed the day
@@ -1718,9 +1734,13 @@ def fmt_ib_event(e, cfg, sizing):
         return (f":dart: *Inside-day entry: Gold {sw}* at {px(ib['entry'])} (candle closing {uk_hm(e['t'])} UK). "
                 f"Delete the {other}-stop. Stop {px(ib['stop'])}; close at the daily close (17:00 New York).")
     if t == "ib_be":
-        r = cfg.get("ib_breakeven_r", 1.0)
-        return (f":shield: *Inside-day trade: Gold {sw} is {r:g}R in profit. Move your stop to entry* ({px(ib['entry'])}). "
-                "Still close at the daily close.")
+        return (f":shield: *Inside-day trade: Gold {sw} has reached +{e.get('level', 1):g}R.* Move your stop to entry "
+                f"({px(ib['entry'])}) and let it run to the daily close (the tested rule), or take profit now if "
+                f"you're happy. Now about *{e.get('r', 0):+.2f}R*.")
+    if t == "ib_profit":
+        return (f":moneybag: *Inside-day trade: Gold {sw} has reached +{e['level']:g}R.* Take profit now if you're "
+                f"happy, or move your stop to entry ({px(ib['entry'])}) and let it run to the daily close. "
+                f"Now about *{e['r']:+.2f}R*. _Holding to the close is the tested rule._")
     if t == "ib_stop":
         if ib.get("be"):
             return (f":shield: *Inside-day stopped at entry: Gold {sw}* at {px(e['price'])}. "
@@ -1812,11 +1832,21 @@ def card(e, cfg, sizing):
             f"The rest runs to take profit 2 at {px(idea['target'])}."])
     if base == "target":
         return f"## Gold · {tag}{sw} · TP2 hit\nTrade closed at {px(e['price'])}: *{e['r']:+.2f}R*."
-    if base == "ib_be":
+    if base in ("ib_be", "ib_profit"):
+        tested = ("*Move your stop to entry* and let it run to the daily close (usually 22:00 UK). "
+                  "That's the tested rule. Or take profit now if you're happy."
+                  if base == "ib_be" else
+                  "Your stop should already be at entry. Take profit now if you're happy, or let it run to the "
+                  "daily close (usually 22:00 UK)."
+                  if idea.get("be") else
+                  "Take profit now if you're happy, or *move your stop to entry* and let it run to the daily close "
+                  "(usually 22:00 UK).")
         return "\n".join([
-            f"## Gold · {sw} · {cfg.get('ib_breakeven_r', 1.0):g}R in profit",
-            f"*Move your stop to {px(idea['entry'])}* (your entry).",
-            "*Exit:* still at the daily close (usually 22:00 UK)"])
+            f"## Gold · {sw} · +{e.get('level', 1):g}R reached",
+            f"*Entry:* {px(idea['entry'])} · *Now:* about {px(e.get('price'))}, {e.get('r', 0):+.2f}R",
+            tested,
+            *([] if base == "ib_be" else ["-# Holding to the daily close is the tested rule: taking profit early "
+                                          "made less on average (research round 51)."])])
     if base in ("stop", "ib_stop"):
         if idea.get("done"):
             return (f"## Gold · {tag}{sw} · closed at entry\nThe rest closed at {px(e['price'])} after TP1: "
@@ -1892,9 +1922,9 @@ def headline(e, cfg, sizing):
                 f"Close {pct}% and move your stop to entry ({px(idea['entry'])}). The rest runs to TP2 {px(idea['target'])}.")
     if base == "target":
         return f"*{tag}Gold {sw} · TP2 hit {px(e['price'])}* · Closed {e['r']:+.2f}R"
-    if base == "ib_be":
-        return (f"*Gold {sw} · {cfg.get('ib_breakeven_r', 1.0):g}R in profit* · Move your stop to entry "
-                f"({px(idea['entry'])}) · Still exits at the daily close")
+    if base in ("ib_be", "ib_profit"):
+        return (f"*Gold {sw} · +{e.get('level', 1):g}R reached* · Take profit if happy, or move your stop to entry "
+                f"({px(idea['entry'])}) and let it run to the daily close")
     if base in ("stop", "ib_stop"):
         if idea.get("done"):
             return f"*{tag}Gold {sw} · Stopped at entry {px(e['price'])}* · Closed {e['r']:+.2f}R (TP1 banked)"
@@ -3334,7 +3364,7 @@ def run_markets(state, journal, now, api_key, sizing, nursery, fetch=None, fetch
 # Fills open a discussion thread in the #trade-talk forum; later events for the
 # same trade post into it, and the close ends it.
 THREAD_STAGES = {"entry": "open", "ib_entry": "open", "h4_entry": "open",
-                 "partial": "follow", "h4_partial": "follow", "ib_be": "follow",
+                 "partial": "follow", "h4_partial": "follow", "ib_be": "follow", "ib_profit": "follow",
                  "target": "close", "stop": "close", "exit": "close", "ib_stop": "close",
                  "ib_close": "close", "h4_target": "close", "h4_stop": "close"}
 
@@ -3410,7 +3440,8 @@ def webhook_for(msg, default, cfg=None, env=None):
 def announce_key(e):
     """Identifies one alert for one trade, shared by the hourly run and the watch."""
     idea = e.get("idea") or {}
-    return f"{idea.get('strategy', 'trend')}|{idea.get('sig_time')}|{e['type']}|{idea.get('dir')}"
+    key = f"{idea.get('strategy', 'trend')}|{idea.get('sig_time')}|{e['type']}|{idea.get('dir')}"
+    return key + (f"|{e['level']:g}" if e.get("level") else "")   # one profit note per level
 
 
 def event_alert(e, state, cfg, sizing, tier, now, nursery):
