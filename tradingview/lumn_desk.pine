@@ -59,6 +59,7 @@ minPivots = input.int(2, "Minimum pivots in a channel", minval = 1, group = G_SR
 loopback  = input.int(290, "Loopback", minval = 100, maxval = 400, group = G_SR)
 halfLife  = input.int(100, "Rejection half-life (candles)", minval = 10, group = G_SR)
 maxShown  = input.int(5, "Channels shown", minval = 1, maxval = 10, group = G_SR)
+srWindow  = input.int(1500, "Work out channels over the last N candles", minval = 400, maxval = 5000, group = G_SR, tooltip = "Only the latest channels are drawn, so older history is skipped. This keeps the script inside TradingView's calculation time on the free plan.")
 
 G_LV = "Levels, time and averages"
 showPd      = input.bool(true, "Previous day high and low", group = G_LV)
@@ -305,7 +306,7 @@ var chTop = array.new_float()
 var chBot = array.new_float()
 ph = ta.pivothigh(high, prd, prd)
 pl = ta.pivotlow(low, prd, prd)
-if showSr and (not na(ph) or not na(pl)) and not na(atr50)
+if showSr and bar_index >= last_bar_index - srWindow and (not na(ph) or not na(pl)) and not na(atr50)
     array.unshift(vals, not na(ph) ? ph : pl)
     array.unshift(locs, bar_index)
     while array.size(locs) > 0 and bar_index - array.get(locs, array.size(locs) - 1) > loopback
