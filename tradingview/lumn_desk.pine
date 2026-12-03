@@ -6,7 +6,8 @@
 //     improved (research/srsmc_v2.py, round 49): structure from confirmed swings with one break per
 //     swing, a structure that extends with the move, gaps read on time and at least 0.1 ATR wide.
 //   * Support and resistance channels: "Support Resistance Channels" by LonesomeTheBlue (MPL 2.0),
-//     improved: sized by ATR, two pivots or more, scored on recent rejections, not touches.
+//     with its own method unchanged (width from the 300-candle range, strength from pivots and
+//     touches), worked out over the latest candles only to stay inside the free plan's time limit.
 //   * Order blocks, equal highs and lows, premium and discount: written here from the concepts
 //     (no third-party code), tied to the same swing structure.
 //   * Squeeze: after "Squeeze Momentum Indicator" by LazyBear, with its known fault fixed (the
@@ -79,18 +80,18 @@ keepOb     = input.int(3, "Order blocks kept, each side", minval = 1, maxval = 1
 
 G_SR = "Support and resistance channels"
 showSr    = input.bool(true, "Channels", group = G_SR, display = display.none)
-srResCol  = input.color(color.new(RED, 78), "Resistance", group = G_SR, display = display.none)
-srSupCol  = input.color(color.new(BLUE, 78), "Support", group = G_SR, display = display.none)
+srResCol  = input.color(color.new(RED, 75), "Resistance", group = G_SR, display = display.none)
+srSupCol  = input.color(color.new(BLUE, 75), "Support", group = G_SR, display = display.none)
 srInCol   = input.color(color.new(GREY, 75), "Price inside", group = G_SR, display = display.none)
-srBorder  = input.int(45, "Border transparency", minval = 0, maxval = 100, group = G_SR, tooltip = "0 is solid, 100 hides the border", display = display.none)
+srEdge    = input.bool(false, "Stronger edges", group = G_SR, tooltip = "Off draws the border in the fill colour, as the original does", display = display.none)
 srLabels  = input.bool(true, "Price range on the right", group = G_SR, display = display.none)
 srBreaks  = input.bool(true, "Mark breaks with a triangle", group = G_SR, display = display.none)
-prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR, display = display.none)
-widthAtr  = input.float(1.0, "Maximum width (x ATR 50)", minval = 0.1, step = 0.1, group = G_SR, display = display.none)
-minPivots = input.int(2, "Minimum pivots in a channel", minval = 1, group = G_SR, display = display.none)
-loopback  = input.int(290, "Loopback", minval = 100, maxval = 400, group = G_SR, display = display.none)
-halfLife  = input.int(100, "Rejection half-life (candles)", minval = 10, group = G_SR, display = display.none)
-maxShown  = input.int(5, "Channels shown", minval = 1, maxval = 10, group = G_SR, display = display.none)
+prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR, tooltip = "Used while calculating pivot points: candles on each side", display = display.none)
+srSource  = input.string("High/Low", "Source", options = ["High/Low", "Close/Open"], group = G_SR, display = display.none)
+chWidthPct = input.int(5, "Maximum channel width %", minval = 1, maxval = 8, group = G_SR, tooltip = "Of the highest-to-lowest range of the last 300 candles", display = display.none)
+minStrength = input.int(1, "Minimum strength", minval = 1, group = G_SR, display = display.none)
+maxShown  = input.int(6, "Channels shown", minval = 1, maxval = 10, group = G_SR, display = display.none)
+loopback  = input.int(290, "Loopback period", minval = 100, maxval = 400, group = G_SR, display = display.none)
 srWindow  = input.int(1500, "Work out channels over the last N candles", minval = 400, maxval = 5000, group = G_SR, tooltip = "Only the latest channels are drawn, so older history is skipped. This keeps the script inside TradingView's calculation time on the free plan.", display = display.none)
 
 G_LV = "Levels, session and averages"
@@ -121,7 +122,6 @@ tabText  = input.color(TEXT, "Values", group = G_TAB, display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
-atr50 = ta.sma(ta.tr(true), 50)
 tc(bool up, bool down) => up ? bullCol : down ? bearCol : neutCol
 LS = textSize(labelSz)
 CLEAR = color.new(PANEL, 100)
@@ -348,64 +348,94 @@ else if dir == 1 and low < sL
     sL := low
     ls := bar_index
 
-// ---------------------------------------------------------------- channels
+// ---------------------------------------------------------------- channels: LonesomeTheBlue's method, unchanged
+// A channel grows around each pivot from the other pivots that fit inside the maximum width.
+// Strength is 20 for each pivot in it plus 1 for every candle in the loopback whose high or low
+// sits inside it. The strongest channels are taken in turn, dropping any that overlap one taken.
+float srcHi = srSource == "High/Low" ? high : math.max(close, open)
+float srcLo = srSource == "High/Low" ? low : math.min(close, open)
+ph = ta.pivothigh(srcHi, prd, prd)
+pl = ta.pivotlow(srcLo, prd, prd)
+float cwidth = (ta.highest(300) - ta.lowest(300)) * chWidthPct / 100
 var vals  = array.new_float()
 var locs  = array.new_int()
 var chTop = array.new_float()
 var chBot = array.new_float()
-ph = ta.pivothigh(high, prd, prd)
-pl = ta.pivotlow(low, prd, prd)
-if showSr and bar_index >= last_bar_index - srWindow and (not na(ph) or not na(pl)) and not na(atr50)
+if showSr and bar_index >= last_bar_index - srWindow and (not na(ph) or not na(pl))
     array.unshift(vals, not na(ph) ? ph : pl)
     array.unshift(locs, bar_index)
     while array.size(locs) > 0 and bar_index - array.get(locs, array.size(locs) - 1) > loopback
         array.pop(vals)
         array.pop(locs)
-    float cw = widthAtr * atr50
-    candS = array.new_float()
-    candH = array.new_float()
-    candL = array.new_float()
     int n = array.size(vals)
+    candS = array.new_float(n, 0)
+    candH = array.new_float(n, 0)
+    candL = array.new_float(n, 0)
     for x = 0 to n - 1
         float lo = array.get(vals, x)
         float hi = lo
-        int num = 0
+        float num = 0
         for y = 0 to n - 1
             float cpp = array.get(vals, y)
             float w = cpp <= hi ? hi - cpp : cpp - lo
-            if w <= cw
-                lo := math.min(lo, cpp)
-                hi := math.max(hi, cpp)
-                num += 1
-        if num >= minPivots
-            float s = 0.0
-            for j = 0 to math.min(loopback, bar_index - 1)
-                bool fromAbove = close[j + 1] > hi and low[j] <= hi and close[j] > hi
-                bool fromBelow = close[j + 1] < lo and high[j] >= lo and close[j] < lo
-                if fromAbove or fromBelow
-                    s += math.pow(0.5, j / (halfLife * 1.0))
-            array.push(candS, 20 * num + 10 * s)
-            array.push(candH, hi)
-            array.push(candL, lo)
+            if w <= cwidth
+                if cpp <= hi
+                    lo := math.min(lo, cpp)
+                else
+                    hi := math.max(hi, cpp)
+                num += 20
+        array.set(candS, x, num)
+        array.set(candH, x, hi)
+        array.set(candL, x, lo)
+    for x = 0 to n - 1
+        float hh = array.get(candH, x)
+        float ll = array.get(candL, x)
+        int touches = 0
+        for j = 0 to math.min(loopback, bar_index)
+            if (high[j] <= hh and high[j] >= ll) or (low[j] <= hh and low[j] >= ll)
+                touches += 1
+        array.set(candS, x, array.get(candS, x) + touches)
+    srLv  = array.new_float(20, 0)
+    stren = array.new_float(10, 0)
+    int taken = 0
+    for x = 0 to n - 1
+        float stv = -1.0
+        int stl = -1
+        for y = 0 to n - 1
+            if array.get(candS, y) > stv and array.get(candS, y) >= minStrength * 20
+                stv := array.get(candS, y)
+                stl := y
+        if stl >= 0
+            float hh = array.get(candH, stl)
+            float ll = array.get(candL, stl)
+            array.set(srLv, taken * 2, hh)
+            array.set(srLv, taken * 2 + 1, ll)
+            array.set(stren, taken, stv)
+            for y = 0 to n - 1
+                float a = array.get(candH, y)
+                float b = array.get(candL, y)
+                if (a <= hh and a >= ll) or (b <= hh and b >= ll)
+                    array.set(candS, y, -1)
+            taken += 1
+            if taken >= 10
+                break
+    // the original's ordering step, kept as it is (it moves the levels but not the strength)
+    for x = 0 to 8
+        for y = x + 1 to 9
+            if array.get(stren, y) > array.get(stren, x)
+                array.set(stren, y, array.get(stren, x))
+                float t1 = array.get(srLv, y * 2)
+                float b1 = array.get(srLv, y * 2 + 1)
+                array.set(srLv, y * 2, array.get(srLv, x * 2))
+                array.set(srLv, y * 2 + 1, array.get(srLv, x * 2 + 1))
+                array.set(srLv, x * 2, t1)
+                array.set(srLv, x * 2 + 1, b1)
     array.clear(chTop)
     array.clear(chBot)
-    while array.size(candS) > 0 and array.size(chTop) < 10
-        int best = 0
-        if array.size(candS) > 1
-            for x = 1 to array.size(candS) - 1
-                if array.get(candS, x) > array.get(candS, best)
-                    best := x
-        float hh = array.get(candH, best)
-        float ll = array.get(candL, best)
-        array.push(chTop, hh)
-        array.push(chBot, ll)
-        for x = array.size(candS) - 1 to 0
-            float a = array.get(candH, x)
-            float b = array.get(candL, x)
-            if (a <= hh and a >= ll) or (b <= hh and b >= ll)
-                array.remove(candS, x)
-                array.remove(candH, x)
-                array.remove(candL, x)
+    for x = 0 to 9
+        if array.get(srLv, x * 2) != 0
+            array.push(chTop, array.get(srLv, x * 2))
+            array.push(chBot, array.get(srLv, x * 2 + 1))
 
 int shown = math.min(maxShown, array.size(chTop))
 bool resBroken = false
@@ -486,8 +516,8 @@ if barstate.islast
         for x = 0 to shown - 1
             float t = array.get(chTop, x)
             float b = array.get(chBot, x)
-            color c = b > close ? srResCol : t < close ? srSupCol : srInCol
-            array.push(srBoxes, box.new(bar_index - 1, t, bar_index, b, border_color = color.new(c, srBorder), border_width = 1, bgcolor = c, extend = extend.both))
+            color c = t > close and b > close ? srResCol : t < close and b < close ? srSupCol : srInCol
+            array.push(srBoxes, box.new(bar_index - 1, t, bar_index, b, border_color = srEdge ? color.new(c, 30) : c, border_width = 1, bgcolor = c, extend = extend.both))
             if srLabels
                 array.push(srLabels_, label.new(bar_index + 3, (t + b) / 2, fmt(b) + " – " + fmt(t), style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 15), size = LS))
 
