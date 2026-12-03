@@ -17,7 +17,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(ROOT, "data", "sentinel")
 URL = os.environ.get("SENTINEL_URL", "https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain/export")
 FILES = {"obs": os.path.join(DIR, "observations.jsonl"), "read": os.path.join(DIR, "reads.jsonl"),
-         "cost": os.path.join(DIR, "costs.jsonl"), "cross": os.path.join(DIR, "crossings.jsonl")}
+         "cost": os.path.join(DIR, "costs.jsonl"), "cross": os.path.join(DIR, "crossings.jsonl"),
+         "add": os.path.join(DIR, "shadow_adds.jsonl")}
 CURSOR = os.path.join(DIR, "cursor.json")
 REPORT = os.path.join(ROOT, "research", "sentinel_record.md")
 VARIANTS = ["v1_pullback", "v2_pullback_choch", "v3_retest", "v4_hourly_agrees", "v5_no_level"]
@@ -93,6 +94,15 @@ def report():
             o = sorted(c["overshoot"] for c in cross if c["level_kind"] == k)
             lines.append(f"| {k} | {len(o)} | ${o[len(o) // 2]:.2f} | ${o[int(0.9 * (len(o) - 1))]:.2f} | "
                          f"{sum(1 for c in cross if c['level_kind'] == k and c['near_news'])} |")
+    adds = load(FILES["add"])
+    lines += ["", "## Round 47's add at TP1, followed live", "",
+              "On each live gold trend trade that reaches TP1, a shadow add of half the position (stop at entry, "
+              "target 3R). Backtest: +0.030R a trade on 2008-26, p 0.077, a near miss."]
+    if adds:
+        rs = [x["R"] for x in adds]
+        lines.append(f"\n{len(rs)} adds, {sum(r > 0 for r in rs)} won, {sum(rs):+.2f}R in all, {st.mean(rs):+.3f}R an add.")
+    else:
+        lines.append("\nNo adds settled yet.")
     n1 = sum(1 for x in reads if x["variant"] == "v1_pullback")
     lines += ["", f"Review at {REVIEW_AT} closed V1 reads ({max(0, REVIEW_AT - n1)} to go)." if n1 < REVIEW_AT
               else "**Review point reached**: judge once, by the rule in research/SENTINEL.md."]

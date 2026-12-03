@@ -215,6 +215,9 @@ export class Brain extends DurableObject {
     }
     if (minute % (60 * MIN) === 0) this.sql.exec("DELETE FROM rec WHERE done = 1 AND u < ?", now - 30 * 24 * 60 * MIN);
 
+    // the round 47 near miss, followed live: on each live gold trend trade, add half at TP1
+    this.shadowAdd(st, map, p, now);
+
     // sudden moves
     const p5 = this.priceAt(minute - 5 * MIN);
     if (p5 !== null && Math.abs(p - p5) > SHOCK_ATR * atr && !this.recent(st, "shock", COOLDOWN.shock, now)) {
@@ -319,6 +322,42 @@ export class Brain extends DurableObject {
       this.putRec(id, "cross", null, 1, now, { id, t: new Date(now).toISOString(), level_kind: l.kind, label: l.label,
         level: d > 0 ? l.hi : l.lo, d, prev, price: p, overshoot: +over.toFixed(3), overshoot_atr: +(over / atr).toFixed(4),
         near_news: nearNews });
+    }
+  }
+
+  // Round 47 P2, followed live and silently: when a live gold trend trade reaches TP1 (1R),
+  // a shadow add of half the position at TP1, stop at the trade's entry, target 3R. Its
+  // result, in the trade's R, is kept as an "add" record; nothing is posted or traded.
+  shadowAdd(st, map, p, now) {
+    st.adds ||= {}; st.addsDone ||= {};           // addsDone: trades already handled, so one add each
+    for (const [k, t] of Object.entries(st.addsDone)) if (now - t > 30 * 24 * 60 * MIN) delete st.addsDone[k];
+    const tr = map.trade;
+    const live = tr?.dir && (tr.strategy || "trend") === "trend" && tr.risk > 0;
+    const key = live ? `${tr.entry}:${tr.stop}:${tr.dir}` : null;
+    if (key && !st.adds[key] && !st.addsDone[key]) st.adds[key] = { d: tr.dir, entry: tr.entry, stop: tr.stop, risk: tr.risk, stage: "wait",
+                                               triggered: !!tr.triggered, since: now };
+    for (const [k, a] of Object.entries(st.adds)) {
+      if (a.stage === "wait") {
+        if ((tr && k === key && tr.triggered) || (p - a.entry) * a.d >= 0) a.triggered = true;
+        const gone = k !== key;
+        if (a.triggered && (p - a.stop) * a.d <= 0) { st.addsDone[k] = now; delete st.adds[k]; continue; }   // stopped before TP1
+        if (a.triggered && (p - (a.entry + a.d * a.risk)) * a.d >= 0) {
+          Object.assign(a, { stage: "open", px: a.entry + a.d * a.risk, target: a.entry + 3 * a.d * a.risk, opened: now });
+        } else if (gone) { st.addsDone[k] = now; delete st.adds[k]; continue; }              // the trade ended first
+      }
+      if (a.stage === "open" && now > a.opened) {
+        const hitStop = (p - a.entry) * a.d <= 0, hitTarget = (p - a.target) * a.d >= 0, old = now - a.opened > 10 * 24 * 60 * MIN;
+        if (hitStop || hitTarget || old) {
+          const exit = hitStop ? a.entry : hitTarget ? a.target : p;
+          const R = +(0.5 * ((exit - a.px) * a.d - 0.35) / a.risk).toFixed(3);
+          const id = `add:${k}:${a.opened}`;
+          this.putRec(id, "add", null, 1, now, { id, trade: k, d: a.d, entry: a.entry, risk: a.risk, px: a.px, exit,
+            how: hitStop ? "stop" : hitTarget ? "target" : "10 days", opened: new Date(a.opened).toISOString(),
+            closed: new Date(now).toISOString(), R });
+          st.addsDone[k] = now;
+          delete st.adds[k];
+        }
+      }
     }
   }
 
