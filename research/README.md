@@ -1224,3 +1224,13 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 `round48_sizing.py`, `round48_results.json`, `round48_log.txt`. Pre-registered and committed before it was run. Trend at 1, inside-day (I) and the 4-hour trigger (H) each at 0-1 in quarters, 25 mixes, judged on return per worst drawdown (MAR) on one account. Trades: the live code's replay, 720 trend (+0.182R), 722 inside-day (+0.103R), 526 four-hour (+0.139R). Monthly correlation: trend and inside-day 0.08, trend and four-hour 0.41, inside-day and four-hour 0.03.
 
 Search 2008-18 picked I 0, H 1 (MAR 5.66 against today's 4.61). Hold-out 2019-26: it made more (+121.0R against +83.6R) with a larger drawdown (12.0R against 8.2R), so MAR was slightly lower (10.11 against 10.19), and clearly lower in 2019-22 (2.66 against 4.11). **Not proposed: today's mix (I 0.5, H 0) stays.** More total R is available from the four-hour trigger at the cost of deeper drawdowns and up to 2.0R open at once instead of 1.5R; that is a risk appetite choice, not a better mix. hypotheses_tested rises by 25, from 1,637 to 1,662 (recorded here only).
+
+## Round 49: improved S/R channels and SMC structure (3 Dec 2026)
+
+`SRSMC_V2.md`, `srsmc_v2.py`, `round49_improved.py`, `round49_results.json`, `round49_log.txt`. Pre-registered and committed before it was run. Bradley asked for the faults found in porting his two TradingView scripts to be fixed and the fixed versions tested: channels sized by ATR, needing two pivots and scored on recent rejections; structure from confirmed swings with one break per swing; gaps read on time and at least 0.1 ATR wide.
+
+**Part A, round 43's setups: 0 of 14 passed.** The fixes cut the losses that came from tiny stops and unsized gaps (gap trades -0.55R to -0.32R a trade on 15-minute, -0.42R to -0.21R hourly; channel breaks -0.30R to -0.16R and -0.22R to -0.11R), but nothing turned positive except the hourly CHoCH with the daily trend (+0.066R, 361 trades, p 0.16, negative in 2019-22).
+
+**Part B, round 44's filters: 0 of 4 passed.** The near miss from round 44 does not survive the cleaner definition: trend trades within 12 hours of a swing-based CHoCH their way made +0.14R against +0.20R. Round 44's lead was tied to the original script's quirks, so W6 in the live watch should be read with that in mind. hypotheses_tested rises by 64, from 1,662 to 1,726 (recorded here only).
+
+**Verdict:** the improved versions are better tools for reading a chart (fewer false breaks, no noise gaps, channels that mean the same on every timeframe) and are on the desk chart and in `tradingview/`, but neither gives the bot an edge as a rule.

@@ -1,0 +1,25 @@
+Part A: round 43's setups on the improved indicators
+m15 S1: S1 htf 2r | hold-out -0.160R (4270), p=1 | 2019-22 -0.250 | 2023-26 -0.068 | fail | original -0.303
+m15 S2: S2 none 2r | hold-out -0.237R (8744), p=1 | 2019-22 -0.279 | 2023-26 -0.194 | fail | original -0.2697
+m15 M1: M1 none 2r | hold-out -0.068R (3101), p=0.997 | 2019-22 -0.091 | 2023-26 -0.046 | fail | original -0.0223
+m15 M2: M2 htf 2r | hold-out -0.014R (1665), p=0.664 | 2019-22 -0.093 | 2023-26 +0.063 | fail | original -0.0325
+m15 M3: M3 htf 0.618 | hold-out -0.203R (843), p=1 | 2019-22 -0.355 | 2023-26 -0.050 | fail | original -0.214
+m15 M4: M4 none 2r | hold-out -0.315R (9839), p=1 | 2019-22 -0.380 | 2023-26 -0.251 | fail | original -0.5464
+m15 C1: C1 none 2r | hold-out -0.059R (1687), p=0.964 | 2019-22 -0.098 | 2023-26 -0.018 | fail | original 0.0166
+h1 S1: S1 none 2r | hold-out -0.114R (2617), p=1 | 2019-22 -0.123 | 2023-26 -0.104 | fail | original -0.22
+h1 S2: S2 htf 2r | hold-out -0.186R (1023), p=1 | 2019-22 -0.175 | 2023-26 -0.198 | fail | original -0.2094
+h1 M1: M1 none 2r | hold-out -0.052R (1005), p=0.906 | 2019-22 -0.090 | 2023-26 -0.012 | fail | original -0.0031
+h1 M2: M2 htf 2r | hold-out +0.066R (361), p=0.162 | 2019-22 -0.055 | 2023-26 +0.201 | fail | original -0.0116
+h1 M3: M3 none 0.618 | hold-out -0.200R (630), p=1 | 2019-22 -0.175 | 2023-26 -0.226 | fail | original -0.1134
+h1 M4: M4 htf 2r | hold-out -0.208R (998), p=1 | 2019-22 -0.249 | 2023-26 -0.167 | fail | original -0.4201
+h1 C1: C1 none half | hold-out -0.063R (603), p=0.948 | 2019-22 -0.064 | 2023-26 -0.061 | fail | original -0.0383
+
+Part B: round 44's filters on the improved indicators
+  R1 a channel stands between entry and target
+     2008-26: +0.160R (141) vs +0.187R (579), diff -0.027R, p=0.79 | 2008-15 +0.170 (59) vs +0.167 | 2016-24 +0.067 (69) vs +0.180 | 2025-26 +0.604 (13) vs +0.283 | 2004-07 +0.612 (16) vs -0.028 | fail
+  R2 entry at a channel on its own side
+     2008-26: +0.181R (299) vs +0.182R (421), diff -0.001R, p=0.99 | 2008-15 +0.188 (133) vs +0.152 | 2016-24 +0.209 (145) vs +0.113 | 2025-26 -0.060 (21) vs +0.463 | 2004-07 -0.112 (65) vs +0.253 | fail
+  R3 hourly SMC structure agrees
+     2008-26: +0.162R (643) vs +0.347R (77), diff -0.186R, p=0.16 | 2008-15 +0.124 (284) vs +0.609 | 2016-24 +0.141 (285) vs +0.264 | 2025-26 +0.386 (74) vs -0.062 | 2004-07 +0.070 (106) vs -0.038 | fail
+  R4 CHoCH in the trade's direction in the last 12 candles
+     2008-26: +0.141R (180) vs +0.195R (540), diff -0.054R, p=0.56 | 2008-15 +0.091 (79) vs +0.193 | 2016-24 +0.121 (82) vs +0.168 | 2025-26 +0.436 (19) vs +0.302 | 2004-07 -0.114 (38) vs +0.135 | fail
