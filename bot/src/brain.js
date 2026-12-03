@@ -27,7 +27,22 @@ import { DurableObject } from "cloudflare:workers";
 import { candles15, smcStructure } from "./sentinel_logic.js";
 import { POSTED, assess, newObs, settle, summarise, trackObs } from "./reads.js";
 
-const PRICE_URL = "https://api.gold-api.com/price/XAU";
+const PRICE_URL = "https://api.gold-api.com/price/XAU";                 // fallback: one price, about once a minute
+const SQ_URL = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD";   // bid and ask, live
+
+// Spot gold now: Swissquote's public bid and ask (its tightest spread profile), else gold-api.
+export async function goldQuote() {
+  try {
+    const r = await fetch(SQ_URL, { headers: { "User-Agent": "lumnfx-sentinel" } });
+    const d = await r.json();
+    const q = d.map((x) => ({ ts: x.ts, ...x.spreadProfilePrices.reduce((a, b) => (b.ask - b.bid < a.ask - a.bid ? b : a)) }))
+      .sort((a, b) => b.ts - a.ts)[0];
+    if (q && q.bid > 0 && q.ask >= q.bid) return { price: (q.bid + q.ask) / 2, bid: q.bid, ask: q.ask, ts: q.ts, source: "swissquote" };
+  } catch (e) { /* fall back */ }
+  const r = await fetch(PRICE_URL, { headers: { "User-Agent": "lumnfx-sentinel" } });
+  const d = await r.json();
+  return { price: Number(d.price), bid: null, ask: null, ts: Date.parse(d.updatedAt), source: "gold-api" };
+}
 const MAP_URL = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/brain.json";
 const WATCH_DISPATCH = "https://api.github.com/repos/hbw2tm857h-beep/xau/actions/workflows/watch.yml/dispatches";
 const MIN = 60_000;
@@ -96,15 +111,16 @@ export class Brain extends DurableObject {
     const events = [];
     let quote;
     try {
-      const r = await fetch(PRICE_URL, { headers: { "User-Agent": "lumnfx-sentinel" } });
-      quote = await r.json();
+      quote = await goldQuote();
     } catch (e) {
       st.fail = (st.fail || 0) + 1;
       await this.ctx.storage.put("st", st);
       return;
     }
     const p = Number(quote.price);
-    const fresh = now - Date.parse(quote.updatedAt) < STALE_MIN * MIN;
+    const fresh = now - quote.ts < STALE_MIN * MIN;
+    st.spread = quote.ask != null ? +(quote.ask - quote.bid).toFixed(3) : null;
+    st.source = quote.source;
     if (!Number.isFinite(p) || !fresh) {
       st.closed = true; st.fail = 0;
       await this.ctx.storage.put("st", st);
@@ -307,6 +323,7 @@ export class Brain extends DurableObject {
     for (const key of [`h${String(new Date(now).getUTCHours()).padStart(2, "0")}`, ...(nearNews ? ["news"] : [])]) {
       const b = (st.costs[key] ||= { n: 0, sum: 0, sumsq: 0, max: 0, sum_atr: 0 });
       b.n += 1; b.sum += jump; b.sumsq += jump * jump; b.max = Math.max(b.max, jump); b.sum_atr += jump / atr;
+      if (st.spread != null) { b.sn = (b.sn || 0) + 1; b.ssum = (b.ssum || 0) + st.spread; b.smax = Math.max(b.smax || 0, st.spread); }
     }
     const levels = [...(map.levels || []).map((l) => ({ kind: l.kind, label: l.label, lo: l.lo, hi: l.hi }))];
     const tr = map.trade;

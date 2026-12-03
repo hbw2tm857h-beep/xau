@@ -196,7 +196,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   let key = null, data = null, journal = null, nursery = null, selected = "members";
-  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [];
+  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [], lastBar = null;
 
   // ---- the desk key: from #k=... once, then kept in this browser
   try {
@@ -286,7 +286,13 @@
     const first = own.length ? own[0].t : Infinity;
     const back = (data.map?.m15_recent || []).filter((x) => x[0] < first).map(([t, o, h, l, cl]) => ({ t, o, h, l, c: cl }));
     const c = [...back, ...own];
-    goldSeries.setData(c.map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c })));
+    const bars = c.map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c }));
+    if (lastBar && bars.length && lastBar.time === bars.at(-1).time) {     // keep what the ticks added since
+      const b = bars.at(-1);
+      b.high = Math.max(b.high, lastBar.high); b.low = Math.min(b.low, lastBar.low); b.close = lastBar.close;
+    }
+    goldSeries.setData(bars);
+    lastBar = bars.at(-1) ? { ...bars.at(-1) } : null;
     for (const l of priceLines) goldSeries.removePriceLine(l);
     priceLines = [];
     const line = (price, color, title, style = 0, width = 1) => priceLines.push(goldSeries.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: !!title, title: title || "" }));
@@ -318,7 +324,7 @@
     }
     const times = new Set(c.map((x) => x.t / 1000));
     goldSeries.setMarkers(mk.filter((x) => times.has(x.time)).sort((a, b) => a.time - b.time));
-    $("goldprice").textContent = data.price ? px(data.price) : "–";
+    if (!tickOn) $("goldprice").textContent = data.price ? px(data.price) : "–";
     const read = [];
     if (m.trend) read.push(`Daily trend <b>${m.trend > 0 ? "up" : "down"}</b>`); else read.push("Daily trend <b>none</b>");
     if (m.structure?.dir) read.push(`Hourly structure <b>${m.structure.dir > 0 ? "bullish" : "bearish"}</b>`);
@@ -406,8 +412,29 @@
       setStatus(false, "Reconnecting");
     }
   }
+  // ---- live ticks: Swissquote's bid and ask through the Worker, every 3 seconds while the page is visible
+  let tickOn = false;
+  async function tick() {
+    if (!key || document.hidden || !goldSeries || !lastBar) return;
+    try {
+      const r = await fetch("/desk/tick", { headers: { "x-desk-key": key }, cache: "no-store" });
+      if (!r.ok) return;
+      const q = await r.json();
+      if (!(q.price > 0) || Date.now() - q.ts > 15 * 60e3) return;
+      const t = Math.floor(q.ts / 900e3) * 900;
+      if (t > lastBar.time) lastBar = { time: t, open: q.price, high: q.price, low: q.price, close: q.price };
+      else if (t === lastBar.time) {
+        lastBar.high = Math.max(lastBar.high, q.price); lastBar.low = Math.min(lastBar.low, q.price); lastBar.close = q.price;
+      } else return;
+      goldSeries.update({ ...lastBar });
+      tickOn = true;
+      $("goldprice").innerHTML = `${px(q.price)}${q.bid != null ? ` <small class="muted" style="font-size:13px;font-weight:500">spread ${px(q.ask - q.bid)}</small>` : ""}`;
+      if (data) data.price = q.price;
+    } catch (e) { /* the next tick tries again */ }
+  }
   refresh();
   setInterval(refresh, 30e3);
+  setInterval(tick, 3e3);
 })();
 </script>
 </body>

@@ -76,15 +76,17 @@ def report():
         tot = {}
         for d in days:
             for k, b in d["buckets"].items():
-                t = tot.setdefault(k, {"n": 0, "sum": 0.0, "max": 0.0})
+                t = tot.setdefault(k, {"n": 0, "sum": 0.0, "max": 0.0, "sn": 0, "ssum": 0.0, "smax": 0.0})
                 t["n"] += b["n"]; t["sum"] += b["sum"]; t["max"] = max(t["max"], b["max"])
+                t["sn"] += b.get("sn", 0); t["ssum"] += b.get("ssum", 0.0); t["smax"] = max(t["smax"], b.get("smax", 0.0))
         lines += ["", f"## Costs ({len(days)} days)", "",
-                  "Minute-to-minute moves in gold's spot price (gold-api.com gives one price, so the spread itself "
-                  "is not seen; a bigger typical jump means a wider effective cost).", "",
-                  "| When (UTC hour) | Minutes | Average jump | Largest |", "|---|---|---|---|"]
+                  "Minute-to-minute moves in gold's spot price, and the bid-ask spread on Swissquote's public "
+                  "feed (from 3 Dec 2026; minutes on the gold-api fallback have no spread).", "",
+                  "| When (UTC hour) | Minutes | Average jump | Largest | Average spread | Widest |", "|---|---|---|---|---|---|"]
         for k in sorted(tot):
             t = tot[k]
-            lines.append(f"| {k} | {t['n']} | ${t['sum'] / t['n']:.2f} | ${t['max']:.2f} |")
+            sp = f"${t['ssum'] / t['sn']:.2f} | ${t['smax']:.2f}" if t["sn"] else "– | –"
+            lines.append(f"| {k} | {t['n']} | ${t['sum'] / t['n']:.2f} | ${t['max']:.2f} | {sp} |")
     if cross:
         lines += ["", f"## Level crossings ({len(cross)})", "",
                   "How far past a level the first minute beyond it landed: an upper bound on a stop order's slippage.", "",

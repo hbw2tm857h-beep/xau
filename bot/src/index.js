@@ -245,6 +245,7 @@ async function admin(req, env) {
 }
 
 export { Brain } from "./brain.js";
+import { goldQuote } from "./brain.js";
 import DESK_PAGE from "./desk.html";
 
 const sentinel = (env) => env.BRAIN.get(env.BRAIN.idFromName("gold"));
@@ -256,6 +257,11 @@ export default {
     if (path === "/desk" || path === "/desk/") {
       return new Response(DESK_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache",
         "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+    }
+    // live bid and ask for the desk's chart, every few seconds while the page is open
+    if (path === "/desk/tick") {
+      if (!env.DESK_KEY || req.headers.get("x-desk-key") !== env.DESK_KEY) return new Response("Forbidden", { status: 403 });
+      return new Response(JSON.stringify(await goldQuote()), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
     if (path === "/desk/api") {
       if (!env.DESK_KEY || req.headers.get("x-desk-key") !== env.DESK_KEY) return new Response("Forbidden", { status: 403 });
