@@ -59,7 +59,7 @@ rangeW     = input.int(1, "", minval = 1, maxval = 4, group = G_STR, inline = "r
 showFib618 = input.bool(true, "61.8% of the structure", group = G_STR, display = display.none)
 showFib50  = input.bool(true, "50% of the structure", group = G_STR, display = display.none)
 fibCol     = input.color(#9598A1, "50% colour and style", group = G_STR, inline = "fib", display = display.none)
-fibStyle   = input.string("Dashed", "", options = ["Solid", "Dashed", "Dotted"], group = G_STR, inline = "fib", display = display.none)
+fibStyle   = input.string("Solid", "", options = ["Solid", "Dashed", "Dotted"], group = G_STR, inline = "fib", display = display.none)
 showEq     = input.bool(true, "Equal highs and lows", group = G_STR, inline = "eq", display = display.none)
 eqCol      = input.color(color.new(SILVER, 20), "", group = G_STR, inline = "eq", display = display.none)
 eqAtr      = input.float(0.1, "Equal within (x ATR 14)", minval = 0.01, step = 0.01, group = G_STR, display = display.none)
@@ -122,8 +122,8 @@ tabText  = input.color(TEXT, "Values", group = G_TAB, display = display.none)
 
 G_FIB = "Fibonacci levels"
 fib618Col = input.color(#D1D4DC, "61.8% colour", group = G_FIB, display = display.none)
-fib618W   = input.int(2, "61.8% line width", minval = 1, maxval = 4, group = G_FIB, display = display.none)
-fibTags   = input.bool(true, "Price tags (filled labels)", group = G_FIB, tooltip = "Off prints plain text instead", display = display.none)
+fib618W   = input.int(2, "Line width (both levels)", minval = 1, maxval = 4, group = G_FIB, display = display.none)
+fibTags   = input.bool(false, "Price tags (filled labels)", group = G_FIB, tooltip = "Off prints bold text beside the line", display = display.none)
 fibTagSz  = input.string("Normal", "Tag size", options = ["Tiny", "Small", "Normal", "Large"], group = G_FIB, display = display.none)
 
 // ---------------------------------------------------------------- shared
@@ -621,11 +621,11 @@ if barstate.islast
         bool tight = not na(atr14) and math.abs(p618 - p50) < 0.6 * atr14
         if showFib618
             f618 := line.new(fromBar, p618, bar_index + 2, p618, color = fib618Col, width = fib618W, style = line.style_solid)
-            f618L := label.new(bar_index + 2, p618, "61.8%   " + str.tostring(p618, "#,##0.00"), style = fibTags ? label.style_label_left : label.style_none, color = fibTags ? fib618Col : CLEAR, textcolor = fibTags ? PANEL : fib618Col, size = textSize(fibTagSz))
+            f618L := label.new(bar_index + 2, p618, "61.8%   " + str.tostring(p618, "#,##0.00"), style = label.style_label_left, color = fibTags ? fib618Col : CLEAR, textcolor = fibTags ? PANEL : fib618Col, size = textSize(fibTagSz), text_formatting = text.format_bold)
         if showFib50
             int x50 = showFib618 and tight ? bar_index + 22 : bar_index + 2
-            f50 := line.new(fromBar, p50, x50, p50, color = fibCol, width = 1, style = lineStyle(fibStyle))
-            f50L := label.new(x50, p50, "50%   " + str.tostring(p50, "#,##0.00"), style = fibTags ? label.style_label_left : label.style_none, color = fibTags ? fibCol : CLEAR, textcolor = fibTags ? PANEL : fibCol, size = textSize(fibTagSz))
+            f50 := line.new(fromBar, p50, x50, p50, color = fibCol, width = fib618W, style = lineStyle(fibStyle))
+            f50L := label.new(x50, p50, "50%   " + str.tostring(p50, "#,##0.00"), style = label.style_label_left, color = fibTags ? fibCol : CLEAR, textcolor = fibTags ? PANEL : fibCol, size = textSize(fibTagSz), text_formatting = text.format_bold)
 
     // previous day high and low
     line.delete(pdhL)
