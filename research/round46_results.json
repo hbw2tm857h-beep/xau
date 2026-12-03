@@ -1,0 +1,99 @@
+{
+ "part_a": {
+  "trend": {
+   "avg": 0.182,
+   "n": 720,
+   "mc": {
+    "50": {
+     "dd_median": 5.13,
+     "dd_95": 10.34,
+     "dd_99": 13.65,
+     "streak_median": 4,
+     "streak_95": 6,
+     "streak_99": 8
+    },
+    "100": {
+     "dd_median": 6.71,
+     "dd_95": 12.88,
+     "dd_99": 16.74,
+     "streak_median": 4,
+     "streak_95": 7,
+     "streak_99": 9
+    }
+   }
+  },
+  "inside_day": {
+   "avg": 0.103,
+   "n": 722,
+   "mc": {
+    "50": {
+     "dd_median": 4.76,
+     "dd_95": 9.88,
+     "dd_99": 12.73,
+     "streak_median": 5,
+     "streak_95": 8,
+     "streak_99": 11
+    },
+    "100": {
+     "dd_median": 6.56,
+     "dd_95": 13.22,
+     "dd_99": 16.83,
+     "streak_median": 6,
+     "streak_95": 9,
+     "streak_99": 12
+    }
+   }
+  }
+ },
+ "part_b": [
+  {
+   "period": "2008-26",
+   "trades": 1442,
+   "skipped": 140,
+   "total_r": 167.8,
+   "total_r_cap": 145.2,
+   "max_dd": 18.3,
+   "max_dd_cap": 18.9,
+   "dd_cut": -0.035,
+   "r_cost": 0.135,
+   "meets_bar": false
+  },
+  {
+   "period": "2008-15",
+   "trades": 648,
+   "skipped": 70,
+   "total_r": 73.1,
+   "total_r_cap": 64.1,
+   "max_dd": 7.3,
+   "max_dd_cap": 6.2,
+   "dd_cut": 0.154,
+   "r_cost": 0.123,
+   "meets_bar": false
+  },
+  {
+   "period": "2016-24",
+   "trades": 648,
+   "skipped": 57,
+   "total_r": 58.0,
+   "total_r_cap": 47.9,
+   "max_dd": 18.3,
+   "max_dd_cap": 18.9,
+   "dd_cut": -0.035,
+   "r_cost": 0.173,
+   "meets_bar": false
+  },
+  {
+   "period": "2025-26",
+   "trades": 146,
+   "skipped": 13,
+   "total_r": 36.7,
+   "total_r_cap": 33.1,
+   "max_dd": 5.6,
+   "max_dd_cap": 4.2,
+   "dd_cut": 0.252,
+   "r_cost": 0.097,
+   "meets_bar": true
+  }
+ ],
+ "cap_meets_bar": false
+}
