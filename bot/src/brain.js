@@ -62,6 +62,8 @@ export class Brain extends DurableObject {
     if (url?.pathname === "/admin/brain/dispatch-test" && req.method === "POST") {
       return Response.json({ github_status: await this.dispatch() });
     }
+    // /desk-data (reached through /desk/api with the desk key): what the paper desk page draws
+    if (url?.pathname === "/desk-data") return Response.json(await this.deskData());
     // GET /admin/brain/export?since=<ms>: settled observations and reads, for sentinel_log.py
     if (url?.pathname === "/admin/brain/export") {
       const since = Number(url.searchParams.get("since") || 0);
@@ -359,6 +361,25 @@ export class Brain extends DurableObject {
         }
       }
     }
+  }
+
+  async deskData() {
+    const st = (await this.ctx.storage.get("st")) || {};
+    const now = Date.now();
+    const rows = this.sql.exec("SELECT t, p FROM m1 WHERE t >= ? ORDER BY t", now - 3 * 24 * 60 * MIN).toArray();
+    const parse = (kind) => this.sql.exec("SELECT done, data FROM rec WHERE kind = ?", kind).toArray()
+      .map((r) => ({ ...JSON.parse(r.data), done: !!r.done, _hi: undefined, _lo: undefined }));
+    return {
+      now, price: st.price ?? null, at: st.at ?? null, closed: !!st.closed,
+      candles: candles15(rows, now + 15 * MIN),          // includes the candle still forming
+      map: st.map ? { trend: st.map.trend, atr_h1: st.map.atr_h1, structure: st.map.structure, levels: st.map.levels,
+                      trade: st.map.trade, news: st.map.news, generated: st.map.generated,
+                      m15_recent: st.map.m15_recent || [] } : null,
+      m15: st.m15 ?? null,
+      reads: parse("read"),
+      adds: parse("add"),
+      adds_open: Object.values(st.adds || {}).filter((a) => a.stage === "open"),
+    };
   }
 
   putRec(id, kind, variant, done, now, data) {

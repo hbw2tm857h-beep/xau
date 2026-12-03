@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper desk · Aurum</title>
+<meta name="description" content="The LumnFx bot's trade ideas on paper: $10,000 per book, live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  /* Aurum's approved direction: dark only, one mint accent, Archivo throughout. */
+  :root {
+    --bg: #050706; --raise: #0c1110; --line: #1a2321; --text: #eef3f1; --muted: #8b9a96; --faint: #56635f;
+    --up: #4fd1a8; --down: #ff6b4a; --petrol: #008a6c;
+    --r-s: 6px; --r-m: 10px;
+    --pad: clamp(16px, 4vw, 40px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.5 Archivo, system-ui, sans-serif; }
+  a { color: inherit; }
+  main { max-width: 1120px; margin: 0 auto; padding: 0 var(--pad) 64px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0; }
+  .brand { font-weight: 700; letter-spacing: -0.01em; font-size: 17px; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  .live { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--up); }
+  .dot.on::after { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--up); animation: ping 2s ease-out infinite; }
+  @keyframes ping { from { transform: scale(1); opacity: .6; } to { transform: scale(2.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .dot.on::after { animation: none; } }
+
+  /* hero: the selected book's paper equity */
+  .hero { padding: 8px 0 4px; }
+  .book-name { color: var(--muted); font-size: 15px; margin: 0 0 4px; }
+  .equity { font-size: clamp(44px, 9vw, 76px); font-weight: 700; font-stretch: 112%; letter-spacing: -0.035em; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
+  .delta { margin: 10px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.flat { color: var(--muted); }
+  .delta small { color: var(--muted); font-weight: 400; font-size: 14px; }
+  #equity { height: 240px; margin: 18px 0 8px; }
+  .books { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 14px; border-bottom: 1px solid var(--line); }
+  .books::-webkit-scrollbar { display: none; }
+  .books button { flex: none; background: none; border: 0; color: var(--muted); font: 600 14px Archivo, sans-serif; padding: 8px 12px; border-radius: var(--r-s); cursor: pointer; }
+  .books button:hover { color: var(--text); }
+  .books button[aria-pressed="true"] { color: var(--bg); background: var(--up); }
+  .books button:focus-visible, .key button:focus-visible, .key input:focus-visible { outline: 2px solid var(--up); outline-offset: 2px; }
+
+  section { padding-top: 40px; }
+  h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .gold-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .gold-price { font-size: 28px; font-weight: 700; font-stretch: 108%; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  #gold { height: 420px; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+  .read { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+  .read b { color: var(--text); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--faint); font-size: 12px; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+
+  /* the books side by side */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { text-align: right; padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child, th.l, td.l { text-align: left; }
+  @media (max-width: 640px) { .wide { display: none; } }
+  thead th { color: var(--muted); font-weight: 500; font-size: 13px; background: var(--raise); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--up); }
+  td.idea { white-space: normal; min-width: 14ch; }
+  td .note { display: block; color: var(--faint); font-size: 12px; white-space: normal; max-width: 34ch; }
+  .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 18px 14px; text-align: left !important; white-space: normal; }
+
+  footer { margin-top: 48px; color: var(--faint); font-size: 13px; max-width: 70ch; }
+  footer p { margin: 0 0 8px; }
+
+  .key { min-height: 70vh; display: grid; place-content: center; gap: 14px; text-align: left; }
+  .key h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0; }
+  .key form { display: flex; gap: 8px; }
+  .key input { background: var(--raise); border: 1px solid var(--line); color: var(--text); border-radius: var(--r-s); padding: 11px 12px; font: 15px Archivo, sans-serif; width: min(280px, 60vw); }
+  .key button { background: var(--up); color: var(--bg); border: 0; border-radius: var(--r-s); padding: 0 16px; font: 700 15px Archivo, sans-serif; cursor: pointer; }
+  .key p { color: var(--muted); margin: 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { #gold { height: 340px; } #equity { height: 190px; } th, td { padding: 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">Aurum <span>paper desk</span></div>
+    <div class="live" aria-live="polite"><span class="dot" id="dot"></span><span id="status">Connecting</span></div>
+  </header>
+
+  <div class="key" id="keyview" hidden>
+    <h1>Paper desk</h1>
+    <p>Staff only. Enter the desk key.</p>
+    <form id="keyform">
+      <label for="keyinput" class="sr" hidden>Desk key</label>
+      <input id="keyinput" type="password" autocomplete="current-password" aria-label="Desk key" required>
+      <button type="submit">Open the desk</button>
+    </form>
+    <p id="keyerr" hidden>That key didn't work.</p>
+  </div>
+
+  <div id="desk" hidden>
+    <div class="hero">
+      <p class="book-name" id="bookname">Member signals</p>
+      <p class="equity" id="equityval">$10,000.00</p>
+      <p class="delta flat" id="equitydelta">$0.00 (0.00%) <small>since the start</small></p>
+      <div id="equity" role="img" aria-label="Paper equity curve for the selected book"></div>
+      <nav class="books" id="books" aria-label="Books"></nav>
+    </div>
+
+    <section aria-labelledby="gold-h">
+      <div class="gold-head">
+        <div>
+          <h2 id="gold-h">Gold, 15 minutes</h2>
+          <p class="sub">The last three days with the hourly map's levels and every entry and exit the bot made. The newest candles are the Sentinel's own minute-by-minute reading.</p>
+        </div>
+        <div class="gold-price" id="goldprice">–</div>
+      </div>
+      <div id="gold" role="img" aria-label="Gold 15-minute price chart with levels and trades"></div>
+      <div class="read" id="read"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:#2f6f61"></i>S/R channel</span>
+        <span><i style="background:#8b9a96"></i>Structure, previous day</span>
+        <span><i style="background:#d9b44a"></i>Fair value gap</span>
+        <span><i style="background:#4fd1a8"></i>Open trade entry, target</span>
+        <span><i style="background:#ff6b4a"></i>Open trade stop</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="books-h">
+      <h2 id="books-h">Every book</h2>
+      <p class="sub">Each starts at $10,000 and risks 1% of its balance a trade, compounding.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Book</th><th scope="col">Balance</th><th scope="col">Return</th><th scope="col" class="wide">Trades</th><th scope="col" class="wide">Won</th><th scope="col" class="wide">Avg R</th><th scope="col" class="wide">Worst drawdown</th></tr></thead>
+          <tbody id="booktable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="open-h">
+      <h2 id="open-h">Open now</h2>
+      <p class="sub">Marked to the live gold price. Other markets' open trades show once they close.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Book</th><th scope="col" class="l">Side</th><th scope="col">Entry</th><th scope="col" class="wide">Stop</th><th scope="col" class="wide">Target</th><th scope="col" class="wide">Now</th><th scope="col">Open R</th><th scope="col">Open $</th></tr></thead>
+          <tbody id="opentable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="log-h">
+      <h2 id="log-h">Closed trades</h2>
+      <p class="sub">The latest 30, newest first.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Closed</th><th scope="col" class="l wide">Book</th><th scope="col" class="l">Idea</th><th scope="col" class="l wide">Side</th><th scope="col">R</th><th scope="col">P&amp;L</th></tr></thead>
+          <tbody id="logtable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>Paper trading only: no money is at risk and none of this is advice. Member and candidate books replay the bot's own journal from each strategy's first live trade (inside-day at half risk, as members are told). Sentinel books start on 3 Dec 2026, when it began reading gold live; its prices are spot gold sampled once a minute, so a wick inside a minute can be missed. Every trade pays $0.35 of cost, as in testing.</p>
+      <p>Charts by <a href="https://www.tradingview.com/lightweight-charts/" rel="noopener">TradingView Lightweight Charts</a>.</p>
+    </footer>
+  </div>
+</main>
+
+<script>
+(() => {
+  const START = 10000, RISK = 0.01;
+  const RAW = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/";
+  const BOOKS = [
+    { id: "members", name: "Member signals", note: "Every alert members got (live and shadow tiers)" },
+    { id: "v1_pullback", name: "Sentinel reads", note: "The posted entry read: pullback or retest at a level, then a 15-minute turn" },
+    { id: "v2_pullback_choch", name: "Reads, CHoCH only", note: "As the posted read, confirmed only by a CHoCH" },
+    { id: "v3_retest", name: "Reads, retests", note: "Only retests of a level just broken" },
+    { id: "v4_hourly_agrees", name: "Reads, hourly agrees", note: "The posted read with the hourly structure agreeing" },
+    { id: "v5_no_level", name: "Turns, no level", note: "Control: any 15-minute turn with the trend" },
+    { id: "adds", name: "Add at TP1", note: "Shadow add of half a position on live trend trades at TP1, target 3R" },
+    { id: "candidates", name: "Silent candidates", note: "Strategies tracked without alerts (research)" },
+  ];
+  const HALF = { inside_day: 0.5 };
+  const $ = (id) => document.getElementById(id);
+  const money = (x) => (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const px = (x) => x == null ? "–" : Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sgn = (x, d = 2) => (x > 0 ? "+" : "") + x.toFixed(d);
+  const cls = (x) => (x > 0 ? "up" : x < 0 ? "down" : "muted");
+  const when = (t) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let key = null, data = null, journal = null, nursery = null, selected = "members";
+  let equityChart, equitySeries, goldChart, goldSeries, priceLines = [];
+
+  // ---- the desk key: from #k=... once, then kept in this browser
+  try {
+    const m = location.hash.match(/k=([^&]+)/);
+    if (m) { localStorage.setItem("deskKey", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname); }
+    key = localStorage.getItem("deskKey");
+  } catch (e) { /* storage blocked: ask each visit */ }
+  $("keyform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    key = $("keyinput").value.trim();
+    try { localStorage.setItem("deskKey", key); } catch (err) { /* keep in memory only */ }
+    $("keyerr").hidden = true;
+    refresh();
+  });
+  function askKey(bad) { $("desk").hidden = true; $("keyview").hidden = false; $("keyerr").hidden = !bad; setStatus(false, "Locked"); }
+  function setStatus(on, text) { $("dot").className = "dot" + (on ? " on" : ""); $("status").textContent = text; }
+
+  // ---- books: each a list of closed trades with an R, turned into a compounding balance
+  function tierOf(s) { const t = nursery?.strategies?.[s || "trend"]?.tier || "live"; return ["candidate", "shadow", "live"].includes(t) ? t : "live"; }
+  function label(s) { return nursery?.strategies?.[s || "trend"]?.label || s; }
+  function bookTrades() {
+    const out = Object.fromEntries(BOOKS.map((b) => [b.id, []]));
+    for (const j of journal || []) {
+      if (j.pre_tracking || j.r == null || !j.exit_time) continue;
+      const s = j.strategy || "trend", tier = tierOf(s);
+      const t = { t: Date.parse(j.exit_time), r: j.r, mult: HALF[s] || 1, idea: label(s), d: j.dir, market: s };
+      (tier === "candidate" ? out.candidates : out.members).push(t);
+    }
+    for (const r of data?.reads || []) {
+      if (!r.done || r.R == null) continue;
+      out[r.variant]?.push({ t: Date.parse(r.closed), r: r.R, mult: 1, idea: `${r.how === "target" ? "Target" : r.how === "stop" ? "Stop" : "24h"}, ${r.rr?.toFixed?.(1) ?? "2.0"}R plan`, d: r.d });
+    }
+    for (const a of data?.adds || []) out.adds.push({ t: Date.parse(a.closed), r: a.R, mult: 1, idea: `Add at ${px(a.px)}, ${a.how}`, d: a.d });
+    return out;
+  }
+  function run(trades) {
+    const ts = [...trades].sort((a, b) => a.t - b.t);
+    let eq = START, peak = START, dd = 0;
+    const pts = [];
+    for (const t of ts) {
+      const before = eq;
+      eq = eq * (1 + RISK * t.r * t.mult);
+      t.pnl = eq - before;
+      peak = Math.max(peak, eq); dd = Math.max(dd, (peak - eq) / peak);
+      pts.push({ t: t.t, v: eq });
+    }
+    const won = ts.filter((t) => t.r > 0).length;
+    return { trades: ts, eq, dd, pts, won, avg: ts.length ? ts.reduce((a, t) => a + t.r, 0) / ts.length : null };
+  }
+
+  // ---- charts
+  const base = (el, h) => LightweightCharts.createChart(el, {
+    height: h, autoSize: true,
+    layout: { background: { color: "transparent" }, textColor: "#8b9a96", fontFamily: "Archivo, system-ui, sans-serif", fontSize: 12 },
+    grid: { vertLines: { visible: false }, horzLines: { color: "#111816" } },
+    rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+    crosshair: { mode: 1 }, handleScroll: true, handleScale: true,
+  });
+  function charts() {
+    equityChart = base($("equity"), $("equity").clientHeight);
+    equityChart.applyOptions({ rightPriceScale: { visible: false }, leftPriceScale: { visible: false }, grid: { horzLines: { visible: false } },
+                               timeScale: { visible: false }, handleScroll: false, handleScale: false });
+    equitySeries = equityChart.addAreaSeries({ lineColor: "#4fd1a8", topColor: "rgba(79,209,168,.18)", bottomColor: "rgba(79,209,168,0)",
+                                               lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    goldChart = base($("gold"), $("gold").clientHeight);
+    goldSeries = goldChart.addCandlestickSeries({ upColor: "#4fd1a8", downColor: "#ff6b4a", borderVisible: false,
+                                                  wickUpColor: "#4fd1a8", wickDownColor: "#ff6b4a", priceLineColor: "#56635f" });
+  }
+
+  function drawEquity(b, res) {
+    const startT = res.trades.length ? res.trades[0].t - 3600e3 : Date.now() - 86400e3;
+    const pts = [{ t: startT, v: START }, ...res.pts, { t: Math.max(Date.now(), (res.pts.at(-1)?.t || 0) + 1000), v: res.eq }];
+    let last = 0;
+    equitySeries.setData(pts.map((p) => { let s = Math.floor(p.t / 1000); if (s <= last) s = last + 1; last = s; return { time: s, value: +p.v.toFixed(2) }; }));
+    equityChart.timeScale().fitContent();
+    const up = res.eq >= START;
+    equitySeries.applyOptions(up ? { lineColor: "#4fd1a8", topColor: "rgba(79,209,168,.18)" } : { lineColor: "#ff6b4a", topColor: "rgba(255,107,74,.16)" });
+    $("bookname").textContent = `${b.name} · ${b.note}`;
+    $("equityval").textContent = money(res.eq);
+    const d = res.eq - START, pct = d / START * 100;
+    $("equitydelta").className = "delta " + cls(d);
+    $("equitydelta").innerHTML = `${d >= 0 ? "+" : "-"}${money(Math.abs(d)).replace("-", "")} (${sgn(pct)}%) <small>${res.trades.length ? `over ${res.trades.length} trade${res.trades.length === 1 ? "" : "s"}` : "no closed trades yet"}</small>`;
+  }
+
+  function drawGold() {
+    const own = data.candles || [];
+    const first = own.length ? own[0].t : Infinity;
+    const back = (data.map?.m15_recent || []).filter((x) => x[0] < first).map(([t, o, h, l, cl]) => ({ t, o, h, l, c: cl }));
+    const c = [...back, ...own];
+    goldSeries.setData(c.map((x) => ({ time: x.t / 1000, open: x.o, high: x.h, low: x.l, close: x.c })));
+    for (const l of priceLines) goldSeries.removePriceLine(l);
+    priceLines = [];
+    const line = (price, color, title, style = 0, width = 1) => priceLines.push(goldSeries.createPriceLine({ price, color, lineWidth: width, lineStyle: style, axisLabelVisible: !!title, title: title || "" }));
+    const m = data.map || {};
+    for (const l of m.levels || []) {
+      const color = l.kind === "channel" ? "#2f6f61" : l.kind === "fvg" ? "#d9b44a" : "#8b9a96";
+      const style = l.kind === "fvg" ? 2 : l.kind === "channel" ? 0 : 1;
+      line(l.lo, color, "", style);
+      if (l.hi !== l.lo) line(l.hi, color, "", style);
+    }
+    const tr = m.trade;
+    if (tr?.dir) {
+      line(tr.entry, "#4fd1a8", "entry", 0, 2); line(tr.stop, "#ff6b4a", "stop", 0, 2);
+      if (tr.target) line(tr.target, "#4fd1a8", "target", 2, 2);
+    }
+    // markers: the posted reads' entries and exits inside the chart's window
+    const t0 = c.length ? c[0].t : 0, bucket = (t) => Math.floor(t / 900e3) * 900;
+    const mk = [];
+    for (const r of (data.reads || []).filter((r) => r.variant === "v1_pullback")) {
+      const ti = Date.parse(r.t);
+      if (ti >= t0) mk.push({ time: bucket(ti), position: r.d > 0 ? "belowBar" : "aboveBar", color: "#4fd1a8", shape: r.d > 0 ? "arrowUp" : "arrowDown", text: r.d > 0 ? "Read long" : "Read short" });
+      if (r.done && Date.parse(r.closed) >= t0) mk.push({ time: bucket(Date.parse(r.closed)), position: "inBar", color: r.R > 0 ? "#4fd1a8" : "#ff6b4a", shape: "circle", text: sgn(r.R) + "R" });
+    }
+    for (const j of journal || []) {
+      if (!["trend", "inside_day", "h4_trend"].includes(j.strategy || "trend") || !j.entry_time) continue;
+      const te = Date.parse(j.entry_time), tx = Date.parse(j.exit_time);
+      if (te >= t0) mk.push({ time: bucket(te), position: j.dir > 0 ? "belowBar" : "aboveBar", color: "#eef3f1", shape: j.dir > 0 ? "arrowUp" : "arrowDown", text: label(j.strategy) });
+      if (tx >= t0) mk.push({ time: bucket(tx), position: "inBar", color: j.r > 0 ? "#4fd1a8" : "#ff6b4a", shape: "square", text: sgn(j.r) + "R" });
+    }
+    const times = new Set(c.map((x) => x.t / 1000));
+    goldSeries.setMarkers(mk.filter((x) => times.has(x.time)).sort((a, b) => a.time - b.time));
+    $("goldprice").textContent = data.price ? px(data.price) : "–";
+    const read = [];
+    if (m.trend) read.push(`Daily trend <b>${m.trend > 0 ? "up" : "down"}</b>`); else read.push("Daily trend <b>none</b>");
+    if (m.structure?.dir) read.push(`Hourly structure <b>${m.structure.dir > 0 ? "bullish" : "bearish"}</b>`);
+    if (data.m15?.dir) read.push(`15-minute structure <b>${data.m15.dir > 0 ? "bullish" : "bearish"}</b>`);
+    if (m.atr_h1) read.push(`Hourly ATR <b>${px(m.atr_h1)}</b>`);
+    const next = (m.news || []).map((e) => ({ ...e, t: Date.parse(e.t) })).filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
+    if (next) read.push(`Next release <b>${esc(next.title)}</b>, ${when(next.t)}`);
+    $("read").innerHTML = read.map((x) => `<span>${x}</span>`).join("");
+  }
+
+  function drawTables(results) {
+    $("booktable").innerHTML = BOOKS.map((b) => {
+      const r = results[b.id], d = r.eq - START;
+      return `<tr class="${b.id === selected ? "sel" : ""}"><td>${b.name}<span class="note">${b.note}</span></td><td>${money(r.eq)}</td>` +
+        `<td class="${cls(d)}">${sgn(d / START * 100)}%</td><td class="wide">${r.trades.length}</td><td class="wide">${r.trades.length ? r.won : "–"}</td>` +
+        `<td class="wide ${cls(r.avg || 0)}">${r.avg == null ? "–" : sgn(r.avg)}</td><td class="wide">${r.trades.length ? (r.dd * 100).toFixed(1) + "%" : "–"}</td></tr>`;
+    }).join("");
+    const p = data.price, rows = [];
+    const name = (id) => BOOKS.find((b) => b.id === id)?.name || id;
+    for (const r of (data.reads || []).filter((r) => !r.done)) {
+      const R = p ? ((p - r.entry) * r.d) / r.risk : 0;
+      rows.push([name(r.variant), r.d, r.entry, r.stop, r.target, R, R * RISK * results[r.variant].eq]);
+    }
+    const tr = data.map?.trade;
+    if (tr?.dir && tr.triggered && tr.risk) {
+      const R = p ? ((p - tr.entry) * tr.dir) / tr.risk : 0;
+      rows.push([`Member signals · ${label(tr.strategy)}`, tr.dir, tr.entry, tr.stop, tr.target, R, R * RISK * results.members.eq]);
+    }
+    for (const a of data.adds_open || []) {
+      const R = p ? 0.5 * ((p - a.px) * a.d) / a.risk : 0;
+      rows.push(["Add at TP1", a.d, a.px, a.entry, a.target, R, R * RISK * results.adds.eq]);
+    }
+    $("opentable").innerHTML = rows.length ? rows.map(([b, d, e, s, t, R, usd]) =>
+      `<tr><td>${esc(b)}</td><td class="l">${d > 0 ? "Long" : "Short"}</td><td>${px(e)}</td><td class="wide">${px(s)}</td><td class="wide">${px(t)}</td><td class="wide">${px(p)}</td>` +
+      `<td class="${cls(R)}">${sgn(R)}</td><td class="${cls(usd)}">${money(usd)}</td></tr>`).join("")
+      : `<tr><td class="empty" colspan="8">Nothing open on gold right now.</td></tr>`;
+    const all = BOOKS.flatMap((b) => results[b.id].trades.map((t) => ({ ...t, book: b.name })))
+      .sort((a, b) => b.t - a.t).slice(0, 30);
+    $("logtable").innerHTML = all.length ? all.map((t) =>
+      `<tr><td>${when(t.t)}</td><td class="l wide">${esc(t.book)}</td><td class="l idea">${esc(t.idea)}</td><td class="l wide">${t.d > 0 ? "Long" : t.d < 0 ? "Short" : "–"}</td>` +
+      `<td class="${cls(t.r)}">${sgn(t.r)}</td><td class="${cls(t.pnl)}">${money(t.pnl)}</td></tr>`).join("")
+      : `<tr><td class="empty" colspan="6">No closed trades yet.</td></tr>`;
+  }
+
+  function drawBooks(results) {
+    $("books").innerHTML = BOOKS.map((b) => `<button type="button" data-id="${b.id}" aria-pressed="${b.id === selected}">${b.name}</button>`).join("");
+  }
+  $("books").addEventListener("click", (e) => {
+    const id = e.target.closest("button")?.dataset.id;
+    if (!id) return;
+    selected = id;
+    try { localStorage.setItem("deskBook", id); } catch (err) { /* fine */ }
+    render();
+  });
+  try { selected = localStorage.getItem("deskBook") || selected; } catch (e) { /* fine */ }
+  if (!BOOKS.some((b) => b.id === selected)) selected = "members";
+
+  function render() {
+    if (!data) return;
+    const trades = bookTrades(), results = {};
+    for (const b of BOOKS) results[b.id] = run(trades[b.id]);
+    drawBooks(results);
+    drawEquity(BOOKS.find((b) => b.id === selected), results[selected]);
+    drawGold();
+    drawTables(results);
+  }
+
+  // ---- data
+  let lastJournal = 0;
+  async function refresh() {
+    if (!key) return askKey(false);
+    try {
+      const r = await fetch("/desk/api", { headers: { "x-desk-key": key }, cache: "no-store" });
+      if (r.status === 403) { try { localStorage.removeItem("deskKey"); } catch (e) { /* fine */ } key = null; return askKey(true); }
+      data = await r.json();
+      if (Date.now() - lastJournal > 5 * 60e3 || !journal) {
+        const [j, n] = await Promise.all([fetch(RAW + "journal.json").then((x) => x.json()), fetch(RAW + "nursery.json").then((x) => x.json())]);
+        journal = j; nursery = n; lastJournal = Date.now();
+      }
+      $("keyview").hidden = true;
+      if ($("desk").hidden) { $("desk").hidden = false; charts(); }
+      render();
+      setStatus(!data.closed, data.closed ? "Market closed" : `Live · ${new Date(data.at || Date.now()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} UK`);
+    } catch (e) {
+      setStatus(false, "Reconnecting");
+    }
+  }
+  refresh();
+  setInterval(refresh, 30e3);
+})();
+</script>
+</body>
+</html>
