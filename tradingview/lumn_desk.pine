@@ -34,7 +34,7 @@ TEXT   = #D1D4DC
 PANEL  = #131722
 
 lineStyle(string s) => s == "Dashed" ? line.style_dashed : s == "Dotted" ? line.style_dotted : line.style_solid
-textSize(string s) => s == "Tiny" ? size.tiny : s == "Normal" ? size.normal : s == "Large" ? size.large : size.small
+textSize(string s) => s == "Tiny" ? size.tiny : s == "Normal" ? size.normal : s == "Large" ? size.large : s == "Huge" ? size.huge : size.small
 STYLES = "Solid,Dashed,Dotted"
 
 // ---------------------------------------------------------------- inputs
@@ -42,7 +42,6 @@ G_COL = "Colours"
 bullCol  = input.color(BLUE, "Bullish", group = G_COL, display = display.none)
 bearCol  = input.color(RED, "Bearish", group = G_COL, display = display.none)
 neutCol  = input.color(GREY, "Neutral", group = G_COL, display = display.none)
-labelSz  = input.string("Small", "Text size on the chart", options = ["Tiny", "Small", "Normal", "Large"], group = G_COL, display = display.none)
 
 G_STR = "Structure"
 showSmc    = input.bool(true, "BOS and CHoCH", group = G_STR, display = display.none)
@@ -123,17 +122,38 @@ G_FIB = "Fibonacci levels"
 fibCol    = input.color(#D1D4DC, "Colour (both levels)", group = G_FIB, display = display.none)
 fib618W   = input.int(2, "Line width (both levels)", minval = 1, maxval = 4, group = G_FIB, display = display.none)
 fibTags   = input.bool(false, "Price tags (filled labels)", group = G_FIB, tooltip = "Off prints bold text beside the line", display = display.none)
-fibTagSz  = input.string("Normal", "Tag size", options = ["Tiny", "Small", "Normal", "Large"], group = G_FIB, display = display.none)
+fibTagSz  = input.string("Normal", "Number size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FIB, display = display.none)
 
-G_MARK = "Boxes and markings"
-markW    = input.int(2, "Line width for BOS, CHoCH, equal highs and lows, previous day", minval = 1, maxval = 4, group = G_MARK, display = display.none)
-boxW     = input.int(2, "Border width for order blocks and fair value gaps", minval = 1, maxval = 4, group = G_MARK, tooltip = "Order blocks have a solid border, fair value gaps a dashed one, so the two are told apart at a glance", display = display.none)
-boldText = input.bool(true, "Bold titles", group = G_MARK, display = display.none)
+G_FVG = "Fair value gap style"
+fvgSz    = input.string("Normal", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FVG, display = display.none)
+fvgW     = input.int(2, "Border width", minval = 0, maxval = 4, group = G_FVG, tooltip = "0 hides the border", display = display.none)
+fvgStyle = input.string("Dashed", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_FVG, display = display.none)
+fvgBullLn = input.color(BLUE, "Bullish border and title", group = G_FVG, display = display.none)
+fvgBearLn = input.color(RED, "Bearish border and title", group = G_FVG, display = display.none)
+
+G_OB = "Order block style"
+obSz     = input.string("Normal", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_OB, display = display.none)
+obW      = input.int(2, "Border width", minval = 0, maxval = 4, group = G_OB, tooltip = "0 hides the border", display = display.none)
+obStyle  = input.string("Solid", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_OB, display = display.none)
+obBullLn = input.color(BLUE, "Bullish border and title", group = G_OB, display = display.none)
+obBearLn = input.color(RED, "Bearish border and title", group = G_OB, display = display.none)
+
+G_MK = "BOS, CHoCH, equal highs and lows, previous day: size and width"
+bosSz    = input.string("Normal", "BOS title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+bosW     = input.int(2, "BOS line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
+chochSz  = input.string("Normal", "CHoCH title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+chochW   = input.int(2, "CHoCH line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
+eqSz     = input.string("Normal", "EQH and EQL title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+eqW      = input.int(2, "EQH and EQL line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
+eqStyle  = input.string("Dotted", "EQH and EQL line style", options = ["Solid", "Dashed", "Dotted"], group = G_MK, display = display.none)
+pdSz     = input.string("Normal", "PDH and PDL title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+pdW      = input.int(2, "PDH and PDL line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
+srLblSz  = input.string("Small", "Channel price label size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+boldText = input.bool(true, "Bold titles everywhere", group = G_MK, display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
 tc(bool up, bool down) => up ? bullCol : down ? bearCol : neutCol
-LS = textSize(labelSz)
 TFMT = boldText ? text.format_bold : text.format_none
 CLEAR = color.new(PANEL, 100)
 
@@ -210,7 +230,7 @@ if showGaps and bar_index >= 2 and not na(atr14)
     if bull or bear
         float top = bull ? low : low[2]
         float bot = bull ? high[2] : high
-        array.push(gapBoxes, box.new(bar_index - 2, top, bar_index, bot, border_color = bull ? bullCol : bearCol, border_width = boxW, border_style = line.style_dashed, bgcolor = bull ? gapBull : gapBear, text = gapText ? "FVG" : "", text_color = bull ? bullCol : bearCol, text_size = size.small, text_halign = text.align_right, text_formatting = TFMT))
+        array.push(gapBoxes, box.new(bar_index - 2, top, bar_index, bot, border_color = fvgW == 0 ? CLEAR : bull ? fvgBullLn : fvgBearLn, border_width = math.max(fvgW, 1), border_style = lineStyle(fvgStyle), bgcolor = bull ? gapBull : gapBear, text = gapText ? "FVG" : "", text_color = bull ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_right, text_formatting = TFMT))
         array.push(gapDir, bull ? 1 : -1)
         array.push(gapBorn, bar_index)
         array.push(gapTouch, false)
@@ -225,7 +245,7 @@ var obBull = array.new_box()
 var obBear = array.new_box()
 addOb(array<box> list, int at, bool bull) =>
     int back = bar_index - at
-    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = obBorder ? (bull ? bullCol : bearCol) : CLEAR, border_width = boxW, border_style = line.style_solid, bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? bullCol : bearCol, text_size = size.small, text_halign = text.align_left, text_formatting = TFMT))
+    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = obBorder and obW > 0 ? (bull ? obBullLn : obBearLn) : CLEAR, border_width = math.max(obW, 1), border_style = lineStyle(obStyle), bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? obBullLn : obBearLn, text_size = textSize(obSz), text_halign = text.align_left, text_formatting = TFMT))
     if array.size(list) > keepOb
         box.delete(array.shift(list))
 // an order block is spent once a candle closes through its far side
@@ -275,8 +295,8 @@ bool isChoch = false
 
 addEq(int x1, float p1, int x2, float p2, string txt) =>
     if showEq
-        array.push(eqLines, line.new(x1, p1, x2, p2, color = eqCol, width = markW, style = line.style_dotted))
-        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), p2, txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = LS, text_formatting = TFMT))
+        array.push(eqLines, line.new(x1, p1, x2, p2, color = eqCol, width = eqW, style = lineStyle(eqStyle)))
+        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), p2, txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = textSize(eqSz), text_formatting = TFMT))
         if array.size(eqLines) > 6
             line.delete(array.shift(eqLines))
             label.delete(array.shift(eqLabels))
@@ -303,8 +323,8 @@ addBreak(int x1, float price, string kind, bool up) =>
     if showSmc
         bool ch = kind == "CHoCH"
         color c = ch ? (chochByDir ? (up ? bullCol : bearCol) : chochCol) : bosCol
-        array.push(breakLines, line.new(x1, price, bar_index, price, color = c, width = markW, style = lineStyle(ch ? chochStyle : bosStyle)))
-        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), price, kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = LS, text_formatting = TFMT))
+        array.push(breakLines, line.new(x1, price, bar_index, price, color = c, width = ch ? chochW : bosW, style = lineStyle(ch ? chochStyle : bosStyle)))
+        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), price, kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(ch ? chochSz : bosSz), text_formatting = TFMT))
         if array.size(breakLines) > history
             line.delete(array.shift(breakLines))
             label.delete(array.shift(breakLabels))
@@ -605,7 +625,7 @@ if barstate.islast
             float t = array.get(chTop, x)
             float b = array.get(chBot, x)
             color c = t > close and b > close ? srResCol : t < close and b < close ? srSupCol : srInCol
-            array.push(srLabels_, label.new(bar_index + 3, (t + b) / 2, fmt(b) + " – " + fmt(t), style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 0), size = LS, text_formatting = TFMT))
+            array.push(srLabels_, label.new(bar_index + 3, (t + b) / 2, fmt(b) + " – " + fmt(t), style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 0), size = textSize(srLblSz), text_formatting = TFMT))
 
     // the current structure and its 61.8% and 50% levels
     line.delete(hiLine)
@@ -639,10 +659,10 @@ if barstate.islast
     label.delete(pdhT)
     label.delete(pdlT)
     if showPd and not na(pdh) and timeframe.isintraday
-        pdhL := line.new(bar_index - 1, pdh, bar_index, pdh, color = pdCol, width = markW, style = lineStyle(pdStyle), extend = extend.both)
-        pdlL := line.new(bar_index - 1, pdl, bar_index, pdl, color = pdCol, width = markW, style = lineStyle(pdStyle), extend = extend.both)
-        pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = LS, text_formatting = TFMT)
-        pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = LS, text_formatting = TFMT)
+        pdhL := line.new(bar_index - 1, pdh, bar_index, pdh, color = pdCol, width = pdW, style = lineStyle(pdStyle), extend = extend.both)
+        pdlL := line.new(bar_index - 1, pdl, bar_index, pdl, color = pdCol, width = pdW, style = lineStyle(pdStyle), extend = extend.both)
+        pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
+        pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
 
     // the panel
     table.clear(tab, 0, 0, 1, 11)
