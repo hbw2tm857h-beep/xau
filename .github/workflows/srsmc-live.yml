@@ -1,0 +1,49 @@
+name: S/R and SMC candidates
+
+# Tracks round 43's S/R channel and SMC setups (srsmc_live.py) on Twelve Data's 15-minute gold. Closed trades go to the journal and to the staff channel
+# #candidate-tracking, never to members. One Twelve Data request a run.
+on:
+  schedule:
+    - cron: "50 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The same lock as the signals run: both write state.json and journal.json.
+    concurrency:
+      group: xau-signals
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the latest state
+        run: git pull --ff-only --quiet origin "${GITHUB_REF_NAME}" || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy
+      - name: Track the S/R and SMC setups
+        env:
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          DISCORD_WEBHOOK_CANDIDATES: ${{ secrets.DISCORD_WEBHOOK_CANDIDATES }}
+          DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
+        run: python3 srsmc_live.py
+      - name: Save state and journal
+        if: always()
+        run: |
+          git add state.json journal.json
+          if ! git diff --cached --quiet; then
+            git config user.name "xau-signals-bot"
+            git config user.email "xau-signals-bot@users.noreply.github.com"
+            git commit -m "Update S/R and SMC candidate tracking"
+            for i in 1 2 3 4 5; do
+              git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+              git rebase --abort 2>/dev/null || true
+              [ "$i" = 5 ] && exit 1
+              sleep $(( i * 4 ))
+            done
+          fi
