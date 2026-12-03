@@ -61,6 +61,13 @@ jobs:
           python3 -m pip install --quiet --break-system-packages numpy 2>/dev/null || python3 -m pip install --quiet numpy
           python3 brain.py
 
+      # Drawdown and losing-streak guardrail on the live gold strategies (round 46).
+      - name: Guardrails
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
+        run: python3 guardrails.py
+
       - name: Save state, journal and reports
         if: always()
         run: |

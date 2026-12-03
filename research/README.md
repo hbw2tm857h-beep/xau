@@ -1190,3 +1190,18 @@ The descriptive checks on 5-minute candles agree with the 15-minute ones: the IC
 | L4 0.5R better, 8 hours | +0.182R | +0.012R | -0.169R | 349/720 | fail |
 
 **0 of 4 passed; every version is worse in every period since 2008.** The reason is plain in the split (descriptive): trades whose price came back to the limit made -0.12R to -0.36R live, and those that never came back made +0.64R to +0.69R. The edge is in the trades that run straight away, and a limit misses exactly those. The live stop-order entry stays. This is also a caution for the Sentinel's V1 pullback reads; its V5 control will show whether they suffer the same. hypotheses_tested rises from 1,628 to 1,632 (recorded here only).
+
+## Round 46: guardrails for the live gold strategies (3 Dec 2026)
+
+`round46_guardrails.py`, `round46_results.json`, `round46_log.txt`, `data/guardrails.json`; live check `guardrails.py`. Committed before it was run. Nothing here looks for edge.
+
+**Part A, what to expect** (Monte Carlo of 10,000 resampled sequences of the backtest trades, 2008-26):
+
+| Strategy | Trades | Avg | Next 50 trades: drawdown median / 95% / 99% | Losing streak 95% / 99% | Next 100: drawdown 95% |
+|---|---|---|---|---|---|
+| Trend | 720 | +0.182R | 5.1R / 10.3R / see json | 6 / see json | 12.9R |
+| Inside-day | 722 | +0.103R | 4.8R / 9.9R / see json | 8 / see json | 13.2R |
+
+`guardrails.py` now runs after every hourly check: a live drawdown or losing streak beyond the 95th percentile is a warning and beyond the 99th an alarm, posted once per change to the staff reports channel. The weekly gate still decides demotion.
+
+**Part B, the same-direction cap** (skip a new gold trade while one is open the same way; inside-day at half risk): it skips 140 of 1,442 trades and costs 13.5% of total R (167.8R to 145.2R), and the worst drawdown does not fall (18.3R to 18.9R). It met the bar (at least 20% less drawdown for at most 10% of R) only in 2025-26. **Not proposed.** hypotheses_tested rises from 1,632 to 1,633 (recorded here only).

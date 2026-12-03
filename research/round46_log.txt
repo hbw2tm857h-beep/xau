@@ -1,0 +1,11 @@
+Part A: what to expect (Monte Carlo of the backtest trades)
+  trend: 720 trades, avg +0.182R | next 50: drawdown median 5.13R, 95% 10.34R, losing streak 95% 6 | next 100: drawdown 95% 12.88R
+  inside_day: 722 trades, avg +0.103R | next 50: drawdown median 4.76R, 95% 9.88R, losing streak 95% 8 | next 100: drawdown 95% 13.22R
+
+Part B: the same-direction cap (inside-day at 0.5x risk)
+  2008-26: 1442 trades, cap skips 140 | total +167.8R vs +145.2R (-13.5%) | worst drawdown 18.3R vs 18.9R (+3.5%) | misses the bar
+  2008-15: 648 trades, cap skips 70 | total +73.1R vs +64.1R (-12.3%) | worst drawdown 7.3R vs 6.2R (-15.4%) | misses the bar
+  2016-24: 648 trades, cap skips 57 | total +58.0R vs +47.9R (-17.3%) | worst drawdown 18.3R vs 18.9R (+3.5%) | misses the bar
+  2025-26: 146 trades, cap skips 13 | total +36.7R vs +33.1R (-9.7%) | worst drawdown 5.6R vs 4.2R (-25.2%) | meets the bar
+
+The cap does not meet the bar in every period.
