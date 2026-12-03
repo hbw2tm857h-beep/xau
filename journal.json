@@ -23,5 +23,17 @@
     "sig_time": "2026-12-03T14:30:00+00:00",
     "strategy": "us_gap_fill",
     "symbol": "SPY"
+  },
+  {
+    "dir": -1,
+    "entry": 1648.08,
+    "entry_time": "2026-12-03T00:00:00+00:00",
+    "exit": 1637.47,
+    "exit_time": "2026-12-03T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "r": 0.183,
+    "sig_time": "2026-12-02T22:00:00+00:00",
+    "strategy": "eth_inside_day"
   }
 ]
