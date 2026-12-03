@@ -440,5 +440,17 @@
     "r": 1.229,
     "sig_time": "2026-11-30T00:00:00+00:00",
     "strategy": "ndx_breakout"
+  },
+  {
+    "dir": 1,
+    "entry": 3658.89,
+    "entry_time": "2026-12-02T15:00:00+00:00",
+    "exit": 3738.25,
+    "exit_time": "2026-12-03T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.742,
+    "sig_time": "2026-12-02T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
