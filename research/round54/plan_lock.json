@@ -1,0 +1,40 @@
+{
+  "frozen_at": "2026-12-04T00:46:36.804356+00:00",
+  "sha256": {
+    "research/FEATURE_STUDY.md": "cf84de5861b806afc8057d765d7ebaaec02b93cfc8067ea5affcb55c7ac249d8",
+    "research/round54_feature_study.py": "db4662734ce661d366a5a8a7e8d21bafe99072638e94b47c215b412f236008be",
+    "data/xauusd_m15_2008.csv.gz": "5b6f1c8e1a4de5bbe7f056c22cf6a0a11976ca41462380c822d66b2a164ff208",
+    "data/xauusd_m15_2009.csv.gz": "75639147bc76ad2627ff3d77de53bc29cfd7269b86ad74d4c42ab7c6bdae0793",
+    "data/xauusd_m15_2010.csv.gz": "6717555e06bee8108af4103e3ecf826c75b776fcbba2b204642d4d9d4f13745d",
+    "data/xauusd_m15_2011.csv.gz": "e5fafb6e23406d8728fb9c099dc830cad52f05767397c0bfba2ada8916711877",
+    "data/xauusd_m15_2012.csv.gz": "9daa5fb9756ddcca0cf90be962057317688926411dc77d80d92f73758682ddf8",
+    "data/xauusd_m15_2013.csv.gz": "89d65afe981eb6f61be5673de8b44843ee469c37c220dea3c2d11a41fa3f6d12",
+    "data/xauusd_m15_2014.csv.gz": "374777df108343d268d4951b736b270a2ecce5b9b34a9539b1d7f9ff73ae1ddf",
+    "data/xauusd_m15_2015.csv.gz": "40ee82018ca0c9108b7adf043bcd78b139043c77d03dfc52d587bb0fcadb150c",
+    "data/xauusd_m15_2016.csv.gz": "be976822460d91bb3b1f785e67129747837d59ed8b700d035c0d33eb0f581390",
+    "data/xauusd_m15_2017.csv.gz": "84e38d592960d6c9ed3617628431ab6df6349d0479ad6ed5ca5970013de2cb52",
+    "data/xauusd_m15_2018.csv.gz": "5961a15eff381523d72aec1ad44fd3d947491c2112289597b694623d1952318b",
+    "data/xauusd_m15_2019.csv.gz": "50242e337ffdb0dcb1363d4d818c5bf38487463b79d928acf4248b0434849063",
+    "data/xauusd_m15_2020.csv.gz": "e8a1a78446afe1ec76a1eb3d362415ef10aa6c69fa3865629892b061c782facb",
+    "data/xauusd_m15_2021.csv.gz": "17aba153c6ccf5cc8129f0d05de67be1ef63d5d2d27c26b210b9410838795f9d",
+    "data/xauusd_m15_2022.csv.gz": "adc23d970f43c4e070c9354f7c30a960ee7cebfd9baeeea9edb5c6f327c8829d",
+    "data/xauusd_m15_2023.csv.gz": "a712dda0276b543cc22244b30196e036049124ff46b15ecbd216c744a5ad4808",
+    "data/xauusd_m15_2024.csv.gz": "d9ca7342dc22f6f9a54433d43862dd5c0d28fd6aecad1c7d7eecd675c23ad5ec",
+    "data/xauusd_m15_2025.csv.gz": "eb075d9e058dbfe93d677753938f58d0412c4e7ab1a5a82b21a18dc5261da8c6",
+    "data/xauusd_m15_2026.csv.gz": "52080c90c941b992558a7a65b43ae9c8701ec2633fa4a00080b1f1fd886c5f6b"
+  },
+  "search": {
+    "features": 37,
+    "outcomes": 14,
+    "horizons": [
+      4,
+      16,
+      64
+    ],
+    "single_tests": 518,
+    "pair_tests": 40,
+    "model_configs": 5,
+    "model_tests": 1,
+    "total_tests": 559
+  }
+}

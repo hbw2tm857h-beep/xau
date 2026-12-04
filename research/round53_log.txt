@@ -1,0 +1,479 @@
+features: 61; cells: 34,443
+real cells: 2633 through discovery, 419 through validation
+  ema50_dist 1.88..inf & mom20 1.19..inf                                 n= 25642 +0.100 ATR t=-17.21
+  ema50_dist 1.88..inf & ret16 2.01..inf                                 n= 25090 +0.115 ATR t=-16.80
+  st_dist 2.64..inf & sts_dir =1                                         n= 29294 +0.109 ATR t=-15.49
+  sts_slope 0..inf & ema50_dist -inf..-1.66                              n= 19753 -0.129 ATR t=+14.87
+  stf_dist -inf..-1.32 & hour 18..inf                                    n=  7382 +0.474 ATR t=+14.83
+  st_dist 2.64..inf & sts_flat -inf..0.693                               n= 16149 +0.105 ATR t=-14.77
+  stf_dist 1.4..inf & sts_flat -inf..0.693                               n= 12133 +0.115 ATR t=-14.60
+  ema_order =-1 & rsi -inf..41                                           n= 23604 -0.105 ATR t=+14.55
+  ema50_dist -inf..-1.66 & range_atr 1.3..inf                            n= 10058 -0.118 ATR t=+14.30
+  st_slope 0..0.209 & rsi 59.9..inf                                      n= 13049 +0.107 ATR t=-14.27
+  ema21_dist -inf..-0.974 & ema_order =-1                                n= 21632 -0.108 ATR t=+14.25
+  stf_dist 1.4..inf & sts_dist 4.52..inf                                 n= 16825 +0.138 ATR t=-14.22
+  st_dist 2.64..inf & sts_dist 4.52..inf                                 n= 22599 +0.118 ATR t=-14.05
+  ret4 0.941..inf & hour 4..9                                            n=  8960 -0.301 ATR t=-14.04
+  sts_dir =1 & ret16 2.01..inf                                           n= 29571 +0.108 ATR t=-13.90
+  ema50_dist -inf..-1.66 & macd_chg -inf..-0.043                         n= 10244 -0.103 ATR t=+13.79
+  sts_dir =1 & sts_flat -inf..0.693                                      n= 20319 +0.106 ATR t=-13.75
+  rsi -inf..41 & h4_st_dir =-1                                           n= 21843 -0.126 ATR t=+13.71
+  st_slope 0..0.209 & ema50_dist 1.88..inf                               n= 16149 +0.124 ATR t=-13.67
+  sts_dist -inf..-4.23 & smc_dir =-1                                     n= 32797 -0.101 ATR t=+13.62
+  bb_pctb -inf..0.203 & hour -inf..4                                     n=  6317 +0.270 ATR t=+13.50
+  atr_chg 1.16..inf & rsi -inf..41                                       n= 13086 -0.113 ATR t=+13.48
+  st_dist 2.64..inf & ema_order =1                                       n= 22293 +0.112 ATR t=-13.44
+  st_dist -inf..-2.55 & range_atr 1.3..inf                               n= 10485 -0.101 ATR t=+13.44
+  st_dist 2.64..inf & gap_above 10..inf                                  n= 24999 +0.115 ATR t=-13.43
+real model: vali corr +0.0324, hold-out corr +0.0286, top/bottom 10% gross +0.1716 ATR, net +0.0148 ATR, p 0.664
+  simulation  1: cells 4925 / 4785; model hold-out corr +0.0380, net +0.0674 ATR
+  simulation  2: cells 3343 / 3163; model hold-out corr +0.0410, net +0.0765 ATR
+  simulation  3: cells 3978 / 3789; model hold-out corr +0.0384, net +0.0460 ATR
+  simulation  4: cells 3023 / 2810; model hold-out corr +0.0478, net +0.1461 ATR
+  simulation  5: cells 5092 / 4914; model hold-out corr +0.0383, net +0.0854 ATR
+  simulation  6: cells 3042 / 2862; model hold-out corr +0.0326, net +0.0494 ATR
+  simulation  7: cells 5251 / 5091; model hold-out corr +0.0286, net +0.0316 ATR
+  simulation  8: cells 4111 / 4001; model hold-out corr +0.0562, net +0.1799 ATR
+  simulation  9: cells 3851 / 3700; model hold-out corr +0.0434, net +0.0911 ATR
+  simulation 10: cells 4894 / 4753; model hold-out corr +0.0423, net +0.0788 ATR
+HOLD-OUT stf_dist -inf..-1.32 & hour 18..inf                                    long  net +0.1571 ATR p=6.38e-16 -> fail
+HOLD-OUT rsi -inf..41 & h4_st_dir =1                                            long  net -0.0324 ATR p=4.11e-24 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & h4_st_dir =1                                 long  net -0.0512 ATR p=8.54e-22 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & stf_since 3.09..inf                             long  net -0.0067 ATR p=1.7e-13 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & hour 18..inf                                 long  net +0.1121 ATR p=2.33e-12 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & wt_gap -7.14..-2.05                           long  net -0.1153 ATR p=1.38e-15 -> fail
+HOLD-OUT mom20 -inf..-1.12 & hour 18..inf                                       long  net +0.1280 ATR p=4.46e-13 -> fail
+HOLD-OUT rsi -inf..41 & hour 18..inf                                            long  net +0.1174 ATR p=2.17e-10 -> fail
+HOLD-OUT ret4 -inf..-0.918 & hour 18..inf                                       long  net +0.1871 ATR p=3.35e-14 -> fail
+HOLD-OUT ret1 -inf..-0.456 & hour 18..inf                                       long  net +0.1949 ATR p=1.12e-10 -> fail
+HOLD-OUT rsi_chg -inf..-6.63 & hour 18..inf                                     long  net +0.2055 ATR p=6.74e-12 -> fail
+HOLD-OUT rsi -inf..41 & macd_chg -0.0127..0.012                                 long  net -0.1565 ATR p=2.89e-12 -> fail
+HOLD-OUT stf_since 3.09..inf & stf_slope -inf..-0.544                           long  net -0.1500 ATR p=1.11e-06 -> fail
+HOLD-OUT smc_pos -inf..0.226 & h4_st_dir =1                                     long  net -0.0024 ATR p=1.11e-18 -> fail
+HOLD-OUT body -inf..-0.531 & hour 18..inf                                       long  net +0.2116 ATR p=2.56e-12 -> fail
+HOLD-OUT macd_hist -inf..-0.18 & body -inf..-0.531                              long  net +0.0261 ATR p=3.72e-15 -> fail
+HOLD-OUT macd_chg -inf..-0.043 & hour 18..inf                                   long  net +0.2317 ATR p=1.72e-10 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & hour -inf..4                                    long  net -0.0589 ATR p=1.64e-19 -> fail
+HOLD-OUT mom20 -inf..-1.12 & h4_st_dir =1                                       long  net -0.0261 ATR p=4.99e-19 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & hour 18..inf                                     long  net +0.1185 ATR p=2.17e-11 -> fail
+HOLD-OUT smc_pos -inf..0.226 & hour 18..inf                                     long  net +0.0684 ATR p=2.5e-09 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & hour -inf..4                                     long  net -0.0015 ATR p=3.2e-21 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & hour -inf..4                                 long  net -0.0592 ATR p=7.64e-19 -> fail
+HOLD-OUT st_flat 0..1.1 & wt_gap -7.14..-2.05                                   long  net -0.0843 ATR p=1.31e-07 -> fail
+HOLD-OUT rsi -inf..41 & hour -inf..4                                            long  net -0.0379 ATR p=3.78e-18 -> fail
+HOLD-OUT stf_dir =-1 & hour 18..inf                                             long  net +0.1146 ATR p=2.24e-08 -> fail
+HOLD-OUT st_dist -inf..-2.55 & hour 18..inf                                     long  net +0.1510 ATR p=2.81e-11 -> fail
+HOLD-OUT ret4 -inf..-0.918 & hour -inf..4                                       long  net -0.0524 ATR p=1.35e-14 -> fail
+HOLD-OUT mom20 -inf..-1.12 & hour -inf..4                                       long  net -0.0204 ATR p=1.62e-17 -> fail
+HOLD-OUT smc_pos -inf..0.226 & hour -inf..4                                     long  net -0.0851 ATR p=2.62e-16 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & h4_st_dir =1                                     long  net -0.0231 ATR p=6.94e-15 -> fail
+HOLD-OUT ret16 -inf..-1.88 & h4_st_dir =1                                       long  net -0.0130 ATR p=3.94e-15 -> fail
+HOLD-OUT stf_flips50 -inf..2 & bb_pctb -inf..0.203                              long  net +0.1056 ATR p=4.91e-11 -> fail
+HOLD-OUT wt_gap -inf..-7.14 & hour 18..inf                                      long  net +0.1183 ATR p=1.74e-07 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & sts_since 3..3.78                               long  net +0.0004 ATR p=8.01e-09 -> fail
+HOLD-OUT st_dist -inf..-2.55 & hour -inf..4                                     long  net -0.0395 ATR p=1.65e-18 -> fail
+HOLD-OUT bb_pctb 0.203..0.405 & hour 18..inf                                    long  net +0.0942 ATR p=1.44e-05 -> fail
+HOLD-OUT wt_gap -7.14..-2.05 & hour 18..inf                                     long  net +0.1344 ATR p=2.52e-06 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & weekday 3..inf                                  long  net -0.0729 ATR p=1.42e-09 -> fail
+HOLD-OUT ret4 -0.918..-0.247 & hour 18..inf                                     long  net +0.1209 ATR p=4.14e-07 -> fail
+HOLD-OUT st_since 3.56..4.06 & rsi -inf..41                                     long  net -0.1856 ATR p=3.32e-10 -> fail
+HOLD-OUT stf_dir =-1 & hour -inf..4                                             long  net -0.0927 ATR p=6.49e-13 -> fail
+HOLD-OUT sts_since 3..3.78 & bb_pctb -inf..0.203                                long  net +0.0146 ATR p=3.2e-07 -> fail
+HOLD-OUT stf_flips50 -inf..2 & smc_pos -inf..0.226                              long  net +0.1188 ATR p=7.03e-11 -> fail
+HOLD-OUT ret16 -inf..-1.88 & hour 18..inf                                       long  net +0.1060 ATR p=7.4e-08 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & h4_st_dir =1                                    long  net -0.0207 ATR p=1.41e-09 -> fail
+HOLD-OUT macd_hist -inf..-0.18 & hour 18..inf                                   long  net -0.0466 ATR p=0.000271 -> fail
+HOLD-OUT ret4 -inf..-0.918 & weekday 3..inf                                     long  net -0.0666 ATR p=1.31e-07 -> fail
+HOLD-OUT st_since 3.56..4.06 & ema21_dist -inf..-0.974                          long  net -0.1783 ATR p=3.65e-11 -> fail
+HOLD-OUT rsi -inf..41 & range_atr -inf..0.585                                   long  net -0.1321 ATR p=0.000196 -> fail
+HOLD-OUT ret1 -inf..-0.456 & hour -inf..4                                       long  net -0.0894 ATR p=3.38e-09 -> fail
+HOLD-OUT ret4 0.941..inf & hour 4..9                                            short net -0.2616 ATR p=4.09e-10 -> fail
+HOLD-OUT stf_dist -1.32..-0.608 & hour 18..inf                                  long  net +0.0908 ATR p=6.41e-05 -> fail
+HOLD-OUT wt1 -inf..-36.1 & range_atr -inf..0.585                                long  net -0.1236 ATR p=5.14e-05 -> fail
+HOLD-OUT ema50_dist -inf..-1.66 & hour 18..inf                                  long  net +0.0853 ATR p=1.15e-05 -> fail
+HOLD-OUT ret4 -inf..-0.918 & h4_st_dir =1                                       long  net -0.0055 ATR p=7.81e-08 -> fail
+HOLD-OUT rsi_chg -inf..-6.63 & hour -inf..4                                     long  net -0.0669 ATR p=2.89e-09 -> fail
+HOLD-OUT wt_gap -7.14..-2.05 & ret1 -inf..-0.456                                long  net -0.1039 ATR p=0.211 -> fail
+HOLD-OUT st_flips50 2..inf & pdl_dist -inf..0.455                               long  net -0.1291 ATR p=1.79e-10 -> fail
+HOLD-OUT mom20 -1.12..-0.295 & hour 18..inf                                     long  net +0.0903 ATR p=0.00035 -> fail
+HOLD-OUT rsi_chg -6.63..-1.88 & hour 18..inf                                    long  net +0.0990 ATR p=0.000117 -> fail
+HOLD-OUT bb_pctb 0.203..0.405 & range_atr -inf..0.585                           long  net -0.0272 ATR p=0.00735 -> fail
+HOLD-OUT stf_dist -1.32..-0.608 & stf_flips50 -inf..2                           long  net +0.1441 ATR p=6.42e-07 -> fail
+HOLD-OUT ema21_dist -0.974..-0.251 & hour 18..inf                               long  net +0.1393 ATR p=1.25e-05 -> fail
+HOLD-OUT ema21_slope -inf..-0.697 & weekday 2..3                                long  net +0.0390 ATR p=1.6e-08 -> fail
+HOLD-OUT macd_chg -0.0127..0.012 & smc_pos -inf..0.226                          long  net -0.1123 ATR p=1.76e-07 -> fail
+HOLD-OUT ema21_dist 1.06..inf & weekday 2..3                                    short net -0.2117 ATR p=5.48e-08 -> fail
+HOLD-OUT rsi 59.9..inf & weekday 0..1                                           short net -0.1690 ATR p=4.16e-10 -> fail
+HOLD-OUT sts_since 3..3.78 & body -inf..-0.531                                  long  net -0.0435 ATR p=0.00917 -> fail
+HOLD-OUT st_since 3.56..4.06 & bb_pctb -inf..0.203                              long  net +0.0112 ATR p=4.63e-11 -> fail
+HOLD-OUT atr_ratio 1.01..1.21 & smc_pos -inf..0.226                             long  net -0.1002 ATR p=1.68e-10 -> fail
+HOLD-OUT gap_below 10..inf & hour 18..inf                                       long  net +0.1929 ATR p=1.39e-07 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & stf_flips50 -inf..2                           long  net -0.0159 ATR p=1.02e-06 -> fail
+HOLD-OUT st_since 3.56..4.06 & mom20 -inf..-1.12                                long  net -0.1095 ATR p=2.25e-10 -> fail
+HOLD-OUT wt_gap -inf..-7.14 & hour -inf..4                                      long  net -0.0725 ATR p=5.11e-08 -> fail
+HOLD-OUT wt1 -inf..-36.1 & hour 18..inf                                         long  net +0.0912 ATR p=3.01e-05 -> fail
+HOLD-OUT stf_slope -0.544..0 & hour 18..inf                                     long  net +0.0253 ATR p=0.00717 -> fail
+HOLD-OUT wick_up -inf..0.0604 & hour 18..inf                                    long  net +0.1636 ATR p=4.96e-05 -> fail
+HOLD-OUT st_since 3.56..4.06 & ret4 -inf..-0.918                                long  net -0.0094 ATR p=1.69e-09 -> fail
+HOLD-OUT stf_dist 1.4..inf & stf_flips50 -inf..2                                short net -0.1449 ATR p=2.22e-09 -> fail
+HOLD-OUT sts_since 3..3.78 & sts_slope -inf..0                                  long  net -0.0815 ATR p=0.00651 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & range_atr -inf..0.585                        long  net -0.1511 ATR p=0.000396 -> fail
+HOLD-OUT macd_hist -0.18..-0.0554 & hour 18..inf                                long  net +0.1693 ATR p=0.00503 -> fail
+HOLD-OUT sts_since 3..3.78 & gap_below 10..inf                                  long  net -0.0639 ATR p=0.00629 -> fail
+HOLD-OUT pdl_dist -inf..0.455 & range_atr -inf..0.585                           long  net +0.0438 ATR p=5.51e-09 -> fail
+HOLD-OUT stf_dist 1.4..inf & hour 4..9                                          short net -0.2645 ATR p=1.53e-13 -> fail
+HOLD-OUT bb_pctb 0.808..inf & gap_below 0.611..1.34                             short net -0.2923 ATR p=3.85e-05 -> fail
+HOLD-OUT sts_since 4.29..4.8 & ret4 -inf..-0.918                                long  net +0.0544 ATR p=4.03e-10 -> fail
+HOLD-OUT st_since 3.56..4.06 & smc_pos -inf..0.226                              long  net -0.0791 ATR p=4.34e-10 -> fail
+HOLD-OUT gap_above -inf..0.63 & hour 18..inf                                    long  net +0.0863 ATR p=0.00456 -> fail
+HOLD-OUT sts_since 4.29..4.8 & ema50_dist -inf..-1.66                           long  net -0.1448 ATR p=2.17e-09 -> fail
+HOLD-OUT st_since 3.56..4.06 & stf_dist -inf..-1.32                             long  net -0.0123 ATR p=3.94e-11 -> fail
+HOLD-OUT atr_chg -inf..0.845 & body -inf..-0.531                                long  net +0.0852 ATR p=0.00286 -> fail
+HOLD-OUT stf_flips50 -inf..2 & bb_pctb 0.808..inf                               short net -0.1989 ATR p=1.69e-09 -> fail
+HOLD-OUT ret1 -0.456..-0.125 & hour 18..inf                                     long  net +0.1585 ATR p=4.55e-05 -> fail
+HOLD-OUT gap_above 0.63..1.42 & hour 18..inf                                    long  net +0.1348 ATR p=0.000579 -> fail
+HOLD-OUT stf_since 3.09..inf & stf_slope 0.593..inf                             short net -0.1586 ATR p=7.19e-06 -> fail
+HOLD-OUT stf_flips50 -inf..2 & macd_hist -inf..-0.18                            long  net +0.0342 ATR p=1.61e-05 -> fail
+HOLD-OUT sts_since 4.29..4.8 & ema50_slope -inf..-0.517                         long  net -0.1555 ATR p=0.00129 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & ema50_dist -inf..-1.66                         long  net -0.1569 ATR p=0.000109 -> fail
+HOLD-OUT sts_since 3..3.78 & ret16 -inf..-1.88                                  long  net -0.0516 ATR p=0.000287 -> fail
+HOLD-OUT rsi_chg 6.61..inf & hour 4..9                                          short net -0.2551 ATR p=0.000252 -> fail
+HOLD-OUT body -inf..-0.531 & hour -inf..4                                       long  net -0.0686 ATR p=4.49e-07 -> fail
+HOLD-OUT bb_pctb 0.808..inf & hour 4..9                                         short net -0.3051 ATR p=8.54e-09 -> fail
+HOLD-OUT ema_order =0 & macd_chg -inf..-0.043                                   long  net -0.0535 ATR p=0.00173 -> fail
+HOLD-OUT sts_since 4.29..4.8 & rsi -inf..41                                     long  net -0.0678 ATR p=9.58e-12 -> fail
+HOLD-OUT stf_flips50 5..inf & ema50_dist -inf..-1.66                            long  net -0.0768 ATR p=3.02e-07 -> fail
+HOLD-OUT ema21_slope -inf..-0.697 & hour 18..inf                                long  net +0.0658 ATR p=0.0056 -> fail
+HOLD-OUT smc_pos -inf..0.226 & h1_st_dir =1                                     long  net -0.0107 ATR p=2.34e-06 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & h1_st_dir =1                                     long  net -0.0176 ATR p=2.16e-06 -> fail
+HOLD-OUT rsi_chg -inf..-6.63 & bb_width 5.4..inf                                long  net -0.0533 ATR p=0.136 -> fail
+HOLD-OUT body -0.531..-0.182 & hour 18..inf                                     long  net +0.1377 ATR p=0.000351 -> fail
+HOLD-OUT wt_gap 7.12..inf & hour 4..9                                           short net -0.2917 ATR p=0.00153 -> fail
+HOLD-OUT sts_dist -inf..-4.23 & hour 18..inf                                    long  net +0.1678 ATR p=8.08e-06 -> fail
+HOLD-OUT sts_since 4.8..inf & wt1 38.4..inf                                     short net -0.0134 ATR p=0.00122 -> fail
+HOLD-OUT sts_since 4.8..inf & ema21_dist 1.06..inf                              short net -0.1265 ATR p=0.00517 -> fail
+HOLD-OUT macd_chg -inf..-0.043 & hour -inf..4                                   long  net -0.0893 ATR p=2.66e-06 -> fail
+HOLD-OUT bb_pctb 0.808..inf & weekday 2..3                                      short net -0.2287 ATR p=0.00151 -> fail
+HOLD-OUT rsi 41..47.7 & smc_since 3.14..inf                                     long  net +0.0240 ATR p=0.00522 -> fail
+HOLD-OUT atr_chg 0.845..0.932 & smc_pos -inf..0.226                             long  net -0.2017 ATR p=0.0157 -> fail
+HOLD-OUT stf_dir =-1 & range_atr -inf..0.585                                    long  net -0.0395 ATR p=0.000615 -> fail
+HOLD-OUT hour 18..inf & h1_st_dist 3.41..5.99                                   long  net +0.1237 ATR p=0.0285 -> fail
+HOLD-OUT macd_hist -inf..-0.18 & hour -inf..4                                   long  net +0.0083 ATR p=2.51e-08 -> fail
+HOLD-OUT rsi 41..47.7 & hour 18..inf                                            long  net +0.1490 ATR p=5.59e-05 -> fail
+HOLD-OUT sts_dist 2.75..4.52 & hour 18..inf                                     long  net +0.1725 ATR p=0.00695 -> fail
+HOLD-OUT ret16 -inf..-1.88 & hour -inf..4                                       long  net -0.0203 ATR p=9.55e-12 -> fail
+HOLD-OUT st_dir =-1 & hour 18..inf                                              long  net +0.1405 ATR p=0.000222 -> fail
+HOLD-OUT gap_above 1.42..3.35 & hour 18..inf                                    long  net +0.0925 ATR p=0.0158 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & sr_above 10..inf                             long  net -0.2199 ATR p=2.91e-06 -> fail
+HOLD-OUT ema21_dist -0.974..-0.251 & range_atr -inf..0.585                      long  net +0.0472 ATR p=7.16e-05 -> fail
+HOLD-OUT bb_pctb 0.808..inf & weekday 0..1                                      short net -0.1684 ATR p=4.38e-05 -> fail
+HOLD-OUT stf_dist -1.32..-0.608 & range_atr -inf..0.585                         long  net -0.0186 ATR p=0.0243 -> fail
+HOLD-OUT sts_since 4.8..inf & ema50_dist 1.88..inf                              short net -0.0914 ATR p=1.04e-05 -> fail
+HOLD-OUT ret16 -1.88..-0.513 & hour 18..inf                                     long  net +0.0687 ATR p=0.002 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & range_atr 0.585..0.778                           long  net -0.0722 ATR p=1.66e-05 -> fail
+HOLD-OUT stf_flips50 5..inf & rsi -inf..41                                      long  net -0.0674 ATR p=4.43e-09 -> fail
+HOLD-OUT st_slope -inf..-0.106 & sts_since 3..3.78                              long  net -0.0216 ATR p=0.0109 -> fail
+HOLD-OUT range_atr -inf..0.585 & ret16 -inf..-1.88                              long  net -0.0878 ATR p=0.00372 -> fail
+HOLD-OUT mom20 -inf..-1.12 & sr_above -inf..0.479                               long  net -0.0693 ATR p=0.000169 -> fail
+HOLD-OUT stf_dist -1.32..-0.608 & hour -inf..4                                  long  net -0.0942 ATR p=6.61e-07 -> fail
+HOLD-OUT ema50_dist -inf..-1.66 & sr_above 10..inf                              long  net -0.3006 ATR p=0.0023 -> fail
+HOLD-OUT smc_pos 0.226..0.417 & hour 18..inf                                    long  net +0.1533 ATR p=0.000239 -> fail
+HOLD-OUT sts_since 4.29..4.8 & bb_pctb -inf..0.203                              long  net +0.0211 ATR p=1.08e-11 -> fail
+HOLD-OUT pdl_dist -inf..0.455 & hour -inf..4                                    long  net -0.1442 ATR p=3.25e-06 -> fail
+HOLD-OUT stf_flips50 5..inf & ema21_dist -inf..-0.974                           long  net -0.0653 ATR p=1.42e-08 -> fail
+HOLD-OUT rsi -inf..41 & sr_above 10..inf                                        long  net -0.2406 ATR p=4.32e-06 -> fail
+HOLD-OUT atr_chg -inf..0.845 & macd_chg -inf..-0.043                            long  net +0.0538 ATR p=0.00907 -> fail
+HOLD-OUT macd_chg -0.043..-0.0127 & hour 18..inf                                long  net +0.1460 ATR p=4.67e-05 -> fail
+HOLD-OUT mom20 -1.12..-0.295 & range_atr -inf..0.585                            long  net -0.0362 ATR p=0.193 -> fail
+HOLD-OUT sts_since 4.8..inf & rsi 59.9..inf                                     short net -0.0887 ATR p=0.0011 -> fail
+HOLD-OUT choch_recent =0 & hour 18..inf                                         long  net +0.1119 ATR p=0.00818 -> fail
+HOLD-OUT sts_since 4.29..4.8 & mom20 -inf..-1.12                                long  net -0.0038 ATR p=3.42e-12 -> fail
+HOLD-OUT bb_pctb 0.405..0.616 & hour 18..inf                                    long  net +0.1332 ATR p=0.0509 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & hour 18..inf                                  long  net +0.1255 ATR p=0.000306 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & stf_flips50 5..inf                            long  net +0.0691 ATR p=1.29e-07 -> fail
+HOLD-OUT mom20 -inf..-1.12 & sr_above 10..inf                                   long  net -0.1512 ATR p=1.29e-06 -> fail
+HOLD-OUT ema200_dist 4.66..inf & mom20 -inf..-1.12                              long  net +0.2166 ATR p=0.0505 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & sr_above -inf..0.479                             long  net -0.0436 ATR p=0.000188 -> fail
+HOLD-OUT st_flips50 2..inf & rsi_chg -inf..-6.63                                long  net -0.0576 ATR p=0.00444 -> fail
+HOLD-OUT stf_flips50 5..inf & smc_pos -inf..0.226                               long  net -0.0370 ATR p=1.89e-06 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret4 -inf..-0.918                                long  net +0.0969 ATR p=0.00175 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & h1_st_dir =1                                    long  net -0.0033 ATR p=0.000404 -> fail
+HOLD-OUT smc_dir =-1 & hour -inf..4                                             long  net -0.0084 ATR p=3.7e-07 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & hour -inf..4                                  long  net -0.0173 ATR p=0.000869 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & pdl_dist -inf..0.455                           long  net -0.2003 ATR p=0.000627 -> fail
+HOLD-OUT st_since 3.56..4.06 & ema21_dist 1.06..inf                             short net -0.4732 ATR p=0.044 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & macd_chg -0.0127..0.012                         long  net -0.0602 ATR p=5.27e-06 -> fail
+HOLD-OUT macd_hist -inf..-0.18 & h4_st_dir =1                                   long  net +0.0041 ATR p=0.00317 -> fail
+HOLD-OUT atr_chg -inf..0.845 & rsi -inf..41                                     long  net -0.0466 ATR p=0.000604 -> fail
+HOLD-OUT macd_chg 0.0424..inf & hour 4..9                                       short net -0.2069 ATR p=0.000281 -> fail
+HOLD-OUT hour 18..inf                                                           long  net +0.1248 ATR p=0.00641 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret1 -0.456..-0.125                              long  net +0.0491 ATR p=0.0159 -> fail
+HOLD-OUT in_gap =0 & hour 18..inf                                               long  net +0.1573 ATR p=0.00141 -> fail
+HOLD-OUT ema21_dist -0.974..-0.251 & smc_since 3.14..inf                        long  net +0.0004 ATR p=0.0318 -> fail
+HOLD-OUT wt_gap -7.14..-2.05 & hour -inf..4                                     long  net -0.1003 ATR p=0.00655 -> fail
+HOLD-OUT stf_flat 1.1..1.61 & hour 18..inf                                      long  net +0.0962 ATR p=0.0261 -> fail
+HOLD-OUT ema21_slope -inf..-0.697 & sr_above 10..inf                            long  net -0.2248 ATR p=0.0625 -> fail
+HOLD-OUT squeeze =0 & hour 18..inf                                              long  net +0.1339 ATR p=0.0089 -> fail
+HOLD-OUT sts_since 3..3.78 & ret4 -0.918..-0.247                                long  net -0.0613 ATR p=0.116 -> fail
+HOLD-OUT mom20 -0.295..0.367 & hour 18..inf                                     long  net +0.1349 ATR p=0.0447 -> fail
+HOLD-OUT st_since 3.56..4.06 & st_slope -inf..-0.106                            long  net -0.0909 ATR p=2.87e-05 -> fail
+HOLD-OUT stf_flips50 -inf..2 & smc_pos 0.809..inf                               short net -0.1523 ATR p=1.18e-05 -> fail
+HOLD-OUT smc_dir =-1 & hour 18..inf                                             long  net +0.1357 ATR p=1.9e-05 -> fail
+HOLD-OUT sts_since 4.8..inf & ema21_slope 0.771..inf                            short net +0.0092 ATR p=0.0093 -> fail
+HOLD-OUT sts_since 4.8..inf & bb_pctb 0.808..inf                                short net -0.2013 ATR p=0.0258 -> fail
+HOLD-OUT stf_flips50 5..inf & mom20 -inf..-1.12                                 long  net -0.0170 ATR p=6.26e-09 -> fail
+HOLD-OUT mom20 -inf..-1.12 & range_atr -inf..0.585                              long  net -0.0718 ATR p=0.000478 -> fail
+HOLD-OUT ret1 -0.125..0.126 & hour 18..inf                                      long  net +0.1140 ATR p=0.00454 -> fail
+HOLD-OUT stf_flips50 -inf..2 & mom20 1.19..inf                                  short net -0.1428 ATR p=3.27e-08 -> fail
+HOLD-OUT wick_dn 0.487..inf & hour 18..inf                                      long  net +0.0765 ATR p=0.0222 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & atr_ratio 1.01..1.21                            long  net -0.0392 ATR p=5.16e-07 -> fail
+HOLD-OUT st_since 3.56..4.06 & rsi 59.9..inf                                    short net -0.4351 ATR p=0.00278 -> fail
+HOLD-OUT stf_dir =1 & hour 4..9                                                 short net -0.2429 ATR p=1.56e-05 -> fail
+HOLD-OUT stf_flips50 -inf..2 & ema21_dist 1.06..inf                             short net -0.1429 ATR p=1.42e-07 -> fail
+HOLD-OUT stf_flat 1.61..inf & hour 18..inf                                      long  net +0.1487 ATR p=0.00661 -> fail
+HOLD-OUT wt1 -inf..-36.1 & hour -inf..4                                         long  net -0.0501 ATR p=3.64e-08 -> fail
+HOLD-OUT atr_chg -inf..0.845 & in_gap =0                                        long  net +0.0505 ATR p=0.0769 -> fail
+HOLD-OUT st_since 2.2..3 & macd_hist -inf..-0.18                                long  net -0.1692 ATR p=0.0142 -> fail
+HOLD-OUT st_slope -inf..-0.106 & hour 18..inf                                   long  net +0.1452 ATR p=2.41e-05 -> fail
+HOLD-OUT atr_chg -inf..0.845 & hour 18..inf                                     long  net +0.0984 ATR p=0.0183 -> fail
+HOLD-OUT sts_since 3..3.78 & wt_gap -inf..-7.14                                 long  net -0.0280 ATR p=0.0174 -> fail
+HOLD-OUT sts_slope -inf..0 & hour 18..inf                                       long  net +0.1393 ATR p=0.000169 -> fail
+HOLD-OUT st_dist -inf..-2.55 & sr_above 10..inf                                 long  net -0.1345 ATR p=1.9e-05 -> fail
+HOLD-OUT range_atr -inf..0.585 & hour 18..inf                                   long  net +0.1086 ATR p=0.0381 -> fail
+HOLD-OUT wick_dn 0.0766..0.189 & hour 18..inf                                   long  net +0.1193 ATR p=0.013 -> fail
+HOLD-OUT macd_chg -inf..-0.043 & pdh_dist 2.95..5.7                             long  net -0.0316 ATR p=0.000243 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & range_atr -inf..0.585                            long  net -0.0518 ATR p=0.0123 -> fail
+HOLD-OUT stf_flat 0..1.1 & hour 18..inf                                         long  net +0.1204 ATR p=0.0215 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & sts_since 3..3.78                             long  net -0.0031 ATR p=0.0469 -> fail
+HOLD-OUT gap_below 0.611..1.34 & ret4 0.941..inf                                short net -0.2145 ATR p=0.000916 -> fail
+HOLD-OUT ret4 -inf..-0.918 & h1_st_dist -5.61..-2.84                            long  net -0.0190 ATR p=0.000524 -> fail
+HOLD-OUT smc_pos -inf..0.226 & sr_above 10..inf                                 long  net -0.1461 ATR p=2.5e-05 -> fail
+HOLD-OUT macd_chg -0.0127..0.012 & hour 18..inf                                 long  net +0.1318 ATR p=0.0591 -> fail
+HOLD-OUT stf_since 3.09..inf & ret4 0.941..inf                                  short net -0.1491 ATR p=0.0011 -> fail
+HOLD-OUT weekday 0..1 & h1_st_dist 5.99..inf                                    short net -0.3055 ATR p=0.000753 -> fail
+HOLD-OUT ret16 -0.513..0.626 & hour 18..inf                                     long  net +0.1548 ATR p=0.026 -> fail
+HOLD-OUT stf_flips50 5..inf & bb_pctb -inf..0.203                               long  net -0.0001 ATR p=1.01e-07 -> fail
+HOLD-OUT stf_dist 1.4..inf & weekday 0..1                                       short net -0.2209 ATR p=0.0224 -> fail
+HOLD-OUT wt_gap -2.05..2.12 & hour 18..inf                                      long  net +0.1439 ATR p=0.00414 -> fail
+HOLD-OUT ema200_dist -inf..-4.04 & hour 18..inf                                 long  net +0.2079 ATR p=0.000783 -> fail
+HOLD-OUT stf_dist 1.4..inf & sts_since 4.8..inf                                 short net -0.1996 ATR p=0.0627 -> fail
+HOLD-OUT range_atr 0.778..0.986 & hour 18..inf                                  long  net +0.1088 ATR p=0.00344 -> fail
+HOLD-OUT stf_slope 0.593..inf & stf_flips50 -inf..2                             short net -0.2437 ATR p=0.00637 -> fail
+HOLD-OUT sts_since 4.29..4.8 & wt_gap -inf..-7.14                               long  net +0.1201 ATR p=0.000103 -> fail
+HOLD-OUT wick_dn 0.318..0.487 & hour 18..inf                                    long  net +0.1354 ATR p=0.00955 -> fail
+HOLD-OUT ret1 0.46..inf & hour 4..9                                             short net -0.1948 ATR p=3.28e-05 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & ret1 -0.125..0.126                            long  net -0.0543 ATR p=0.00145 -> fail
+HOLD-OUT smc_pos 0.417..0.627 & hour 18..inf                                    long  net +0.1328 ATR p=0.00602 -> fail
+HOLD-OUT range_atr 0.986..1.3 & hour 18..inf                                    long  net +0.1576 ATR p=0.0488 -> fail
+HOLD-OUT st_since 3.56..4.06 & ret16 -inf..-1.88                                long  net -0.1728 ATR p=1.23e-08 -> fail
+HOLD-OUT st_slope 0..0.209 & hour 18..inf                                       long  net +0.1290 ATR p=0.0551 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret1 -inf..-0.456                                long  net +0.0557 ATR p=0.00824 -> fail
+HOLD-OUT atr_chg -inf..0.845 & smc_pos -inf..0.226                              long  net +0.0180 ATR p=0.000434 -> fail
+HOLD-OUT st_since 3.56..4.06 & ema21_slope -inf..-0.697                         long  net -0.2910 ATR p=0.00298 -> fail
+HOLD-OUT smc_dir =1 & weekday 0..1                                              short net -0.2001 ATR p=0.0085 -> fail
+HOLD-OUT sr_above 10..inf & ret16 -inf..-1.88                                   long  net -0.1096 ATR p=2.56e-05 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & atr_chg -inf..0.845                             long  net +0.0936 ATR p=1.52e-05 -> fail
+HOLD-OUT bb_pctb -inf..0.203 & sr_above 10..inf                                 long  net -0.1310 ATR p=8.96e-05 -> fail
+HOLD-OUT sts_since 3..3.78 & pdh_dist 9.58..inf                                 long  net +0.0907 ATR p=0.000673 -> fail
+HOLD-OUT atr_chg 0.932..1.03 & ret4 -inf..-0.918                                long  net -0.0450 ATR p=0.00576 -> fail
+HOLD-OUT stf_dist -0.608..0.823 & hour 18..inf                                  long  net +0.1331 ATR p=0.0151 -> fail
+HOLD-OUT st_dist -1.32..1.63 & hour 18..inf                                     long  net +0.0094 ATR p=0.218 -> fail
+HOLD-OUT st_since 2.2..3 & ret4 -inf..-0.918                                    long  net -0.1374 ATR p=0.000361 -> fail
+HOLD-OUT wick_dn -inf..0.0766 & hour 18..inf                                    long  net +0.1832 ATR p=0.00966 -> fail
+HOLD-OUT ret4 0.941..inf & h1_st_dist 3.41..5.99                                short net -0.2367 ATR p=0.00979 -> fail
+HOLD-OUT atr_ratio 1.01..1.21 & hour 18..inf                                    long  net +0.1270 ATR p=0.0175 -> fail
+HOLD-OUT atr_chg -inf..0.845 & h4_st_dir =-1                                    long  net +0.0902 ATR p=0.00583 -> fail
+HOLD-OUT sts_since 4.29..4.8 & gap_above 0.63..1.42                             long  net -0.0007 ATR p=2.71e-05 -> fail
+HOLD-OUT atr_chg -inf..0.845 & choch_recent =0                                  long  net +0.0113 ATR p=0.189 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ema21_dist -inf..-0.974                          long  net -0.0725 ATR p=0.000558 -> fail
+HOLD-OUT stf_slope -inf..-0.544 & range_atr 0.585..0.778                        long  net -0.0721 ATR p=0.0234 -> fail
+HOLD-OUT rsi_chg -1.88..1.89 & hour 18..inf                                     long  net +0.1319 ATR p=0.0331 -> fail
+HOLD-OUT body 0.531..inf & hour 4..9                                            short net -0.1849 ATR p=6.3e-05 -> fail
+HOLD-OUT atr_chg -inf..0.845 & mom20 -inf..-1.12                                long  net +0.0251 ATR p=0.00608 -> fail
+HOLD-OUT atr_chg -inf..0.845 & bb_pctb 0.203..0.405                             long  net +0.0116 ATR p=0.0346 -> fail
+HOLD-OUT pdl_dist -inf..0.455 & hour 18..inf                                    long  net +0.1684 ATR p=0.000547 -> fail
+HOLD-OUT atr_chg -inf..0.845 & rsi_chg -inf..-6.63                              long  net +0.1450 ATR p=0.0052 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & gap_below -inf..0.611                        long  net -0.0451 ATR p=0.00268 -> fail
+HOLD-OUT st_flat 1.1..1.79 & hour 18..inf                                       long  net +0.1274 ATR p=0.0389 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & smc_pos -inf..0.226                            long  net -0.0390 ATR p=0.000318 -> fail
+HOLD-OUT wick_up 0.279..0.445 & hour 18..inf                                    long  net +0.1119 ATR p=0.0272 -> fail
+HOLD-OUT range_atr -inf..0.585 & ret4 -0.918..-0.247                            long  net -0.0053 ATR p=0.184 -> fail
+HOLD-OUT atr_ratio 1.01..1.21 & mom20 -inf..-1.12                               long  net -0.0254 ATR p=1.21e-07 -> fail
+HOLD-OUT body -0.182..0.184 & hour 18..inf                                      long  net +0.1266 ATR p=0.0019 -> fail
+HOLD-OUT range_atr -inf..0.585 & h4_st_dir =-1                                  long  net -0.0088 ATR p=0.048 -> fail
+HOLD-OUT stf_flat 0..1.1 & atr_chg -inf..0.845                                  long  net +0.0673 ATR p=0.0613 -> fail
+HOLD-OUT stf_dir =-1 & atr_chg -inf..0.845                                      long  net +0.0507 ATR p=0.000903 -> fail
+HOLD-OUT st_dist -inf..-2.55 & atr_chg -inf..0.845                              long  net +0.0328 ATR p=0.000758 -> fail
+HOLD-OUT wt1 -10.9..13.8 & pdh_dist 2.95..5.7                                   long  net -0.1583 ATR p=0.0232 -> fail
+HOLD-OUT stf_since -inf..1.39 & hour 18..inf                                    long  net +0.1112 ATR p=0.0723 -> fail
+HOLD-OUT smc_pos -inf..0.226 & range_atr -inf..0.585                            long  net -0.0577 ATR p=0.000235 -> fail
+HOLD-OUT wick_dn 0.189..0.318 & hour 18..inf                                    long  net +0.0972 ATR p=0.0429 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & h1_st_dist -inf..-5.61                         long  net -0.1748 ATR p=0.000752 -> fail
+HOLD-OUT ema50_dist -1.66..-0.421 & hour 18..inf                                long  net +0.2068 ATR p=0.00229 -> fail
+HOLD-OUT atr_chg -inf..0.845 & rsi 41..47.7                                     long  net +0.0902 ATR p=0.0015 -> fail
+HOLD-OUT stf_flips50 3..4 & ret4 0.941..inf                                     short net -0.2818 ATR p=0.0149 -> fail
+HOLD-OUT st_dir =1 & pdh_dist 2.95..5.7                                         long  net -0.0910 ATR p=0.0195 -> fail
+HOLD-OUT ema21_dist -0.251..0.335 & hour 18..inf                                long  net +0.1378 ATR p=0.0372 -> fail
+HOLD-OUT atr_chg -inf..0.845                                                    long  net +0.0288 ATR p=0.108 -> fail
+HOLD-OUT atr_chg -inf..0.845 & squeeze =0                                       long  net +0.0448 ATR p=0.248 -> fail
+HOLD-OUT atr_chg -inf..0.845 & wick_dn 0.189..0.318                             long  net +0.0181 ATR p=0.106 -> fail
+HOLD-OUT st_slope 0..0.209 & pdh_dist 2.95..5.7                                 long  net -0.0547 ATR p=2.96e-05 -> fail
+HOLD-OUT range_atr -inf..0.585 & ret1 -0.456..-0.125                            long  net -0.0201 ATR p=0.142 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ema21_dist -0.974..-0.251                        long  net +0.0922 ATR p=0.000202 -> fail
+HOLD-OUT hour 18..inf & h1_st_dist -inf..-5.61                                  long  net +0.1666 ATR p=1.57e-05 -> fail
+HOLD-OUT st_dist -1.32..1.63 & pdh_dist 2.95..5.7                               long  net -0.1213 ATR p=0.0167 -> fail
+HOLD-OUT sts_since 3..3.78 & atr_chg -inf..0.845                                long  net -0.0088 ATR p=0.267 -> fail
+HOLD-OUT sts_flips50 1..inf & wt1 -36.1..-10.9                                  long  net -0.1084 ATR p=0.116 -> fail
+HOLD-OUT stf_dist 1.4..inf & h1_st_dist 3.41..5.99                              short net -0.2355 ATR p=0.00118 -> fail
+HOLD-OUT ema200_slope -inf..-0.32 & pdl_dist 6.32..10                           short net -0.3200 ATR p=0.861 -> fail
+HOLD-OUT sts_flips50 1..inf & hour 18..inf                                      long  net +0.0305 ATR p=0.334 -> fail
+HOLD-OUT ema200_slope 0.371..inf & wt1 -inf..-36.1                              long  net +0.2353 ATR p=0.0399 -> fail
+HOLD-OUT st_slope -inf..-0.106 & range_atr -inf..0.585                          long  net -0.0235 ATR p=0.00407 -> fail
+HOLD-OUT wick_up 0.445..inf & hour 18..inf                                      long  net +0.1588 ATR p=0.0115 -> fail
+HOLD-OUT stf_flips50 -inf..2 & macd_hist 0.176..inf                             short net -0.2089 ATR p=0.00422 -> fail
+HOLD-OUT sts_since 3..3.78 & mom20 -1.12..-0.295                                long  net -0.1435 ATR p=0.25 -> fail
+HOLD-OUT sts_since 3..3.78 & ema21_dist -0.974..-0.251                          long  net -0.1217 ATR p=0.0927 -> fail
+HOLD-OUT st_since 3.56..4.06 & stf_dir =-1                                      long  net -0.0626 ATR p=1.91e-05 -> fail
+HOLD-OUT hour 18..inf & h4_st_dir =-1                                           long  net +0.0686 ATR p=0.132 -> fail
+HOLD-OUT st_since 3.56..4.06 & bb_pctb 0.203..0.405                             long  net -0.1401 ATR p=0.00594 -> fail
+HOLD-OUT atr_chg -inf..0.845 & gap_above -inf..0.63                             long  net +0.0304 ATR p=0.254 -> fail
+HOLD-OUT sts_since 3..3.78 & rsi_chg -6.63..-1.88                               long  net -0.0850 ATR p=0.674 -> fail
+HOLD-OUT atr_chg -inf..0.845 & mom20 -1.12..-0.295                              long  net +0.0282 ATR p=0.0133 -> fail
+HOLD-OUT ret4 -0.247..0.274 & hour 18..inf                                      long  net +0.1348 ATR p=0.00264 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret4 -0.918..-0.247                              long  net +0.0308 ATR p=0.00647 -> fail
+HOLD-OUT stf_flips50 -inf..2 & ret4 0.941..inf                                  short net -0.2107 ATR p=0.00211 -> fail
+HOLD-OUT st_slope -inf..-0.106 & stf_flips50 5..inf                             long  net -0.0456 ATR p=0.0167 -> fail
+HOLD-OUT atr_chg -inf..0.845 & gap_below 10..inf                                long  net +0.1246 ATR p=8.53e-05 -> fail
+HOLD-OUT sts_since 3..3.78 & rsi 41..47.7                                       long  net -0.1124 ATR p=0.0821 -> fail
+HOLD-OUT wt1 -inf..-36.1 & sr_above 10..inf                                     long  net -0.2108 ATR p=0.0018 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & atr_chg -inf..0.845                            long  net +0.0212 ATR p=0.518 -> fail
+HOLD-OUT sts_since 4.8..inf & pdh_dist -inf..0.0102                             short net -0.1585 ATR p=0.00272 -> fail
+HOLD-OUT sts_dir =-1 & hour 18..inf                                             long  net +0.1419 ATR p=0.00113 -> fail
+HOLD-OUT atr_chg -inf..0.845 & bb_pctb -inf..0.203                              long  net +0.0880 ATR p=0.00165 -> fail
+HOLD-OUT atr_chg -inf..0.845 & range_atr -inf..0.585                            long  net +0.0403 ATR p=0.179 -> fail
+HOLD-OUT st_dist -inf..-2.55 & stf_flips50 5..inf                               long  net +0.0070 ATR p=2.41e-07 -> fail
+HOLD-OUT sts_since 4.29..4.8 & macd_hist -inf..-0.18                            long  net +0.1230 ATR p=4.31e-06 -> fail
+HOLD-OUT range_atr 0.585..0.778 & hour 18..inf                                  long  net +0.1394 ATR p=0.00748 -> fail
+HOLD-OUT sts_flips50 1..inf & wt_gap -inf..-7.14                                long  net +0.0016 ATR p=0.00363 -> fail
+HOLD-OUT atr_chg -inf..0.845 & wt_gap -7.14..-2.05                              long  net +0.0180 ATR p=0.149 -> fail
+HOLD-OUT bb_width 4.07..5.4 & hour 18..inf                                      long  net +0.1168 ATR p=0.0125 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & wick_up 0.279..0.445                              long  net -0.0893 ATR p=0.0127 -> fail
+HOLD-OUT sts_dir =1 & pdh_dist 2.95..5.7                                        long  net +0.0065 ATR p=0.00162 -> fail
+HOLD-OUT st_slope 0.209..inf & sts_since 4.8..inf                               short net -0.1897 ATR p=0.556 -> fail
+HOLD-OUT bb_width 3.26..4.07 & hour 18..inf                                     long  net +0.1997 ATR p=0.0131 -> fail
+HOLD-OUT hour 18..inf & daily_side =-1                                          long  net +0.0423 ATR p=0.487 -> fail
+HOLD-OUT atr_chg -inf..0.845 & rsi_chg -6.63..-1.88                             long  net -0.0181 ATR p=0.095 -> fail
+HOLD-OUT stf_flips50 5..inf & ret16 -inf..-1.88                                 long  net -0.0444 ATR p=2.01e-07 -> fail
+HOLD-OUT stf_slope -0.544..0 & range_atr -inf..0.585                            long  net -0.0329 ATR p=0.0343 -> fail
+HOLD-OUT atr_ratio 0.876..1.01 & hour 18..inf                                   long  net +0.0758 ATR p=0.0907 -> fail
+HOLD-OUT atr_chg -inf..0.845 & wt1 -inf..-36.1                                  long  net -0.0089 ATR p=0.00171 -> fail
+HOLD-OUT sts_since 3..3.78 & hour 18..inf                                       long  net +0.0195 ATR p=0.43 -> fail
+HOLD-OUT ema21_slope -0.181..0.247 & hour 18..inf                               long  net +0.1373 ATR p=0.0283 -> fail
+HOLD-OUT stf_slope -0.544..0 & hour -inf..4                                     long  net -0.0946 ATR p=0.0407 -> fail
+HOLD-OUT sr_below 5.5..10 & ret4 0.941..inf                                     short net -0.3105 ATR p=0.0941 -> fail
+HOLD-OUT stf_slope 0.593..inf & weekday 0..1                                    short net -0.1698 ATR p=0.0287 -> fail
+HOLD-OUT sts_flips50 1..inf & atr_chg -inf..0.845                               long  net -0.0287 ATR p=0.682 -> fail
+HOLD-OUT ema50_slope -0.131..0.197 & hour 18..inf                               long  net +0.0775 ATR p=0.199 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ema21_slope -inf..-0.697                         long  net -0.0428 ATR p=0.0304 -> fail
+HOLD-OUT stf_flips50 5..inf & wt1 -inf..-36.1                                   long  net -0.1129 ATR p=0.000452 -> fail
+HOLD-OUT atr_chg -inf..0.845 & body -0.531..-0.182                              long  net +0.0367 ATR p=0.0329 -> fail
+HOLD-OUT sts_since 3..3.78 & ret1 -0.456..-0.125                                long  net -0.0315 ATR p=0.531 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & range_atr -inf..0.585                           long  net -0.0532 ATR p=0.00193 -> fail
+HOLD-OUT ema200_slope 0.371..inf & pdh_dist 2.95..5.7                           long  net +0.0075 ATR p=0.0488 -> fail
+HOLD-OUT st_flips50 2..inf & pdh_dist 5.7..9.58                                 long  net -0.0685 ATR p=0.000164 -> fail
+HOLD-OUT mom20 -1.12..-0.295 & hour -inf..4                                     long  net -0.1031 ATR p=0.0319 -> fail
+HOLD-OUT stf_dir =1 & ret16 -inf..-1.88                                         long  net -0.0502 ATR p=0.0738 -> fail
+HOLD-OUT stf_flips50 5..inf & ema200_dist -inf..-4.04                           long  net +0.0524 ATR p=6.49e-05 -> fail
+HOLD-OUT atr_chg 0.845..0.932 & hour 18..inf                                    long  net +0.1143 ATR p=0.0478 -> fail
+HOLD-OUT atr_chg -inf..0.845 & pdl_dist -inf..0.455                             long  net +0.0564 ATR p=0.00195 -> fail
+HOLD-OUT body -0.531..-0.182 & range_atr -inf..0.585                            long  net -0.0239 ATR p=0.112 -> fail
+HOLD-OUT atr_ratio 0.765..0.876 & hour 18..inf                                  long  net +0.1427 ATR p=0.0126 -> fail
+HOLD-OUT rsi_chg -6.63..-1.88 & hour -inf..4                                    long  net -0.0855 ATR p=0.0828 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret16 -inf..-1.88                                long  net -0.0643 ATR p=0.108 -> fail
+HOLD-OUT ema50_slope -inf..-0.517 & hour 18..inf                                long  net +0.0906 ATR p=0.0303 -> fail
+HOLD-OUT smc_since 2.2..2.71 & hour 18..inf                                     long  net +0.1272 ATR p=0.0855 -> fail
+HOLD-OUT sts_flat 3.18..inf & hour 18..inf                                      long  net +0.1392 ATR p=0.00993 -> fail
+HOLD-OUT st_flat 1.1..1.79 & atr_chg -inf..0.845                                long  net -0.0012 ATR p=0.372 -> fail
+HOLD-OUT ema_order =1 & pdh_dist 2.95..5.7                                      long  net +0.0213 ATR p=0.00041 -> fail
+HOLD-OUT atr_chg -inf..0.845 & macd_chg -0.043..-0.0127                         long  net +0.0367 ATR p=0.0921 -> fail
+HOLD-OUT ema_order =-1 & hour 18..inf                                           long  net +0.1065 ATR p=0.0374 -> fail
+HOLD-OUT ema50_dist -0.421..0.63 & hour 18..inf                                 long  net +0.1608 ATR p=0.00217 -> fail
+HOLD-OUT wick_up -inf..0.0604 & hour -inf..4                                    long  net -0.0925 ATR p=0.521 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & body -inf..-0.531                                 long  net -0.0334 ATR p=6.92e-05 -> fail
+HOLD-OUT stf_flips50 5..inf & hour 18..inf                                      long  net +0.1969 ATR p=0.0417 -> fail
+HOLD-OUT wt1 -36.1..-10.9 & hour 18..inf                                        long  net +0.0995 ATR p=0.068 -> fail
+HOLD-OUT stf_since 1.39..1.95 & hour 18..inf                                    long  net +0.1401 ATR p=0.0265 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret4 -0.247..0.274                               long  net +0.0333 ATR p=0.0867 -> fail
+HOLD-OUT stf_flips50 5..inf & ema21_slope -inf..-0.697                          long  net -0.1272 ATR p=0.00449 -> fail
+HOLD-OUT sr_below 0.484..2.44 & hour 18..inf                                    long  net +0.0183 ATR p=0.338 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & ret4 -0.918..-0.247                               long  net -0.0086 ATR p=0.00504 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & h4_st_dir =1                                      long  net -0.0600 ATR p=0.000944 -> fail
+HOLD-OUT ema200_dist 4.66..inf & weekday 0..1                                   short net -0.4009 ATR p=0.000351 -> fail
+HOLD-OUT ema200_slope 0.371..inf & ret16 -inf..-1.88                            long  net +0.1846 ATR p=0.0537 -> fail
+HOLD-OUT gap_below -inf..0.611 & ret16 -inf..-1.88                              long  net -0.0074 ATR p=0.137 -> fail
+HOLD-OUT st_flat 0..1.1 & atr_chg -inf..0.845                                   long  net +0.0232 ATR p=0.186 -> fail
+HOLD-OUT wick_up 0.16..0.279 & ret4 0.941..inf                                  short net -0.2472 ATR p=0.152 -> fail
+HOLD-OUT wt_gap 2.12..7.12 & hour 9..14                                         short net -0.1527 ATR p=0.0838 -> fail
+HOLD-OUT sts_since 3..3.78 & macd_chg -0.043..-0.0127                           long  net -0.0317 ATR p=0.565 -> fail
+HOLD-OUT stf_dist -inf..-1.32 & stf_flips50 5..inf                              long  net +0.0254 ATR p=4.69e-05 -> fail
+HOLD-OUT sts_since 4.8..inf & ret4 0.941..inf                                   short net -0.1478 ATR p=0.202 -> fail
+HOLD-OUT smc_since 3.14..inf & ret4 -inf..-0.918                                long  net +0.0069 ATR p=0.0114 -> fail
+HOLD-OUT ret4 0.941..inf & weekday 0..1                                         short net -0.2107 ATR p=0.152 -> fail
+HOLD-OUT ema50_dist 1.88..inf & ret16 -0.513..0.626                             short net -0.2421 ATR p=0.0167 -> fail
+HOLD-OUT ema200_slope 0.371..inf & smc_pos -inf..0.226                          long  net +0.1792 ATR p=0.0086 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & ret1 -0.456..-0.125                               long  net +0.0026 ATR p=0.0236 -> fail
+HOLD-OUT ema200_slope 0.371..inf & mom20 -inf..-1.12                            long  net +0.1889 ATR p=0.00301 -> fail
+HOLD-OUT ema21_slope -0.697..-0.181 & hour 18..inf                              long  net +0.1672 ATR p=0.0197 -> fail
+HOLD-OUT smc_since 1.61..2.2 & hour 18..inf                                     long  net +0.1476 ATR p=0.055 -> fail
+HOLD-OUT mom20 1.19..inf & hour 18..inf                                         short net -0.3774 ATR p=0.269 -> fail
+HOLD-OUT atr_chg -inf..0.845 & ret1 -0.125..0.126                               long  net +0.0147 ATR p=0.0471 -> fail
+HOLD-OUT wick_up 0.16..0.279 & hour 18..inf                                     long  net +0.0866 ATR p=0.0857 -> fail
+HOLD-OUT pdl_dist 6.32..10 & hour 18..inf                                       long  net +0.1056 ATR p=0.206 -> fail
+HOLD-OUT rsi 47.7..53.2 & hour 18..inf                                          long  net +0.1521 ATR p=0.0267 -> fail
+HOLD-OUT ema21_dist -inf..-0.974 & ema200_slope 0.371..inf                      long  net +0.2146 ATR p=0.000698 -> fail
+HOLD-OUT stf_flips50 5..inf & ret4 -inf..-0.918                                 long  net +0.0179 ATR p=0.000282 -> fail
+HOLD-OUT stf_slope -0.544..0 & atr_chg -inf..0.845                              long  net +0.0589 ATR p=0.0624 -> fail
+HOLD-OUT stf_slope 0.593..inf & sts_since 4.8..inf                              short net -0.1553 ATR p=0.479 -> fail
+HOLD-OUT sts_since 4.8..inf & ema50_slope 0.591..inf                            short net -0.0495 ATR p=9.04e-06 -> fail
+HOLD-OUT stf_flips50 5..inf & ema50_slope -inf..-0.517                          long  net -0.1257 ATR p=0.0605 -> fail
+HOLD-OUT stf_dist -1.32..-0.608 & atr_chg -inf..0.845                           long  net +0.0406 ATR p=0.0254 -> fail
+HOLD-OUT ret4 0.941..inf & weekday 2..3                                         short net -0.2098 ATR p=0.188 -> fail
+HOLD-OUT st_since 3.56..4.06 & macd_hist -inf..-0.18                            long  net -0.0171 ATR p=0.0358 -> fail
+HOLD-OUT hour -inf..4 & h1_st_dist 3.41..5.99                                   long  net -0.0431 ATR p=0.535 -> fail
+HOLD-OUT sts_dist 4.52..inf & mom20 -1.12..-0.295                               long  net +0.1703 ATR p=0.0856 -> fail
+HOLD-OUT wt_gap 2.12..7.12 & hour 4..9                                          short net -0.2375 ATR p=0.13 -> fail
+HOLD-OUT gap_below -inf..0.611 & pdh_dist 2.95..5.7                             long  net +0.0711 ATR p=0.138 -> fail
+HOLD-OUT smc_pos 0.809..inf & hour 18..inf                                      short net -0.3676 ATR p=0.891 -> fail
+HOLD-OUT ema_order =1 & smc_pos -inf..0.226                                     long  net +0.1624 ATR p=0.000657 -> fail
+HOLD-OUT macd_hist 0.176..inf & hour 4..9                                       short net -0.2553 ATR p=0.000613 -> fail
+HOLD-OUT st_since 4.06..inf & ret16 0.626..2.01                                 short net -0.2859 ATR p=0.708 -> fail
+HOLD-OUT macd_chg 0.0424..inf & sr_below 5.5..10                                short net -0.3372 ATR p=0.281 -> fail
+HOLD-OUT rsi 59.9..inf & bb_width 2.56..3.26                                    short net -0.3148 ATR p=0.0562 -> fail
+HOLD-OUT stf_slope 0.593..inf & hour 4..9                                       short net -0.2740 ATR p=0.123 -> fail
+HOLD-OUT choch_recent =-1 & hour 18..inf                                        long  net +0.1310 ATR p=0.0871 -> fail
+HOLD-OUT pdh_dist 2.95..5.7 & weekday 3..inf                                    long  net -0.0543 ATR p=0.0136 -> fail
+HOLD-OUT ema200_slope -inf..-0.32 & hour 18..inf                                long  net +0.1893 ATR p=0.0264 -> fail
+HOLD-OUT sts_since 3..3.78 & daily_side =-1                                     long  net -0.0919 ATR p=0.979 -> fail
+HOLD-OUT wt_gap 2.12..7.12 & range_atr 1.3..inf                                 short net -0.1877 ATR p=0.178 -> fail
+MODEL -> fail
+features: real spread of the 5 bins' next-4h move vs the largest simulated spread (ATR)
+  smc_dir        real 3.787 sims max 1.842  bins +0.021 +3.808 +0.088
+  ema200_dist    real 0.282 sims max 0.104  bins -0.102 +0.034 +0.016 +0.146 +0.179
+  pdl_dist       real 0.260 sims max 0.110  bins -0.019 -0.063 +0.039 +0.119 +0.198
+  ema200_slope   real 0.294 sims max 0.150  bins -0.108 +0.043 +0.008 +0.142 +0.187
+  hour           real 0.258 sims max 0.125  bins +0.089 -0.043 -0.011 +0.028 +0.215
+  gap_below      real 0.198 sims max 0.075  bins +0.094 +0.081 +0.100 +0.134 -0.064
+  ema_order      real 0.215 sims max 0.094  bins -0.052 +0.036 +0.163
+  ema50_slope    real 0.191 sims max 0.128  bins -0.049 -0.037 +0.092 +0.142 +0.133
+  h1_st_dist     real 0.244 sims max 0.184  bins -0.072 +0.013 +0.055 +0.112 +0.172
+  st_dir         real 0.114 sims max 0.066  bins -0.003 +0.112
+  gap_above      real 0.169 sims max 0.131  bins +0.029 +0.044 -0.006 -0.026 +0.143
+  sts_since      real 0.133 sims max 0.097  bins +0.031 +0.081 +0.075 +0.113 -0.021
+  sts_dist       real 0.200 sims max 0.165  bins -0.047 -0.032 +0.082 +0.125 +0.153
+  atr_chg        real 0.139 sims max 0.104  bins +0.146 +0.060 +0.051 +0.007 +0.017
+  ema50_dist     real 0.157 sims max 0.123  bins -0.036 -0.017 +0.093 +0.119 +0.121
+  st_flat        real 0.066 sims max 0.037  bins +0.067 +0.040 +0.019 +0.086
+  sts_flat       real 0.094 sims max 0.066  bins +0.083 +0.035 +0.001 +0.067 +0.094
+  pdh_dist       real 0.186 sims max 0.164  bins +0.160 +0.074 +0.056 +0.002 -0.026
+  st_slope       real 0.146 sims max 0.126  bins +0.021 -0.057 +0.061 +0.089
+  daily_side     real 0.435 sims max 0.423  bins +0.022 +0.456 +0.078

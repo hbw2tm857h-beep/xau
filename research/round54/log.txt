@@ -1,0 +1,8 @@
+quality: {"raw_rows": 554329, "malformed": 0, "duplicate_stamps": 0, "weekend": 81984, "flat": 20035, "frozen_runs": 1, "frozen_rows": 6, "spikes": 9, "gaps_over_15m": 2950, "gaps_over_2h": 141, "eligible_rows": 452295, "first": "2008-01-01 00:00:00", "last": "2026-11-27 19:30:00"}
+split rows: {'discovery': 163789, 'validation': 135859, 'touched': 133882}
+leakage audit: 0 feature mismatches of 925, 0 outcome mismatches of 5570
+N1 done
+discovery shortlist 353 of 559; validation passed 162; touched same sign 162
+max |z| discovery: real 72.59; N1 95th pct 39.10; N2 max 71.06; N3 max 37.90
+max |z| validation: real 62.32; N1 95th pct 36.88; N2 max 69.53; N3 max 42.34
+max |z| touched: real 59.41; N1 95th pct 34.05; N2 max 70.44; N3 max 41.49
