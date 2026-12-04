@@ -1,0 +1,25 @@
+{
+  "frozen_at": "2026-12-04T02:07:20.377638+00:00",
+  "sha256": {
+    "research/HTF_STUDY.md": "844df71c5aab093f60f427bfccc7cc592b65c0be8d649639020c90b358893670",
+    "research/round55_htf_study.py": "2a495c5537988e83323a364e9c01ff53ad6c014c77b68cde8534ab610806a844",
+    "research/round54_feature_study.py": "db4662734ce661d366a5a8a7e8d21bafe99072638e94b47c215b412f236008be",
+    "data/xauusd_h1_2003_2007.csv.gz": "629cccf3122b2fb11de2dad74467cff22819c9c622585d8ae6b90f9c3a93acec",
+    "data/xauusd_h1_2008_2015.csv": "5a23e2641dd3324227eb6d617dcfc58ab6ff3966b35615e46e09f191ac517ae0",
+    "data/xauusd_h1.csv": "3ce42d7396c39732b7abe20823adb9269bb3659d80259f48c7d166a577d05631",
+    "data/xauusd_m15_2026.csv.gz": "52080c90c941b992558a7a65b43ae9c8701ec2633fa4a00080b1f1fd886c5f6b"
+  },
+  "search": {
+    "timeframes": [
+      "H4",
+      "D1"
+    ],
+    "features": 35,
+    "outcomes": 14,
+    "single_tests_per_tf": 490,
+    "pair_tests_per_tf": 40,
+    "model_tests_per_tf": 1,
+    "model_configs": 5,
+    "total_tests": 1062
+  }
+}
