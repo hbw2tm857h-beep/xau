@@ -115,35 +115,15 @@
     "mode": "run",
     "posts": 1,
     "skipped": 0,
-    "started": "2026-12-04T22:06:17.173396+00:00"
+    "started": "2026-12-04T23:06:11.917722+00:00"
   },
   "markets": {
     "btc": {
-      "announced": {
-        "btc_trend|2026-12-04T03:00:00+00:00|entry|-1": "2026-12-04T04:25:13.174177+00:00",
-        "btc_trend|2026-12-04T03:00:00+00:00|partial|-1": "2026-12-04T19:56:14.833093+00:00",
-        "btc_trend|2026-12-04T03:00:00+00:00|target|-1": "2026-12-04T22:56:11.738613+00:00"
-      },
+      "announced": {},
       "fail_count": 0,
-      "idea": {
-        "age": 2,
-        "booked": 0.5,
-        "dir": -1,
-        "done": 0.5,
-        "entry": 51755.5,
-        "entry_time": "2026-12-04T05:00:00+00:00",
-        "grade": "B",
-        "partial": 48875.22,
-        "risk": 2880.2806,
-        "session": false,
-        "sig_time": "2026-12-04T03:00:00+00:00",
-        "stop": 51755.5,
-        "strategy": "btc_trend",
-        "target": 45994.94,
-        "triggered": true
-      },
+      "idea": null,
       "last_daily_k_end": "2026-12-04T22:00:00+00:00",
-      "last_h1": "2026-12-04T21:00:00+00:00"
+      "last_h1": "2026-12-04T22:00:00+00:00"
     },
     "eth": {
       "announced": {
@@ -151,18 +131,23 @@
       },
       "fail_count": 0,
       "ib": {
+        "dir": -1,
+        "entry": 1495.14,
+        "entry_time": "2026-12-04T23:00:00+00:00",
         "hi": 1651.38,
         "lo": 1495.14,
         "prev_hi": 1670.97,
         "prev_lo": 1480.0,
         "range_atr": 1.515,
+        "risk": 156.24,
         "setup_day_end": "2026-12-04T22:00:00+00:00",
         "sig_time": "2026-12-04T22:00:00+00:00",
+        "stop": 1651.38,
         "strategy": "eth_inside_day",
-        "triggered": false
+        "triggered": true
       },
       "last_daily_k_end": "2026-12-04T22:00:00+00:00",
-      "last_h1": "2026-12-04T21:00:00+00:00"
+      "last_h1": "2026-12-04T22:00:00+00:00"
     }
   },
   "near_miss": {
@@ -170,7 +155,7 @@
       "last_exit": "2026-12-01T00:00:00+00:00"
     },
     "btc_skipped": {
-      "last_exit": "2026-10-27T13:00:00+00:00"
+      "last_exit": "2026-12-04T23:00:00+00:00"
     },
     "gap_fill_DIA": {
       "last_exit": "2026-10-09T20:00:00+00:00"

@@ -969,5 +969,29 @@
     "r": -0.717,
     "sig_time": "2026-12-04T15:30:00+00:00",
     "strategy": "ndx_noise"
+  },
+  {
+    "dir": -1,
+    "entry": 51755.5,
+    "entry_time": "2026-12-04T05:00:00+00:00",
+    "exit": 45994.94,
+    "exit_time": "2026-12-04T23:00:00+00:00",
+    "grade": "B",
+    "how": "target",
+    "r": 1.49,
+    "sig_time": "2026-12-04T03:00:00+00:00",
+    "strategy": "btc_trend"
+  },
+  {
+    "dir": -1,
+    "entry": 50537.2,
+    "entry_time": "2026-12-04T17:00:00+00:00",
+    "exit": 45666.73,
+    "exit_time": "2026-12-04T23:00:00+00:00",
+    "grade": null,
+    "how": "skipped_close",
+    "r": 1.488,
+    "sig_time": "2026-12-04T17:00:00+00:00",
+    "strategy": "btc_skipped"
   }
 ]
