@@ -1,0 +1,24 @@
+loading
+trades in the atlas: 711,460
+real: 0 patterns through discovery, 0 through validation
+  simulation  1: 0 through discovery, 0 through validation
+  simulation  2: 0 through discovery, 0 through validation
+  simulation  3: 1 through discovery, 0 through validation
+  simulation  4: 0 through discovery, 0 through validation
+  simulation  5: 0 through discovery, 0 through validation
+  simulation  6: 0 through discovery, 0 through validation
+  simulation  7: 0 through discovery, 0 through validation
+  simulation  8: 0 through discovery, 0 through validation
+  simulation  9: 0 through discovery, 0 through validation
+  simulation 10: 0 through discovery, 0 through validation
+  simulation 11: 0 through discovery, 0 through validation
+  simulation 12: 0 through discovery, 0 through validation
+  simulation 13: 0 through discovery, 0 through validation
+  simulation 14: 0 through discovery, 0 through validation
+  simulation 15: 0 through discovery, 0 through validation
+  simulation 16: 0 through discovery, 0 through validation
+  simulation 17: 0 through discovery, 0 through validation
+  simulation 18: 0 through discovery, 0 through validation
+  simulation 19: 0 through discovery, 0 through validation
+  simulation 20: 0 through discovery, 0 through validation
+simulations: on average 0.1 through discovery, 0.00 through validation
