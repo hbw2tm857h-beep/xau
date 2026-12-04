@@ -909,5 +909,53 @@
     "r": -1.013,
     "sig_time": "2026-12-04T03:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 3637.74,
+    "entry_time": "2026-12-04T08:50:00+00:00",
+    "exit": 3651.45,
+    "exit_time": "2026-12-04T11:25:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.949,
+    "sig_time": "2026-12-04T08:50:00+00:00",
+    "strategy": "ict_2022"
+  },
+  {
+    "dir": 1,
+    "entry": 3637.74,
+    "entry_time": "2026-12-04T08:50:00+00:00",
+    "exit": 3651.45,
+    "exit_time": "2026-12-04T11:25:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.949,
+    "sig_time": "2026-12-04T08:50:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": -1,
+    "entry": 3724.79,
+    "entry_time": "2026-12-04T15:10:00+00:00",
+    "exit": 3731.19,
+    "exit_time": "2026-12-04T15:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.791,
+    "sig_time": "2026-12-04T15:10:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": -1,
+    "entry": 3724.79,
+    "entry_time": "2026-12-04T15:10:00+00:00",
+    "exit": 3731.19,
+    "exit_time": "2026-12-04T15:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.791,
+    "sig_time": "2026-12-04T15:10:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
