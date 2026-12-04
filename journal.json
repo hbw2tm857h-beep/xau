@@ -957,5 +957,17 @@
     "r": -0.791,
     "sig_time": "2026-12-04T15:10:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "dir": -1,
+    "entry": 654.95,
+    "entry_time": "2026-12-04T15:30:00+00:00",
+    "exit": 658.3,
+    "exit_time": "2026-12-04T16:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": -0.717,
+    "sig_time": "2026-12-04T15:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
