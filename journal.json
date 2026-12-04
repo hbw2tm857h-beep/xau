@@ -489,5 +489,17 @@
     "r": 0.183,
     "sig_time": "2026-12-02T22:00:00+00:00",
     "strategy": "eth_inside_day"
+  },
+  {
+    "dir": 1,
+    "entry": 27570.4,
+    "entry_time": "2026-12-03T16:00:00+00:00",
+    "exit": 27431.2,
+    "exit_time": "2026-12-04T03:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.896,
+    "sig_time": "2026-12-03T16:00:00+00:00",
+    "strategy": "ndx_breakout"
   }
 ]
