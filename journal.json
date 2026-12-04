@@ -729,5 +729,29 @@
     "r": -1.084,
     "sig_time": "2026-12-03T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": -1,
+    "entry": 1.0799,
+    "entry_time": "2026-12-04T09:00:00+00:00",
+    "exit": 1.0803,
+    "exit_time": "2026-12-04T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.323,
+    "sig_time": "2026-12-04T09:00:00+00:00",
+    "strategy": "eurusd_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 173.855,
+    "entry_time": "2026-12-04T10:00:00+00:00",
+    "exit": 174.153,
+    "exit_time": "2026-12-04T14:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.131,
+    "sig_time": "2026-12-04T10:00:00+00:00",
+    "strategy": "eurjpy_orb"
   }
 ]
