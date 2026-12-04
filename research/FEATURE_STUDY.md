@@ -250,4 +250,11 @@ the live bot, shadow alerts, the nursery or the promotion workflow.
 
 ## Plan changes
 
-None yet.
+1. 4 Dec 2026, before any test result was produced (the first run was stopped
+   after the data-quality report, split counts and leakage audit, which passed):
+   the null-search function now caches each split's feature ranks instead of
+   recomputing them for every shift, so the 200 shift nulls finish in minutes
+   rather than hours, and the 200 shifts run in parallel, each with its own
+   seed (5401 + shift number) instead of one shared random stream. No formula,
+   test, threshold or null definition changed. The plan lock was rewritten
+   after this change.

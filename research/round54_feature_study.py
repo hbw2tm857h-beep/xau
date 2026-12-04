@@ -584,25 +584,32 @@ def block_mean(r, blk):
 
 
 # =============================================================== nulls
-def max_abs_z(Fv, Ov, masks, blk, ymap=None):
-    """Largest |z| over the 518 single tests in each split (the search statistic)."""
+def max_abs_z(Fv, Ov, masks, blk, ymap=None, cache=None):
+    """Largest |z| over the 518 single tests in each split (the search statistic). With ymap
+    (N1), outcome values are taken from the shifted rows; feature ranks are computed once per
+    split and outcome-row set and cached, which changes no number."""
+    from scipy.stats import rankdata
+    cache = {} if cache is None else cache
     out = {}
     for sp, m in masks.items():
         best = 0.0
         idx = np.nonzero(m)[0]
         for oc in OUTCOMES:
-            y = Ov[oc] if ymap is None else Ov[oc][ymap[sp]]
-            mm_local = np.isfinite(y[idx]) if ymap is None else np.isfinite(y)
-            sel = idx[mm_local] if ymap is None else idx[mm_local]
-            yy = (Ov[oc][sel] if ymap is None else y[mm_local])
-            if len(sel) < 100:
+            y = Ov[oc][idx] if ymap is None else Ov[oc][ymap[sp]]
+            ok = np.isfinite(y)
+            if ok.sum() < 100:
                 continue
-            from scipy.stats import rankdata
-            ry = rankdata(yy); zy = (ry - ry.mean()) / ry.std()
+            sel = idx[ok]
+            ry = rankdata(y[ok]); zy = (ry - ry.mean()) / ry.std()
             b = blk[sel]
+            key = (sp, ok.tobytes().__hash__(), len(sel))
+            if key not in cache:
+                zs = {}
+                for f in FEATURES:
+                    rx = rankdata(Fv[f][sel]); zs[f] = (rx - rx.mean()) / rx.std()
+                cache[key] = zs
             for f in FEATURES:
-                rx = rankdata(Fv[f][sel]); zx = (rx - rx.mean()) / rx.std()
-                _, z, _ = corr_test(zx, zy, b)
+                _, z, _ = corr_test(cache[key][f], zy, b)
                 best = max(best, abs(z))
         out[sp] = best
     return out
@@ -666,6 +673,15 @@ def build(df):
     valid[:WARMUP] = False
     masks = split_masks(df["t"], valid)
     return Fv, Ov, masks, block_ids(df["t"]), valid
+
+
+_G = None
+
+
+def n1_job(i):
+    """One N1 search: shift number i, with its own seed (5401 + i)."""
+    Fv, Ov, masks, blk, t = _G
+    return max_abs_z(Fv, Ov, masks, blk, ymap=shift_maps(t, masks, np.random.default_rng(5401 + i)))
 
 
 def null_job(args):
@@ -813,8 +829,11 @@ def main():
                              "potentially_actionable": actionable})
     # ---- nulls
     real_max = max_abs_z(Fv, Ov, masks, blk)
-    rng = np.random.default_rng(5401)
-    n1 = [max_abs_z(Fv, Ov, masks, blk, ymap=shift_maps(df["t"], masks, rng)) for _ in range(N1_SHIFTS)]
+    global _G
+    _G = (Fv, Ov, masks, blk, df["t"])
+    import multiprocessing as mp
+    with ProcessPoolExecutor(max_workers=int(os.environ.get("WORKERS", "9")), mp_context=mp.get_context("fork")) as ex:
+        n1 = list(ex.map(n1_job, range(N1_SHIFTS)))
     print("N1 done", flush=True)
     jobs = [("N2", 100 + i) for i in range(N2_SIMS)] + [("N3", 200 + i) for i in range(N3_SIMS)]
     with ProcessPoolExecutor(max_workers=int(os.environ.get("WORKERS", "9"))) as ex:
