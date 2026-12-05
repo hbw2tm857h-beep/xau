@@ -110,7 +110,7 @@ ema1Len     = input.int(21, "", minval = 1, group = G_LV, inline = "e1", display
 showEma2    = input.bool(true, "Slow EMA", group = G_LV, inline = "e2", display = display.none)
 ema2Col     = input.color(RED, "", group = G_LV, inline = "e2", display = display.none)
 ema2Len     = input.int(240, "", minval = 1, group = G_LV, inline = "e2", display = display.none)
-showSt      = input.bool(true, "Supertrend line", group = G_LV, display = display.none)
+showSt      = input.bool(false, "Supertrend line", group = G_LV, display = display.none)
 stFactor    = input.float(3.0, "Supertrend factor", minval = 0.5, step = 0.5, group = G_LV, display = display.none)
 stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, display = display.none)
 showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
