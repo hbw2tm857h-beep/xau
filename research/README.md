@@ -1290,3 +1290,7 @@ hypotheses_tested rises by 8,064, from 2,341 to 10,405 (recorded here only). **V
 
 **0 of 7 passed.** No filter improved the trend trades: the conditions grade "Partial or better" kept the worse trades (+0.161R kept against +0.234R dropped), "Aligned" caught only 35 trades, and the momentum, volatility and displacement filters made no significant difference. Displacement continuation made +0.034R a trade (PF 1.07, p 0.46), lost money in 2016-24 and in the sealed 2004-07, and drew down 46.9R, against the trend rule's +0.182R (PF 1.44, drawdown 12.2R). Nothing changes in the bot; the readings stay on the desk as descriptions, labelled as failed tests. hypotheses_tested rises by 7, from 45,408 to 45,415 (recorded here only).
 
+
+## Lumn Desk flow ribbon settings (5 Dec 2026, display choice, not a trading test)
+
+`desk_flow_settings.py`. Bradley asked for the flow ribbon to reflect strength as close to real time as possible. On hourly gold (held out 2020-26) and Ether (held out 2023-26) with tick volume, momentum length 5, volume pressure 5 and the score smoothed over 5 candles tracked the last three candles' move at rank correlation 0.60 (gold) and 0.58 (Ether), against 0.37 and 0.32 for the old 20/10 settings, with smaller colour steps per candle (0.098 against 0.113 on gold). No setting forecast the next three candles (about -0.01). Not counted in hypotheses_tested.
