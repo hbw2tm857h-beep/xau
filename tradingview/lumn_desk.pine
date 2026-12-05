@@ -818,7 +818,6 @@ var line pdhL = na
 var line pdlL = na
 var label pdhT = na
 var label pdlT = na
-var label flowT = na
 // The titles to the right of the last candle, in order of priority: a title that would sit on one
 // already placed moves right past it. A character is taken as about 0.8 of a candle wide.
 layoutRight(array<label> ls) =>
@@ -923,17 +922,8 @@ if barstate.islast
         pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
         pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
 
-    // what the ribbon says, at its right-hand end
-    label.delete(flowT)
-    flowT := na
-    if showFlow and not na(emaFast)
-        flowT := label.new(bar_index + 3, emaFast, "FLOW " + (flowDir == 1 ? "▲ buyers, " + flowWord : flowDir == -1 ? "▼ sellers, " + flowWord : "mixed") + (tkUp + tkDn > 0 ? "   ·   ticks this candle " + str.tostring(math.round(100 * tkUp / (tkUp + tkDn))) + "% buying" : ""), style = label.style_label_left, color = CLEAR, textcolor = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, size = textSize(srLblSz), text_formatting = text.format_bold, tooltip = "Ticks this candle: the live candle's volume split by whether each trade ticked the price up or down, counted from when the chart was opened. Flow ribbon on the 21 EMA: the brighter the teal, the harder momentum and volume pressure push up together (buyers in control); the brighter the amber, the harder they push down (sellers in control). Dim grey means weak or disagreeing. It describes the market now; it is not an entry signal.")
-
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
-    // the flow title first, so it stays at the end of its ribbon
-    if not na(flowT)
-        array.push(rightL, flowT)
     if not na(f618L)
         array.push(rightL, f618L)
     if not na(f50L)
@@ -1008,7 +998,10 @@ if barstate.islast
         r += 1
         row(r, "Momentum", momState, tc(momUp, not momUp))
         r += 1
-        row(r, "Flow", showFlow ? flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol)
+        row(r, "Flow", showFlow ? (flowDir == 1 ? "▲ " : flowDir == -1 ? "▼ " : "") + flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, "The ribbon on the 21 EMA: momentum and volume pressure together. Bright teal: buyers in control; bright amber: sellers in control; dim grey: no side in control.")
+        r += 1
+        float tkPct = tkUp + tkDn > 0 ? 100 * tkUp / (tkUp + tkDn) : na
+        row(r, "Ticks this candle", na(tkPct) ? "Waiting for live ticks" : str.tostring(math.round(tkPct)) + "% buying, " + str.tostring(math.round(100 - tkPct)) + "% selling", na(tkPct) ? neutCol : tkPct >= 55 ? flowBull : tkPct <= 45 ? flowBear : tabText, "The live candle's volume, split by whether each trade ticked the price up or down, counted from when the chart was opened.")
         r += 1
         row(r, "Volatility", volState, volExpand ? tabText : neutCol)
         r += 1
