@@ -829,14 +829,24 @@ string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -
 // solid at the line and fading outwards, and the band shrinks into the line when control changes.
 float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.sqrt(math.min(flowWith / 0.6, 1.0)) : na
 color flowEdge  = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol
+// Two flat layers per side, a solid core half the thickness and a lighter outer band. Flat colours
+// cannot stripe the way a per-candle fade does, and every edge is drawn as a smooth line.
+float flowUpT = showFlow and flowState == 1 ? nz(flowThick) : 0.0
+float flowDnT = showFlow and flowState == -1 ? nz(flowThick) : 0.0
 flowAnchor = plot(showFlow ? emaFast : na, "Flow anchor", na, display = display.none, editable = false)
-flowUpP    = plot(showFlow ? emaFast + (flowState == 1 ? flowThick : 0.0) : na, "Buyers thickness edge", na, display = display.none, editable = false)
-flowDnP    = plot(showFlow ? emaFast - (flowState == -1 ? flowThick : 0.0) : na, "Sellers thickness edge", na, display = display.none, editable = false)
-fill(flowUpP, flowAnchor, emaFast + nz(flowThick), emaFast, color.new(flowBull, 70), color.new(flowBull, 5), "Buyers thickness")
-fill(flowAnchor, flowDnP, emaFast, emaFast - nz(flowThick), color.new(flowBear, 5), color.new(flowBear, 70), "Sellers thickness")
-// a thin outline on the band's outer edge, one colour per side so it stays smooth
-plot(showFlow and flowState == 1 ? emaFast + flowThick : na, "Buyers edge", color.new(flowBull, 20), 1, plot.style_linebr, display = display.pane)
-plot(showFlow and flowState == -1 ? emaFast - flowThick : na, "Sellers edge", color.new(flowBear, 20), 1, plot.style_linebr, display = display.pane)
+flowUpIn   = plot(showFlow ? emaFast + flowUpT * 0.5 : na, "Buyers core edge", na, display = display.none, editable = false)
+flowUpOut  = plot(showFlow ? emaFast + flowUpT : na, "Buyers outer edge", na, display = display.none, editable = false)
+flowDnIn   = plot(showFlow ? emaFast - flowDnT * 0.5 : na, "Sellers core edge", na, display = display.none, editable = false)
+flowDnOut  = plot(showFlow ? emaFast - flowDnT : na, "Sellers outer edge", na, display = display.none, editable = false)
+fill(flowAnchor, flowUpIn, color.new(flowBull, 25), "Buyers core")
+fill(flowUpIn, flowUpOut, color.new(flowBull, 70), "Buyers outer")
+fill(flowAnchor, flowDnIn, color.new(flowBear, 25), "Sellers core")
+fill(flowDnIn, flowDnOut, color.new(flowBear, 70), "Sellers outer")
+// the exact candle where control changes: a diamond on the 21 EMA in the new side's colour
+bool flowFlipUp = showFlow and flowState == 1 and flowState[1] == -1
+bool flowFlipDn = showFlow and flowState == -1 and flowState[1] == 1
+plotshape(flowFlipUp ? emaFast : na, "Flow turned to buyers", shape.diamond, location.absolute, flowBull, size = size.small, display = display.pane)
+plotshape(flowFlipDn ? emaFast : na, "Flow turned to sellers", shape.diamond, location.absolute, flowBear, size = size.small, display = display.pane)
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
