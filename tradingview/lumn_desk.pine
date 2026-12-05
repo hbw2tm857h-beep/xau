@@ -13,6 +13,8 @@
 //   * Inversion fair value gaps (IFVG): written here from the concept. A gap that a candle closes
 //     through flips sides: a bullish gap closed below becomes resistance, a bearish gap closed above
 //     becomes support. The inversion is spent when a candle closes back through it.
+//   * Liquidity sweeps: written here from the concept. A candle that wicks through the latest
+//     unbroken swing high or low, or the previous day's high or low, and closes back inside.
 //   * Squeeze: after "Squeeze Momentum Indicator" by LazyBear, with its known fault fixed (the
 //     original sizes the Bollinger Band with the Keltner multiplier, 1.5, instead of its own 2.0).
 //   * WaveTrend: after "WaveTrend Oscillator" by LazyBear, guarded against dividing by zero when
@@ -64,6 +66,8 @@ fibStyle   = input.string("Solid", "Fibonacci line style", options = ["Solid", "
 showEq     = input.bool(true, "Equal highs and lows", group = G_STR, inline = "eq", display = display.none)
 eqCol      = input.color(SILVER, "", group = G_STR, inline = "eq", display = display.none)
 eqAtr      = input.float(0.1, "Equal within (x ATR 14)", minval = 0.01, step = 0.01, group = G_STR, display = display.none)
+showSweep  = input.bool(true, "Liquidity sweeps", group = G_STR, tooltip = "A wick through the latest swing high or low, or the previous day's high or low, that closes back inside", display = display.none)
+keepSweep  = input.int(4, "Sweeps shown", minval = 1, maxval = 20, group = G_STR, display = display.none)
 
 G_ZONE = "Fair value gaps and order blocks"
 showGaps   = input.bool(true, "Fair value gaps", group = G_ZONE, display = display.none)
@@ -156,6 +160,7 @@ eqStyle  = input.string("Solid", "EQH and EQL line style", options = ["Solid", "
 pdSz     = input.string("Small", "PDH and PDL title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
 pdW      = input.int(2, "PDH and PDL line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
 srLblSz  = input.string("Small", "Channel price label size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
+sweepSz  = input.string("Small", "Sweep title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
 boldText = input.bool(false, "Bold titles everywhere", group = G_MK, display = display.none)
 
 // ---------------------------------------------------------------- shared
@@ -628,6 +633,66 @@ wtDn  = ta.crossunder(wt1, wt2)
 plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : color.new(bearCol, 20), 3, plot.style_linebr, display = display.pane)
 pdh = request.security(syminfo.tickerid, "D", high[1], lookahead = barmerge.lookahead_on)
 pdl = request.security(syminfo.tickerid, "D", low[1], lookahead = barmerge.lookahead_on)
+
+// ---------------------------------------------------------------- liquidity sweeps: a wick through a level that closes back inside
+// Each level is marked once. The swing levels are the latest swing high and low not yet closed
+// through; the previous day's levels are read on intraday charts only.
+var sweepLines  = array.new_line()
+var sweepLabels = array.new_label()
+var float sweptHi  = na
+var float sweptLo  = na
+var float sweptPdh = na
+var float sweptPdl = na
+var int   dayStart = na
+if timeframe.change("D")
+    dayStart := bar_index
+bool sweepHigh = false
+bool sweepLow  = false
+
+addSweep(int x1, float price, bool up, string what) =>
+    if showSweep
+        color c = up ? bearCol : bullCol
+        array.push(sweepLines, line.new(x1, price, bar_index, price, color = c, width = 1, style = line.style_dotted))
+        array.push(sweepLabels, label.new(bar_index, up ? high : low, what, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(sweepSz), text_formatting = TFMT))
+        if array.size(sweepLines) > keepSweep
+            line.delete(array.shift(sweepLines))
+            label.delete(array.shift(sweepLabels))
+
+string hiWhat = ""
+float  hiLvl  = na
+int    hiX    = na
+if not swHb and not na(swHp) and (na(sweptHi) or swHp != sweptHi) and high > swHp and close < swHp
+    sweptHi := swHp
+    hiWhat := "Sweep"
+    hiLvl := swHp
+    hiX := swHi
+if timeframe.isintraday and not na(pdh) and not na(dayStart) and (na(sweptPdh) or pdh != sweptPdh) and high > pdh and close < pdh
+    sweptPdh := pdh
+    hiWhat := "PDH sweep"
+    if na(hiLvl) or pdh > hiLvl
+        hiLvl := pdh
+        hiX := dayStart
+if hiWhat != ""
+    sweepHigh := true
+    addSweep(hiX, hiLvl, true, hiWhat)
+
+string loWhat = ""
+float  loLvl  = na
+int    loX    = na
+if not swLb and not na(swLp) and (na(sweptLo) or swLp != sweptLo) and low < swLp and close > swLp
+    sweptLo := swLp
+    loWhat := "Sweep"
+    loLvl := swLp
+    loX := swLi
+if timeframe.isintraday and not na(pdl) and not na(dayStart) and (na(sweptPdl) or pdl != sweptPdl) and low < pdl and close > pdl
+    sweptPdl := pdl
+    loWhat := "PDL sweep"
+    if na(loLvl) or pdl < loLvl
+        loLvl := pdl
+        loX := dayStart
+if loWhat != ""
+    sweepLow := true
+    addSweep(loX, loLvl, false, loWhat)
 bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-1000", "America/New_York"))
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 plot(showEma ? ta.ema(close, ema1Len) : na, "Fast EMA", ema1Col, 1, display = display.pane)
@@ -768,6 +833,8 @@ alertcondition(isChoch, "CHoCH", "Lumn Desk: CHoCH")
 alertcondition(gapMitigated, "Gap traded into", "Lumn Desk: a fair value gap was traded into")
 alertcondition(ifvgMade, "IFVG formed", "Lumn Desk: a fair value gap was closed through and inverted")
 alertcondition(ifvgRetest, "IFVG retested", "Lumn Desk: price came back to an inversion gap")
+alertcondition(sweepHigh, "High swept", "Lumn Desk: a high was swept and price closed back below it")
+alertcondition(sweepLow, "Low swept", "Lumn Desk: a low was swept and price closed back above it")
 alertcondition(resBroken, "Resistance broken", "Lumn Desk: resistance channel broken")
 alertcondition(supBroken, "Support broken", "Lumn Desk: support channel broken")
 alertcondition(sqFired, "Squeeze fired", "Lumn Desk: the squeeze fired")
