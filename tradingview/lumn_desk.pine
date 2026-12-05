@@ -23,7 +23,9 @@
 //     42), the higher-timeframe structure, ATR and EMA 21 and 240 (Bradley's layout).
 //   * Momentum and volatility states, displacement and a conditions panel: written here. The
 //     conditions panel grades how well the chart lines up with the daily trend; it is a reading
-//     aid, not a probability, and has not been tested as an edge.
+//     aid, not a probability. Round 56 tested these readings (research/DESK56.md): none improved
+//     the trend trades, a higher grade did not pick better trades, and displacement continuation
+//     had no edge after costs (0 of 7 passed).
 // The structure and channel setups were tested as entry rules and did not pass (rounds 43, 44,
 // 49, 52), and no indicator combination improved the trend trades (rounds 44, 50): read them as
 // context. The bot's edge is its daily trend rule, and nothing here overrides it.
@@ -805,9 +807,9 @@ inBoxes(array<box> bs) =>
             if high >= box.get_bottom(b) and low <= box.get_top(b)
                 hit := true
     hit
-row(int r, string name, string value, color c) =>
-    table.cell(tab, 0, r, name, text_color = tabName, text_halign = text.align_left, text_size = TS)
-    table.cell(tab, 1, r, value, text_color = c, text_halign = text.align_right, text_size = TS)
+row(int r, string name, string value, color c, string tip = "") =>
+    table.cell(tab, 0, r, name, text_color = tabName, text_halign = text.align_left, text_size = TS, tooltip = tip)
+    table.cell(tab, 1, r, value, text_color = c, text_halign = text.align_right, text_size = TS, tooltip = tip)
 
 if barstate.islast
     // channel price labels (an addition; off by default)
@@ -939,7 +941,7 @@ if barstate.islast
         r += 1
         row(r, "Volatility", volState, volExpand ? tabText : neutCol)
         r += 1
-        row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol)
+        row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol, "Tested in round 56: trading continuation after a displacement had no edge after costs, and a holding displacement did not improve the trend trades.")
         r += 1
         row(r, "Resistance", na(resAt) ? "None shown" : fmt(resAt) + "  +" + fmt(resAt - close), na(resAt) ? neutCol : bearCol)
         r += 1
@@ -962,7 +964,7 @@ if barstate.islast
         else
             row(r, "IFVG", "None live", neutCol)
         r += 1
-        row(r, "Conditions", grade, gradeCol)
+        row(r, "Conditions", grade, gradeCol, "Describes how the chart lines up with the daily trend. Tested in round 56: trend trades graded higher did no better than the rest. Not a probability and not an edge.")
         r += 1
         if bias != 0 and array.size(miss) > 0
             row(r, "Missing", array.join(miss, "\n"), neutCol)
