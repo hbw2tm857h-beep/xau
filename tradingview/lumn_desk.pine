@@ -162,9 +162,13 @@ G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
 G_FLOW = "Flow ribbon: are buyers or sellers in control?"
-showFlow  = input.bool(true, "Flow ribbon on the 21 EMA", group = G_FLOW, tooltip = "An unbroken ribbon around the 21 EMA on a colour gradient: deep bullish colour when momentum and volume pressure push up hard together, deep bearish colour when they push down hard, fading to grey when they are weak or disagree. It widens as the push grows.", display = display.none)
-flowWidth = input.float(0.5, "Ribbon width at full strength (x ATR 14)", minval = 0.1, maxval = 2, step = 0.05, group = G_FLOW, display = display.none)
+showFlow  = input.bool(true, "Flow ribbon on the 21 EMA", group = G_FLOW, tooltip = "An unbroken ribbon on the 21 EMA on a colour gradient: bright teal when momentum and volume pressure push up hard together, bright amber when they push down hard, dim grey when they are weak or disagree.", display = display.none)
+flowWidth = input.float(0.4, "Ribbon width (x ATR 14)", minval = 0.1, maxval = 2, step = 0.05, group = G_FLOW, display = display.none)
 flowLen   = input.int(10, "Volume pressure over about N candles", minval = 3, maxval = 50, group = G_FLOW, display = display.none)
+flowBull  = input.color(#00E0B8, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
+flowBear  = input.color(#FF9F1C, "Sellers", group = G_FLOW, inline = "fc", display = display.none)
+flowMid   = input.color(#3B3F4A, "Mixed", group = G_FLOW, inline = "fc", tooltip = "Colours of their own, apart from the bullish and bearish colours used everywhere else, so the ribbon is never mistaken for a zone or the Supertrend", display = display.none)
+flowEmaLn = input.bool(false, "Keep the 21 EMA line on top of the ribbon", group = G_FLOW, tooltip = "The ribbon is centred on the 21 EMA, so it stands in for the line while it is shown", display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
@@ -737,7 +741,7 @@ bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-100
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 
 float emaFast = ta.ema(close, ema1Len)
-plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
+plot(showEma and (not showFlow or flowEmaLn) ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 
 // ---------------------------------------------------------------- flow ribbon: momentum and volume pressure on the 21 EMA
 // Volume pressure splits each candle's volume by where it closed in its range (a close on the high
@@ -752,20 +756,18 @@ float momStr   = atrW > 0 ? math.min(math.abs(sqMom) / (1.5 * atrW), 1.0) : 0.0
 float pressStr = na(press) ? momStr : math.min(math.abs(press) / 0.5, 1.0)
 int   flowDir  = na(press) ? (sqMom > 0 ? 1 : -1) : sqMom > 0 and press > 0 ? 1 : sqMom < 0 and press < 0 ? -1 : 0
 float flowStr  = (momStr + pressStr) / 2
-// One unbroken ribbon centred on the 21 EMA, coloured on a gradient by a single score from -1 to
-// +1: momentum and volume pressure, each signed and scaled by its strength, averaged. Both pushing
-// up hard is solid bullish, both down hard solid bearish; when they are weak or disagree the
-// score falls towards 0 and the ribbon fades to grey. It widens a little as the score grows.
+// One unbroken ribbon of constant width centred on the 21 EMA, coloured on a gradient by a single
+// score from -1 to +1: momentum and volume pressure, each signed and scaled by its strength,
+// averaged. Strength shows only as colour, from the dim mixed colour to the full buyers or sellers
+// colour, on a near-solid fill with no edge lines, so the band reads as one piece.
 float flowScore = ((sqMom > 0 ? 1 : -1) * momStr + (na(press) ? (sqMom > 0 ? 1 : -1) * momStr : (press > 0 ? 1 : -1) * pressStr)) / 2
-float flowAbs   = math.abs(flowScore)
-float flowHalf  = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * (0.35 + 0.65 * flowAbs) / 2 : na
-color flowEdge  = flowScore >= 0 ? color.from_gradient(flowScore, 0, 1, neutCol, bullCol) : color.from_gradient(flowScore, -1, 0, bearCol, neutCol)
-color flowCol   = color.new(flowEdge, 45 - 30 * flowAbs)
+float flowHalf  = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth / 2 : na
+color flowEdge  = flowScore >= 0 ? color.from_gradient(flowScore, 0, 0.8, flowMid, flowBull) : color.from_gradient(flowScore, -0.8, 0, flowBear, flowMid)
+color flowCol   = color.new(flowEdge, 8)
 string flowWord = flowStr >= 0.7 ? "strong" : flowStr >= 0.4 ? "moderate" : "weak"
 string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -1 ? "Sellers in control, " + flowWord : "Mixed: momentum and volume disagree"
-// solid edges so the ribbon reads even when it is thin
-cloudA = plot(emaFast + flowHalf, "Flow ribbon top", color.new(flowEdge, 0), 1, display = display.pane, editable = false)
-cloudB = plot(emaFast - flowHalf, "Flow ribbon bottom", color.new(flowEdge, 0), 1, display = display.pane, editable = false)
+cloudA = plot(emaFast + flowHalf, "Flow ribbon top", na, display = display.none, editable = false)
+cloudB = plot(emaFast - flowHalf, "Flow ribbon bottom", na, display = display.none, editable = false)
 fill(cloudA, cloudB, flowCol, "Flow ribbon")
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
@@ -892,7 +894,7 @@ if barstate.islast
     label.delete(flowT)
     flowT := na
     if showFlow and not na(emaFast)
-        flowT := label.new(bar_index + 3, emaFast, "FLOW " + (flowDir == 1 ? "▲ buyers, " + flowWord : flowDir == -1 ? "▼ sellers, " + flowWord : "mixed"), style = label.style_label_left, color = CLEAR, textcolor = color.new(flowEdge, 0), size = textSize(srLblSz), text_formatting = text.format_bold, tooltip = "Flow ribbon on the 21 EMA: the deeper the blue, the harder momentum and volume pressure push up together (buyers in control); the deeper the red, the harder they push down (sellers in control). Grey means weak or disagreeing. Wider means a stronger push. It describes the market now; it is not an entry signal.")
+        flowT := label.new(bar_index + 3, emaFast, "FLOW " + (flowDir == 1 ? "▲ buyers, " + flowWord : flowDir == -1 ? "▼ sellers, " + flowWord : "mixed"), style = label.style_label_left, color = CLEAR, textcolor = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, size = textSize(srLblSz), text_formatting = text.format_bold, tooltip = "Flow ribbon on the 21 EMA: the brighter the teal, the harder momentum and volume pressure push up together (buyers in control); the brighter the amber, the harder they push down (sellers in control). Dim grey means weak or disagreeing. It describes the market now; it is not an entry signal.")
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -973,7 +975,7 @@ if barstate.islast
         r += 1
         row(r, "Momentum", momState, tc(momUp, not momUp))
         r += 1
-        row(r, "Flow", showFlow ? flowText : "Off", color.new(flowEdge, 0))
+        row(r, "Flow", showFlow ? flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol)
         r += 1
         row(r, "Volatility", volState, volExpand ? tabText : neutCol)
         r += 1
