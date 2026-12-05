@@ -169,6 +169,7 @@ flowWidth = input.float(1.5, "Thickness at full strength (x ATR 14)", minval = 0
 flowLen   = input.int(8, "Volume pressure over about N candles", minval = 2, maxval = 50, group = G_FLOW, display = display.none)
 flowMomL  = input.int(3, "Momentum: the move over N candles", minval = 1, maxval = 50, group = G_FLOW, display = display.none)
 flowSm    = input.int(8, "Smoothing (candles)", minval = 1, maxval = 20, group = G_FLOW, tooltip = "Tested against the real up and down legs (3 ATR or more, marked with hindsight) on hourly gold and Ether, 640 designs: the move over 3 candles, volume over 8, 70% momentum to 30% volume and smoothing 8 was on the right side of the leg 72% of the time on gold 2020-26 (68.5% on Ether), turned within 3 candles of a new leg, and changed least from candle to candle. The best any design reached was about 73%.", display = display.none)
+flowDead  = input.float(0.15, "Flip only past (dead zone)", minval = 0, maxval = 0.5, step = 0.05, group = G_FLOW, tooltip = "The flow keeps its side until the reading clears this level on the other side. On gold 2020-26, 0.15 cut flips that undo themselves within 5 candles from about half to 19% (1h) and 27% (15m), at the cost of turning one to two candles later. 0 flips at every crossing; higher is steadier but slower.", display = display.none)
 flowBull  = input.color(#4FC3F7, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
 flowBear  = input.color(#FF8A80, "Sellers", group = G_FLOW, inline = "fc", tooltip = "Lighter, softer versions of the chart's own blue and red, so the bands sit with the rest of the chart but never read as a zone", display = display.none)
 
@@ -807,23 +808,34 @@ float pressStr = na(press) ? momStr : math.min(math.abs(press) / 0.5, 1.0)
 float rawScore = na(press) ? (fMom > 0 ? 1 : -1) * momStr : 0.7 * (fMom > 0 ? 1 : -1) * momStr + 0.3 * (press > 0 ? 1 : -1) * pressStr
 float flowScore = flowSm > 1 ? ta.ema(rawScore, flowSm) : rawScore
 float flowAbs  = math.abs(flowScore)
-int   flowDir  = flowScore >= 0.1 ? 1 : flowScore <= -0.1 ? -1 : 0
-string flowWord = flowAbs >= 0.6 ? "strong" : flowAbs >= 0.3 ? "moderate" : "weak"
+// The side only changes once the reading clears the dead zone on the other side, so brief
+// crossings that undo themselves do not flip it. Inside the dead zone the side holds and the band
+// thins towards the line.
+var int flowState = 0
+if flowScore > flowDead
+    flowState := 1
+else if flowScore < -flowDead
+    flowState := -1
+else if flowState == 0 and flowScore != 0
+    flowState := flowScore > 0 ? 1 : -1
+int   flowDir  = flowState
+float flowWith = math.max(flowState * flowScore, 0.0)
+string flowWord = flowWith >= 0.6 ? "strong" : flowWith >= 0.3 ? "moderate" : "weak"
 string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -1 ? "Sellers in control, " + flowWord : "Mixed: no side in control"
 // Thickness, not colour, carries the strength: TradingView paints each candle's slice of a fill in
 // one flat colour, so colour gradients step, but the band's edge is drawn as a straight line from
 // candle to candle and stays smooth. Buyers grow a band above the 21 EMA, sellers below it, each
 // solid at the line and fading outwards, and the band shrinks into the line when control changes.
-float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.sqrt(math.min(math.abs(flowScore) / 0.6, 1.0)) : na
+float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.sqrt(math.min(flowWith / 0.6, 1.0)) : na
 color flowEdge  = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol
 flowAnchor = plot(showFlow ? emaFast : na, "Flow anchor", na, display = display.none, editable = false)
-flowUpP    = plot(showFlow ? emaFast + (flowScore > 0 ? flowThick : 0.0) : na, "Buyers thickness edge", na, display = display.none, editable = false)
-flowDnP    = plot(showFlow ? emaFast - (flowScore < 0 ? flowThick : 0.0) : na, "Sellers thickness edge", na, display = display.none, editable = false)
+flowUpP    = plot(showFlow ? emaFast + (flowState == 1 ? flowThick : 0.0) : na, "Buyers thickness edge", na, display = display.none, editable = false)
+flowDnP    = plot(showFlow ? emaFast - (flowState == -1 ? flowThick : 0.0) : na, "Sellers thickness edge", na, display = display.none, editable = false)
 fill(flowUpP, flowAnchor, emaFast + nz(flowThick), emaFast, color.new(flowBull, 70), color.new(flowBull, 5), "Buyers thickness")
 fill(flowAnchor, flowDnP, emaFast, emaFast - nz(flowThick), color.new(flowBear, 5), color.new(flowBear, 70), "Sellers thickness")
 // a thin outline on the band's outer edge, one colour per side so it stays smooth
-plot(showFlow and flowScore > 0 ? emaFast + flowThick : na, "Buyers edge", color.new(flowBull, 20), 1, plot.style_linebr, display = display.pane)
-plot(showFlow and flowScore < 0 ? emaFast - flowThick : na, "Sellers edge", color.new(flowBear, 20), 1, plot.style_linebr, display = display.pane)
+plot(showFlow and flowState == 1 ? emaFast + flowThick : na, "Buyers edge", color.new(flowBull, 20), 1, plot.style_linebr, display = display.pane)
+plot(showFlow and flowState == -1 ? emaFast - flowThick : na, "Sellers edge", color.new(flowBear, 20), 1, plot.style_linebr, display = display.pane)
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
