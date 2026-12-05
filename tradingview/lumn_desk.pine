@@ -1,34 +1,24 @@
 // This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
 // Lumn Desk: Bradley's personal indicator for reading gold the way the LumnFx bot does.
 //
-// What is in it, and where it comes from:
-//   * Structure, BOS, CHoCH and fair value gaps: "SMC Structures and FVG" by LudoGH68 (MPL 2.0),
-//     improved (research/srsmc_v2.py, round 49): structure from confirmed swings with one break per
+// What is in it:
+//   * Structure, BOS, CHoCH and fair value gaps: structure from confirmed swings with one break per
 //     swing, a structure that extends with the move, gaps read on time and at least 0.1 ATR wide.
-//   * Support and resistance channels: "Support Resistance Channels" by LonesomeTheBlue (MPL 2.0),
-//     with its own method unchanged (width from the 300-candle range, strength from pivots and
-//     touches), worked out over the latest candles only to stay inside the free plan's time limit.
-//   * Order blocks, equal highs and lows, premium and discount: written here from the concepts
-//     (no third-party code), tied to the same swing structure.
-//   * Inversion fair value gaps (IFVG): written here from the concept. A gap that a candle closes
-//     through flips sides: a bullish gap closed below becomes resistance, a bearish gap closed above
-//     becomes support. The inversion is spent when a candle closes back through it.
-//   * Squeeze: after "Squeeze Momentum Indicator" by LazyBear, with its known fault fixed (the
-//     original sizes the Bollinger Band with the Keltner multiplier, 1.5, instead of its own 2.0).
-//   * WaveTrend: after "WaveTrend Oscillator" by LazyBear, guarded against dividing by zero when
-//     the market is flat (the original returns no value there).
+//   * Support and resistance channels: width from the 300-candle range, strength from pivots and
+//     touches, worked out over the latest candles only to stay inside the free plan's time limit.
+//   * Order blocks, equal highs and lows, premium and discount, tied to the same swing structure.
+//   * Inversion fair value gaps (IFVG): a gap that a candle closes through flips sides: a bullish
+//     gap closed below becomes resistance, a bearish gap closed above becomes support. The
+//     inversion is spent when a candle closes back through it.
+//   * Squeeze momentum, with the Bollinger Band sized by its own 2.0 multiplier.
+//   * WaveTrend, guarded against dividing by zero when the market is flat.
 //   * Supertrend: TradingView's built-in ta.supertrend.
 //   * The bot's daily trend rule (daily Heikin Ashi colour and the 50-day EMA agree), the previous
-//     day's high and low, New York 07:00-10:00 (where gold makes most of its daily extremes, round
-//     42), the higher-timeframe structure, ATR and EMA 21 and 240 (Bradley's layout).
-//   * Momentum and volatility states, displacement and a conditions panel: written here. The
-//     conditions panel grades how well the chart lines up with the daily trend; it is a reading
-//     aid, not a probability. Round 56 tested these readings (research/DESK56.md): none improved
-//     the trend trades, a higher grade did not pick better trades, and displacement continuation
-//     had no edge after costs (0 of 7 passed).
-// The structure and channel setups were tested as entry rules and did not pass (rounds 43, 44,
-// 49, 52), and no indicator combination improved the trend trades (rounds 44, 50): read them as
-// context. The bot's edge is its daily trend rule, and nothing here overrides it.
+//     day's high and low, New York 07:00-10:00 (where gold makes most of its daily extremes), the
+//     higher-timeframe structure, ATR and EMA 21 and 240 (Bradley's layout).
+//   * Momentum and volatility states, displacement and a conditions panel. The conditions panel
+//     grades how well the chart lines up with the daily trend; it is a reading aid, not a
+//     probability, and it never overrides the daily trend.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -96,12 +86,12 @@ srSupCol  = input.color(color.new(#B8B8B8, 75), "Support colour", group = G_SR, 
 srInCol   = input.color(color.new(color.gray, 75), "Colour when price is in the channel", group = G_SR, display = display.none)
 srPivots  = input.bool(false, "Show pivot points", group = G_SR, display = display.none)
 srBreaks  = input.bool(false, "Show broken support and resistance", group = G_SR, display = display.none)
-srLabels  = input.bool(true, "Price range on the right (not in the original)", group = G_SR, display = display.none)
+srLabels  = input.bool(true, "Price range on the right", group = G_SR, display = display.none)
 prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR, tooltip = "Used while calculating pivot points: candles on each side", display = display.none)
 srSource  = input.string("High/Low", "Source", options = ["High/Low", "Close/Open"], group = G_SR, display = display.none)
 chWidthPct = input.int(5, "Maximum channel width %", minval = 1, maxval = 8, group = G_SR, tooltip = "Of the highest-to-lowest range of the last 300 candles", display = display.none)
 minStrength = input.int(1, "Minimum strength", minval = 1, group = G_SR, display = display.none)
-maxShown  = input.int(30, "Channels shown", minval = 1, maxval = 30, group = G_SR, tooltip = "Every channel found is drawn up to this number (the original stops at 10)", display = display.none)
+maxShown  = input.int(30, "Channels shown", minval = 1, maxval = 30, group = G_SR, tooltip = "Every channel found is drawn, up to this number", display = display.none)
 loopback  = input.int(290, "Loopback period", minval = 100, maxval = 900, group = G_SR, display = display.none)
 srWindow  = input.int(500, "Work out channels over the last N candles", minval = 300, maxval = 5000, group = G_SR, tooltip = "Only the latest channels are drawn, so older history is skipped. This keeps the script inside TradingView's calculation time on the free plan.", display = display.none)
 
@@ -483,10 +473,9 @@ else if dir == 1 and low < sL
     sL := low
     ls := bar_index
 
-// ---------------------------------------------------------------- channels: "Support Resistance Channels" by LonesomeTheBlue (MPL 2.0)
-// Copied line for line from the original script; only the input names are this script's, and the
-// number of channels kept is raised from 10 to MAXCH so every level found can be drawn, and the
-// strength sort writes back both values it swaps (the original wrote one, so its order was wrong).
+// ---------------------------------------------------------------- support and resistance channels
+// Up to MAXCH channels are kept so every level found can be drawn; the strength sort puts the
+// strongest first.
 MAXCH       = 30
 ChannelW    = chWidthPct
 minstrength = minStrength
@@ -630,7 +619,7 @@ get_color(ind) =>
     ret
 
 var srchannels = array.new_box(MAXCH)
-if showSr and barstate.islast   // the original redraws on every candle; only the last drawing is seen
+if showSr and barstate.islast   // only the last drawing is seen, so draw on the last candle
     for x = 0 to math.min(MAXCH - 1, maxnumsr) by 1
         box.delete(array.get(srchannels, x))
         srcol = get_color(x * 2)
@@ -641,7 +630,7 @@ resistancebroken = false
 supportbroken = false
 
 // check if it's not in a channel
-// (this script: both checks run only over the candles the channels are worked out on, to stay
+// (both checks run only over the candles the channels are worked out on, to stay
 // inside the free plan's calculation time)
 bool srRecent = bar_index >= last_bar_index - srWindow
 not_in_a_channel = true
@@ -675,15 +664,15 @@ if barstate.islast
             array.push(chBot, array.get(suportresistance, x * 2 + 1))
 int shown = showSr ? array.size(chTop) : 0
 
-// ---------------------------------------------------------------- squeeze (LazyBear's, with the Bollinger multiplier fixed)
+// ---------------------------------------------------------------- squeeze momentum
 sqBasis = ta.sma(close, 20)
-sqDev   = 2.0 * ta.stdev(close, 20)          // the original used the Keltner multiplier (1.5) here
+sqDev   = 2.0 * ta.stdev(close, 20)
 sqRange = ta.sma(ta.tr(true), 20)
 sqzOn   = sqBasis - sqDev > sqBasis - 1.5 * sqRange and sqBasis + sqDev < sqBasis + 1.5 * sqRange
 sqMom   = ta.linreg(close - math.avg(math.avg(ta.highest(high, 20), ta.lowest(low, 20)), ta.sma(close, 20)), 20, 0)
 sqFired = sqzOn[1] and not sqzOn
 
-// ---------------------------------------------------------------- WaveTrend (LazyBear's, guarded against a flat market)
+// ---------------------------------------------------------------- WaveTrend (guarded against a flat market)
 wtAp  = hlc3
 wtEsa = ta.ema(wtAp, 10)
 wtD   = ta.ema(math.abs(wtAp - wtEsa), 10)
@@ -941,7 +930,7 @@ if barstate.islast
         r += 1
         row(r, "Volatility", volState, volExpand ? tabText : neutCol)
         r += 1
-        row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol, "Tested in round 56: trading continuation after a displacement had no edge after costs, and a holding displacement did not improve the trend trades.")
+        row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol)
         r += 1
         row(r, "Resistance", na(resAt) ? "None shown" : fmt(resAt) + "  +" + fmt(resAt - close), na(resAt) ? neutCol : bearCol)
         r += 1
@@ -964,7 +953,7 @@ if barstate.islast
         else
             row(r, "IFVG", "None live", neutCol)
         r += 1
-        row(r, "Conditions", grade, gradeCol, "Describes how the chart lines up with the daily trend. Tested in round 56: trend trades graded higher did no better than the rest. Not a probability and not an edge.")
+        row(r, "Conditions", grade, gradeCol)
         r += 1
         if bias != 0 and array.size(miss) > 0
             row(r, "Missing", array.join(miss, "\n"), neutCol)
