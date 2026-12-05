@@ -1005,5 +1005,17 @@
     "r": 1.991,
     "sig_time": "2026-12-04T13:45:00+00:00",
     "strategy": "srsmc_m15_s1"
+  },
+  {
+    "dir": 1,
+    "entry": 3784.02,
+    "entry_time": "2026-12-04T20:45:00+00:00",
+    "exit": 3788.83,
+    "exit_time": "2026-12-04T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.056,
+    "sig_time": "2026-12-04T20:45:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
