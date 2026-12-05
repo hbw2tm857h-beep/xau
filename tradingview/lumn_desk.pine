@@ -19,7 +19,7 @@
 //   * Momentum and volatility states, displacement and a conditions panel. The conditions panel
 //     grades how well the chart lines up with the daily trend; it is a reading aid, not a
 //     probability, and it never overrides the daily trend.
-//   * A flow cloud on the candles: momentum and volume pressure, their direction and strength.
+//   * A flow ribbon on the 21 EMA: momentum and volume pressure, their direction and strength.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -162,8 +162,8 @@ G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
 G_FLOW = "Flow cloud"
-showFlow  = input.bool(true, "Flow cloud on the candles", group = G_FLOW, tooltip = "Shaded between a fast EMA and the 21 EMA. The bullish colour when momentum and volume pressure both point up, the bearish colour when both point down, grey when they disagree. The stronger they are, the more solid the cloud.", display = display.none)
-flowFast  = input.int(8, "Cloud fast EMA", minval = 2, maxval = 50, group = G_FLOW, display = display.none)
+showFlow  = input.bool(true, "Flow ribbon on the 21 EMA", group = G_FLOW, tooltip = "A narrow ribbon around the 21 EMA. The bullish colour when momentum and volume pressure both point up, the bearish colour when both point down, nothing when they disagree. The stronger they are, the wider and more solid it is.", display = display.none)
+flowWidth = input.float(0.5, "Ribbon width at full strength (x ATR 14)", minval = 0.1, maxval = 2, step = 0.05, group = G_FLOW, display = display.none)
 flowLen   = input.int(10, "Volume pressure over about N candles", minval = 3, maxval = 50, group = G_FLOW, display = display.none)
 
 // ---------------------------------------------------------------- shared
@@ -739,10 +739,10 @@ bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 float emaFast = ta.ema(close, ema1Len)
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 
-// ---------------------------------------------------------------- flow cloud: momentum and volume pressure on the candles
+// ---------------------------------------------------------------- flow ribbon: momentum and volume pressure on the 21 EMA
 // Volume pressure splits each candle's volume by where it closed in its range (a close on the high
 // counts as all buying, on the low as all selling) and smooths it: -1 is all selling, +1 all
-// buying. Momentum is the squeeze momentum. The cloud takes a side only when the two agree, and
+// buying. Momentum is the squeeze momentum. The ribbon takes a side only when the two agree, and
 // fills in as they strengthen: momentum of 1.5 ATR or more, or pressure of 50% net or more, is full
 // strength. Running averages only, to stay inside the free plan's time limit.
 float clv      = high > low ? ((close - low) - (high - close)) / (high - low) : 0.0
@@ -752,10 +752,13 @@ float momStr   = atrW > 0 ? math.min(math.abs(sqMom) / (1.5 * atrW), 1.0) : 0.0
 float pressStr = na(press) ? momStr : math.min(math.abs(press) / 0.5, 1.0)
 int   flowDir  = na(press) ? (sqMom > 0 ? 1 : -1) : sqMom > 0 and press > 0 ? 1 : sqMom < 0 and press < 0 ? -1 : 0
 float flowStr  = (momStr + pressStr) / 2
-color flowCol  = flowDir == 1 ? color.new(bullCol, 88 - 58 * flowStr) : flowDir == -1 ? color.new(bearCol, 88 - 58 * flowStr) : color.new(neutCol, 88)
-cloudA = plot(showFlow ? ta.ema(close, flowFast) : na, "Flow cloud fast edge", color.new(flowCol, 100), display = display.none, editable = false)
-cloudB = plot(showFlow ? emaFast : na, "Flow cloud slow edge", color.new(flowCol, 100), display = display.none, editable = false)
-fill(cloudA, cloudB, flowCol, "Flow cloud")
+// a narrow ribbon centred on the 21 EMA, so it never covers the candles' own space: hidden when
+// momentum and volume disagree, wider and more solid as they strengthen
+float flowHalf = showFlow and flowDir != 0 and not na(atrW) ? atrW * flowWidth * (0.25 + 0.75 * flowStr) / 2 : na
+color flowCol  = flowDir == 1 ? color.new(bullCol, 80 - 40 * flowStr) : flowDir == -1 ? color.new(bearCol, 80 - 40 * flowStr) : na
+cloudA = plot(emaFast + flowHalf, "Flow ribbon top", na, display = display.none, editable = false)
+cloudB = plot(emaFast - flowHalf, "Flow ribbon bottom", na, display = display.none, editable = false)
+fill(cloudA, cloudB, flowCol, "Flow ribbon")
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
