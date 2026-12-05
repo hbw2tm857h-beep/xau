@@ -10,6 +10,9 @@
 //     touches), worked out over the latest candles only to stay inside the free plan's time limit.
 //   * Order blocks, equal highs and lows, premium and discount: written here from the concepts
 //     (no third-party code), tied to the same swing structure.
+//   * Inversion fair value gaps (IFVG): written here from the concept. A gap that a candle closes
+//     through flips sides: a bullish gap closed below becomes resistance, a bearish gap closed above
+//     becomes support. The inversion is spent when a candle closes back through it.
 //   * Squeeze: after "Squeeze Momentum Indicator" by LazyBear, with its known fault fixed (the
 //     original sizes the Bollinger Band with the Keltner multiplier, 1.5, instead of its own 2.0).
 //   * WaveTrend: after "WaveTrend Oscillator" by LazyBear, guarded against dividing by zero when
@@ -70,6 +73,10 @@ gapMit     = input.color(color.new(GREY, 70), "Traded into", group = G_ZONE, dis
 gapText    = input.bool(true, "Label gaps \"FVG\"", group = G_ZONE, display = display.none)
 minGapAtr  = input.float(0.1, "Minimum gap (x ATR 14)", minval = 0, step = 0.05, group = G_ZONE, display = display.none)
 keepGaps   = input.int(5, "Gaps kept", minval = 1, maxval = 20, group = G_ZONE, display = display.none)
+showIfvg   = input.bool(true, "Inversion gaps (IFVG)", group = G_ZONE, tooltip = "A gap a candle closes through turns into an inversion gap on the other side", display = display.none)
+ifvgBull   = input.color(color.new(BLUE, 80), "IFVG support", group = G_ZONE, display = display.none)
+ifvgBear   = input.color(color.new(RED, 80), "IFVG resistance", group = G_ZONE, display = display.none)
+keepIfvg   = input.int(4, "Inversion gaps kept", minval = 1, maxval = 20, group = G_ZONE, display = display.none)
 showOb     = input.bool(true, "Order blocks", group = G_ZONE, display = display.none)
 obBullCol  = input.color(color.new(BLUE, 70), "Bullish", group = G_ZONE, display = display.none)
 obBearCol  = input.color(color.new(RED, 70), "Bearish", group = G_ZONE, display = display.none)
@@ -110,7 +117,7 @@ stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, d
 showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
 
 G_TAB = "Panel"
-tabMode  = input.string("Compact", "Panel", options = ["Compact", "Full", "Off"], group = G_TAB, tooltip = "Compact: trend, structure, zone, momentum and the nearest channels. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
+tabMode  = input.string("Compact", "Panel", options = ["Compact", "Full", "Off"], group = G_TAB, tooltip = "Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
 htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB, display = display.none)
 tabPos   = input.string("Top right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Small", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
@@ -203,12 +210,47 @@ var gapDir   = array.new_int()
 var gapBorn  = array.new_int()
 var gapTouch = array.new_bool()
 bool gapMitigated = false
+
+// inversion gaps: 1 = support (a bearish gap closed above), -1 = resistance (a bullish gap closed below)
+var ifvgBoxes = array.new_box()
+var ifvgDir   = array.new_int()
+var ifvgTouch = array.new_bool()
+bool ifvgMade   = false
+bool ifvgRetest = false
+if array.size(ifvgBoxes) > 0
+    for x = array.size(ifvgBoxes) - 1 to 0
+        box g = array.get(ifvgBoxes, x)
+        int d = array.get(ifvgDir, x)
+        bool spent = d == 1 ? close < box.get_bottom(g) : close > box.get_top(g)
+        if spent
+            box.delete(g)
+            array.remove(ifvgBoxes, x)
+            array.remove(ifvgDir, x)
+            array.remove(ifvgTouch, x)
+        else
+            bool into = d == 1 ? low <= box.get_top(g) : high >= box.get_bottom(g)
+            if into and not array.get(ifvgTouch, x)
+                array.set(ifvgTouch, x, true)
+                ifvgRetest := true
+            box.set_right(g, bar_index)
+
 if array.size(gapBoxes) > 0
     for x = array.size(gapBoxes) - 1 to 0
         box g = array.get(gapBoxes, x)
         if array.get(gapBorn, x) < bar_index
             int d = array.get(gapDir, x)
             bool gone = d == 1 ? low <= box.get_bottom(g) : high >= box.get_top(g)
+            bool inverted = d == 1 ? close < box.get_bottom(g) : close > box.get_top(g)
+            if gone and inverted and showIfvg
+                int nd = -d
+                array.push(ifvgBoxes, box.new(box.get_left(g), box.get_top(g), bar_index, box.get_bottom(g), border_color = fvgW == 0 ? CLEAR : nd == 1 ? fvgBullLn : fvgBearLn, border_width = math.max(fvgW, 1), border_style = lineStyle(fvgStyle), bgcolor = nd == 1 ? ifvgBull : ifvgBear, text = gapText ? "IFVG" : "", text_color = nd == 1 ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_right, text_formatting = TFMT))
+                array.push(ifvgDir, nd)
+                array.push(ifvgTouch, false)
+                ifvgMade := true
+                while array.size(ifvgBoxes) > keepIfvg
+                    box.delete(array.shift(ifvgBoxes))
+                    array.shift(ifvgDir)
+                    array.shift(ifvgTouch)
             if gone
                 box.delete(g)
                 array.remove(gapBoxes, x)
@@ -694,6 +736,23 @@ if barstate.islast
         r += 1
         row(r, "Support", na(supAt) ? "None shown" : fmt(supAt) + "  −" + fmt(close - supAt), na(supAt) ? neutCol : bullCol)
         r += 1
+        // the nearest live inversion gap, by distance from the close to its closer edge
+        int nearI = -1
+        float nearD = na
+        if array.size(ifvgBoxes) > 0
+            for x = 0 to array.size(ifvgBoxes) - 1
+                box g = array.get(ifvgBoxes, x)
+                float dist = math.min(math.abs(close - box.get_top(g)), math.abs(close - box.get_bottom(g)))
+                if na(nearD) or dist < nearD
+                    nearD := dist
+                    nearI := x
+        if nearI >= 0
+            box g = array.get(ifvgBoxes, nearI)
+            bool sup = array.get(ifvgDir, nearI) == 1
+            row(r, "IFVG", (sup ? "Support " : "Resistance ") + fmt(box.get_bottom(g)) + " – " + fmt(box.get_top(g)), sup ? bullCol : bearCol)
+        else
+            row(r, "IFVG", "None live", neutCol)
+        r += 1
         if tabMode == "Full"
             row(r, "WaveTrend", str.tostring(math.round(wt1)) + (wt1 > 53 ? ", overbought" : wt1 < -53 ? ", oversold" : "") + (wtUp ? ", crossed up" : wtDn ? ", crossed down" : ""), wt1 > 53 ? bearCol : wt1 < -53 ? bullCol : tabText)
             r += 1
@@ -707,6 +766,8 @@ if barstate.islast
 alertcondition(isBos, "BOS", "Lumn Desk: BOS")
 alertcondition(isChoch, "CHoCH", "Lumn Desk: CHoCH")
 alertcondition(gapMitigated, "Gap traded into", "Lumn Desk: a fair value gap was traded into")
+alertcondition(ifvgMade, "IFVG formed", "Lumn Desk: a fair value gap was closed through and inverted")
+alertcondition(ifvgRetest, "IFVG retested", "Lumn Desk: price came back to an inversion gap")
 alertcondition(resBroken, "Resistance broken", "Lumn Desk: resistance channel broken")
 alertcondition(supBroken, "Support broken", "Lumn Desk: support channel broken")
 alertcondition(sqFired, "Squeeze fired", "Lumn Desk: the squeeze fired")
