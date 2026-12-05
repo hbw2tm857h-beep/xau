@@ -19,11 +19,13 @@
 //   * Momentum and volatility states, displacement and a conditions panel. The conditions panel
 //     grades how well the chart lines up with the daily trend; it is a reading aid, not a
 //     probability, and it never overrides the daily trend.
-//   * A flow ribbon on the 21 EMA: momentum and volume pressure, their direction and strength.
+//   * Flow thickness on the 21 EMA: momentum and volume pressure, their direction and strength.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
-indicator("Lumn Desk", "Lumn", overlay = true, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
+// calc_bars_count: only the latest 5,000 candles are worked out (about 3.5 days on 1m, 20 years on
+// the daily), which keeps the 1-minute chart inside the free plan's calculation time limit
+indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 5000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
 
 // ---------------------------------------------------------------- colours (Bradley's chart)
 BLUE   = #2962FF
@@ -161,16 +163,14 @@ histKeep = input.int(20, "Faded zones kept", minval = 1, maxval = 60, group = G_
 G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
-G_FLOW = "Flow ribbon: are buyers or sellers in control?"
-showFlow  = input.bool(true, "Flow ribbon on the 21 EMA", group = G_FLOW, tooltip = "An unbroken ribbon on the 21 EMA on a colour gradient: bright teal when momentum and volume pressure push up hard together, bright amber when they push down hard, dim grey when they are weak or disagree.", display = display.none)
-flowWidth = input.float(0.4, "Ribbon width (x ATR 14)", minval = 0.1, maxval = 2, step = 0.05, group = G_FLOW, display = display.none)
+G_FLOW = "Flow thickness: are buyers or sellers in control?"
+showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
+flowWidth = input.float(1.0, "Thickness at full strength (x ATR 14)", minval = 0.2, maxval = 3, step = 0.1, group = G_FLOW, display = display.none)
 flowLen   = input.int(5, "Volume pressure over about N candles", minval = 2, maxval = 50, group = G_FLOW, display = display.none)
 flowMomL  = input.int(5, "Momentum length", minval = 3, maxval = 50, group = G_FLOW, display = display.none)
 flowSm    = input.int(5, "Smoothing (candles)", minval = 1, maxval = 20, group = G_FLOW, tooltip = "Momentum 5, volume 5 and smoothing 5 tracked what price was doing over the last three candles best on hourly gold and Ether (2020-26 and 2023-26, held out), with smaller colour steps than slower settings. Lower is faster but flickers more.", display = display.none)
-flowBull  = input.color(#00E0B8, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
-flowBear  = input.color(#FF9F1C, "Sellers", group = G_FLOW, inline = "fc", display = display.none)
-flowMid   = input.color(#3B3F4A, "Mixed", group = G_FLOW, inline = "fc", tooltip = "Colours of their own, apart from the bullish and bearish colours used everywhere else, so the ribbon is never mistaken for a zone or the Supertrend", display = display.none)
-flowEmaLn = input.bool(false, "Keep the 21 EMA line on top of the ribbon", group = G_FLOW, tooltip = "The ribbon is centred on the 21 EMA, so it stands in for the line while it is shown", display = display.none)
+flowBull  = input.color(#4FC3F7, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
+flowBear  = input.color(#FF8A80, "Sellers", group = G_FLOW, inline = "fc", tooltip = "Lighter, softer versions of the chart's own blue and red, so the bands sit with the rest of the chart but never read as a zone", display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
@@ -196,7 +196,10 @@ int    chartSec = timeframe.in_seconds()
 string autoTf   = chartSec < 3600 ? "60" : chartSec < 14400 ? "240" : chartSec < 86400 ? "D" : "W"
 string htfUse   = htfAuto or timeframe.in_seconds(htf) <= chartSec ? autoTf : htf
 // roughly one line of title text in price: 1.2% of the 300-candle range
-float textGap = nz((ta.highest(high, 300) - ta.lowest(low, 300)) * 0.012, atr14)
+// the 300-candle high and low, shared with the channel width so the window is worked out once
+float hi300 = ta.highest(high, 300)
+float lo300 = ta.lowest(low, 300)
+float textGap = nz((hi300 - lo300) * 0.012, atr14)
 
 // titles on the chart (BOS, CHoCH, EQH, EQL) stack instead of overlapping: a new title
 // that would land on a recent one nearby is moved away from the price, above for titles drawn
@@ -231,7 +234,8 @@ dailyTrend() =>
     haC := c4
     float e50 = ta.ema(close, 50)
     haC > haO and close > e50 ? 1 : haC < haO and close < e50 ? -1 : 0
-trend = request.security(syminfo.tickerid, "D", dailyTrend()[1], lookahead = barmerge.lookahead_on)
+// its own 1,000-candle history, so the 50-day EMA is ready even though the chart is capped
+trend = request.security(syminfo.tickerid, "D", dailyTrend()[1], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 bgcolor(showTrendBg and trend == 1 ? color.new(bullCol, 94) : showTrendBg and trend == -1 ? color.new(bearCol, 94) : na, title = "Daily trend")
 
 // ---------------------------------------------------------------- swing structure on a higher timeframe (table)
@@ -259,7 +263,7 @@ structureDir(int kk) =>
         lb := true
         d := 1
     d
-htfDir = request.security(syminfo.tickerid, htfUse, structureDir(k)[1], lookahead = barmerge.lookahead_on)
+htfDir = request.security(syminfo.tickerid, htfUse, structureDir(k)[1], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 
 // ---------------------------------------------------------------- fair value gaps
 var gapBoxes = array.new_box()
@@ -507,8 +511,8 @@ plotshape(showSr and bool(ph) and srPivots, "Pivot high", text = 'H', style = sh
 plotshape(showSr and bool(pl) and srPivots, "Pivot low", text = 'L', style = shape.labelup, color = na, textcolor = color.new(color.lime, 0), location = location.belowbar, offset = -prd, display = display.pane)
 
 //calculate maximum S/R channel width
-prdhighest = ta.highest(300)
-prdlowest = ta.lowest(300)
+prdhighest = hi300
+prdlowest = lo300
 cwidth = (prdhighest - prdlowest) * ChannelW / 100
 
 // get/keep Pivot levels
@@ -704,10 +708,24 @@ atrW = ta.atr(14)
 bool momUp        = sqMom > 0
 bool momRising    = sqMom > sqMom[1]
 bool momStrong    = momUp == momRising
-bool momPeak      = math.abs(sqMom) >= ta.highest(math.abs(sqMom), 100)
-bool momExhausted = (nz(ta.barssince(momPeak), 999) <= 3 and not momStrong) or (wt1[1] > 53 and wtDn) or (wt1[1] < -53 and wtUp)
-float atrPct      = ta.percentrank(atrW, 100)
-bool volCompress  = sqzOn or atrPct <= 20
+// The 100-candle checks below are only read by the panel, so they are worked out on the last candle
+// alone, which keeps the 1-minute chart inside the free plan's time limit.
+bool momPeakNear  = false
+float atrPct      = na
+if barstate.islast and bar_index > 110
+    for j = 0 to 3
+        float mx = 0.0
+        for i = j to j + 99
+            mx := math.max(mx, math.abs(nz(sqMom[i])))
+        if math.abs(nz(sqMom[j])) >= mx and mx > 0
+            momPeakNear := true
+    int below = 0
+    for i = 1 to 100
+        if atrW[i] <= atrW
+            below += 1
+    atrPct := below
+bool momExhausted = (momPeakNear and not momStrong) or (wt1[1] > 53 and wtDn) or (wt1[1] < -53 and wtUp)
+bool volCompress  = sqzOn or (not na(atrPct) and atrPct <= 20)
 bool volExpand    = sqFired or (atrW > atrW[1] and high - low > 1.5 * atrW)
 
 // Displacement: a candle whose body is at least dispMult x ATR, closing in the outer quarter of
@@ -743,9 +761,8 @@ bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-100
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 
 float emaFast = ta.ema(close, ema1Len)
-plot(showEma and (not showFlow or flowEmaLn) ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 
-// ---------------------------------------------------------------- flow ribbon: momentum and volume pressure on the 21 EMA
+// ---------------------------------------------------------------- flow thickness: momentum and volume pressure on the 21 EMA
 // Volume pressure splits each candle's volume between buyers and sellers. On the live candle it is
 // tick based: every new piece of volume is counted as buying when the price ticked up and selling
 // when it ticked down (a flat tick keeps the last direction). Volume traded before the chart was
@@ -793,15 +810,18 @@ float flowAbs  = math.abs(flowScore)
 int   flowDir  = flowScore >= 0.1 ? 1 : flowScore <= -0.1 ? -1 : 0
 string flowWord = flowAbs >= 0.6 ? "strong" : flowAbs >= 0.3 ? "moderate" : "weak"
 string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -1 ? "Sellers in control, " + flowWord : "Mixed: no side in control"
-// One unbroken ribbon of constant width centred on the 21 EMA, coloured on a gradient by the
-// smoothed score: from the dim mixed colour to the full buyers or sellers colour, on a near-solid
-// fill with no edge lines, so the band reads as one piece.
-float flowHalf  = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth / 2 : na
-color flowEdge  = flowScore >= 0 ? color.from_gradient(flowScore, 0, 0.7, flowMid, flowBull) : color.from_gradient(flowScore, -0.7, 0, flowBear, flowMid)
-color flowCol   = color.new(flowEdge, 8)
-cloudA = plot(emaFast + flowHalf, "Flow ribbon top", na, display = display.none, editable = false)
-cloudB = plot(emaFast - flowHalf, "Flow ribbon bottom", na, display = display.none, editable = false)
-fill(cloudA, cloudB, flowCol, "Flow ribbon")
+// Thickness, not colour, carries the strength: TradingView paints each candle's slice of a fill in
+// one flat colour, so colour gradients step, but the band's edge is drawn as a straight line from
+// candle to candle and stays smooth. Buyers grow a band above the 21 EMA, sellers below it, each
+// solid at the line and fading outwards, and the band shrinks into the line when control changes.
+float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.min(math.abs(flowScore) / 0.7, 1.0) : na
+color flowEdge  = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol
+flowAnchor = plot(showFlow ? emaFast : na, "Flow anchor", na, display = display.none, editable = false)
+flowUpP    = plot(showFlow ? emaFast + (flowScore > 0 ? flowThick : 0.0) : na, "Buyers thickness edge", na, display = display.none, editable = false)
+flowDnP    = plot(showFlow ? emaFast - (flowScore < 0 ? flowThick : 0.0) : na, "Sellers thickness edge", na, display = display.none, editable = false)
+fill(flowUpP, flowAnchor, emaFast + nz(flowThick), emaFast, color.new(flowBull, 92), color.new(flowBull, 25), "Buyers thickness")
+fill(flowAnchor, flowDnP, emaFast, emaFast - nz(flowThick), color.new(flowBear, 25), color.new(flowBear, 92), "Sellers thickness")
+plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
@@ -998,7 +1018,7 @@ if barstate.islast
         r += 1
         row(r, "Momentum", momState, tc(momUp, not momUp))
         r += 1
-        row(r, "Flow", showFlow ? (flowDir == 1 ? "▲ " : flowDir == -1 ? "▼ " : "") + flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, "The ribbon on the 21 EMA: momentum and volume pressure together. Bright teal: buyers in control; bright amber: sellers in control; dim grey: no side in control.")
+        row(r, "Flow", showFlow ? (flowDir == 1 ? "▲ " : flowDir == -1 ? "▼ " : "") + flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, "The ribbon on the 21 EMA: momentum and volume pressure together. A band above the 21 EMA in sky blue: buyers in control; below it in coral: sellers in control; thicker is stronger; no band: no side in control.")
         r += 1
         float tkPct = tkUp + tkDn > 0 ? 100 * tkUp / (tkUp + tkDn) : na
         row(r, "Ticks this candle", na(tkPct) ? "Waiting for live ticks" : str.tostring(math.round(tkPct)) + "% buying, " + str.tostring(math.round(100 - tkPct)) + "% selling", na(tkPct) ? neutCol : tkPct >= 55 ? flowBull : tkPct <= 45 ? flowBear : tabText, "The live candle's volume, split by whether each trade ticked the price up or down, counted from when the chart was opened.")
