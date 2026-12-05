@@ -89,3 +89,34 @@ Seven tests. hypotheses_tested rises by 7, from 45,408 to 45,415 (recorded in
 research/README.md only). Nothing in the bot or the live alerts changes. A pass goes
 to Bradley as a proposal for a forward paper test; a fail stays on the desk as a
 reading aid, labelled untested or failed.
+
+## Results (run 5 Dec 2026, after the plan above was committed in bd993a5)
+
+**0 of 7 pass.** Nothing changes in the bot. On the desk these readings stay as a
+way of describing the chart, labelled as failed tests.
+
+The trend rule's own trades, for comparison: 720 trades in 2008-26, 60.1% won,
++0.182R a trade, profit factor 1.44, largest drawdown 12.2R (2008-15 +0.168R,
+2016-24 +0.156R, 2025-26 +0.332R; sealed 2004-07 +0.057R on 121 trades).
+
+| Filter | Kept | Kept avg R | Dropped avg R | p (bar 0.0083) | Why it failed |
+|---|---|---|---|---|---|
+| A1 momentum agrees and strengthening | 392 | +0.190 | +0.171 | 0.41 | no real difference; behind in 2016-24 and in 2004-07 |
+| A2 momentum not exhausted | 709 | +0.189 | -0.277 (11) | 0.050 | drops only 11 trades; misses the corrected bar |
+| A3 volatility not compressed | 480 | +0.176 | +0.192 | 0.58 | keeps the worse trades; 2004-07 reversed |
+| A4 displacement holding | 240 | +0.172 | +0.187 | 0.57 | keeps the worse trades; 2008-15 and 2004-07 reversed |
+| A5 conditions Aligned (6-7) | 35 | +0.292 | +0.176 | 0.27 | 35 trades, far short of 100; 2008-15 below average |
+| A6 conditions Partial or better (4+) | 515 | +0.161 | +0.234 | 0.80 | keeps the **worse** trades in every split |
+
+Part B, displacement continuation (679 trades in 2008-26): 45.5% won, +0.034R a
+trade, profit factor 1.07, total +23.3R, largest drawdown 46.9R, p = 0.46 on daily
+averages. By period: 2008-15 +0.102R, 2016-24 -0.087R (drawdown 44.5R), 2025-26
++0.284R (64 trades), sealed 2004-07 -0.081R (100 trades). Fail: not significant, PF
+below 1.1, negative in 2016-24 and 2004-07. It is far worse than the trend rule on
+every measure.
+
+Reading: the conditions grade does not sort good trend trades from bad ones; if
+anything a high grade picks slightly worse trades (A6), and the few "Aligned" ones
+are too rare to judge. Strong-candle continuation has no edge after costs, which
+fits round 54's small reversal after strong candles. hypotheses_tested rises by 7,
+from 45,408 to 45,415.
