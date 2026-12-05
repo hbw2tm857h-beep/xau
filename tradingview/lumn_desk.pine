@@ -180,6 +180,31 @@ atr14 = ta.sma(ta.tr(true), 14)
 tc(bool up, bool down) => up ? bullCol : down ? bearCol : neutCol
 TFMT = boldText ? text.format_bold : text.format_none
 CLEAR = color.new(PANEL, 100)
+// roughly one line of title text in price: 1.2% of the 300-candle range
+float textGap = nz((ta.highest(high, 300) - ta.lowest(low, 300)) * 0.012, atr14)
+
+// titles on the chart (BOS, CHoCH, EQH, EQL, sweeps) stack instead of overlapping: a new title
+// that would land on a recent one nearby is moved away from the price, above for titles drawn
+// above the price and below for titles drawn under it
+var midX = array.new_int()
+var midY = array.new_float()
+freeY(int x, float y, bool up) =>
+    float yy = y
+    if not na(textGap) and array.size(midX) > 0
+        for pass = 0 to 4
+            bool moved = false
+            for i = 0 to array.size(midX) - 1
+                if math.abs(array.get(midX, i) - x) <= 8 and math.abs(array.get(midY, i) - yy) < textGap
+                    yy := up ? array.get(midY, i) + textGap : array.get(midY, i) - textGap
+                    moved := true
+            if not moved
+                break
+    array.push(midX, x)
+    array.push(midY, yy)
+    if array.size(midX) > 40
+        array.shift(midX)
+        array.shift(midY)
+    yy
 
 // ---------------------------------------------------------------- the bot's daily trend (last completed day, no repainting)
 dailyTrend() =>
@@ -355,7 +380,7 @@ bool isChoch = false
 addEq(int x1, float p1, int x2, float p2, string txt) =>
     if showEq
         array.push(eqLines, line.new(x1, p1, x2, p2, color = eqCol, width = eqW, style = lineStyle(eqStyle)))
-        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), p2, txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = textSize(eqSz), text_formatting = TFMT))
+        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), freeY(math.round((x1 + x2) / 2.0), p2, txt == "EQH"), txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = textSize(eqSz), text_formatting = TFMT))
         if array.size(eqLines) > 6
             line.delete(array.shift(eqLines))
             label.delete(array.shift(eqLabels))
@@ -383,7 +408,7 @@ addBreak(int x1, float price, string kind, bool up) =>
         bool ch = kind == "CHoCH"
         color c = ch ? (chochByDir ? (up ? bullCol : bearCol) : chochCol) : bosCol
         array.push(breakLines, line.new(x1, price, bar_index, price, color = c, width = ch ? chochW : bosW, style = lineStyle(ch ? chochStyle : bosStyle)))
-        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), price, kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(ch ? chochSz : bosSz), text_formatting = TFMT))
+        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), freeY(math.round((x1 + bar_index) / 2.0), price, up), kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(ch ? chochSz : bosSz), text_formatting = TFMT))
         if array.size(breakLines) > history
             line.delete(array.shift(breakLines))
             label.delete(array.shift(breakLabels))
@@ -648,15 +673,39 @@ plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : co
 pdh = request.security(syminfo.tickerid, "D", high[1], lookahead = barmerge.lookahead_on)
 pdl = request.security(syminfo.tickerid, "D", low[1], lookahead = barmerge.lookahead_on)
 
+// ---------------------------------------------------------------- Asian and London sessions
+// The high and low of the latest session, or of the one in progress, and the candle it began on.
+sessionLevels(string ses) =>
+    var float sh = na
+    var float sl = na
+    var int   sx = na
+    bool inS = timeframe.isintraday and not na(time(timeframe.period, ses, "America/New_York"))
+    if inS and not inS[1]
+        sh := high
+        sl := low
+        sx := bar_index
+    else if inS
+        sh := math.max(sh, high)
+        sl := math.min(sl, low)
+    [sh, sl, sx, inS]
+[asiaHi, asiaLo, asiaX, asiaIn] = sessionLevels(asiaSes)
+[lonHi, lonLo, lonX, lonIn]     = sessionLevels(lonSes)
+
 // ---------------------------------------------------------------- liquidity sweeps: a wick through a level that closes back inside
 // Each level is marked once. The swing levels are the latest swing high and low not yet closed
-// through; the previous day's levels are read on intraday charts only.
+// through; the previous day's and the sessions' levels are read on intraday charts only, and a
+// session's levels only once it has ended. When one candle sweeps several, the title names the
+// most notable: the previous day, then London, then Asia, then the swing.
 var sweepLines  = array.new_line()
 var sweepLabels = array.new_label()
 var float sweptHi  = na
 var float sweptLo  = na
 var float sweptPdh = na
 var float sweptPdl = na
+var float sweptAsH = na
+var float sweptAsL = na
+var float sweptLnH = na
+var float sweptLnL = na
 var int   dayStart = na
 if timeframe.change("D")
     dayStart := bar_index
@@ -667,7 +716,7 @@ addSweep(int x1, float price, bool up, string what) =>
     if showSweep
         color c = up ? bearCol : bullCol
         array.push(sweepLines, line.new(x1, price, bar_index, price, color = c, width = 1, style = line.style_dotted))
-        array.push(sweepLabels, label.new(bar_index, up ? high : low, what, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(sweepSz), text_formatting = TFMT))
+        array.push(sweepLabels, label.new(bar_index, freeY(bar_index, up ? high : low, up), what, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(sweepSz), text_formatting = TFMT))
         if array.size(sweepLines) > keepSweep
             line.delete(array.shift(sweepLines))
             label.delete(array.shift(sweepLabels))
@@ -680,12 +729,21 @@ if not swHb and not na(swHp) and (na(sweptHi) or swHp != sweptHi) and high > swH
     hiWhat := "Sweep"
     hiLvl := swHp
     hiX := swHi
+if showAsia and not asiaIn and not na(asiaHi) and (na(sweptAsH) or asiaHi != sweptAsH) and high > asiaHi and close < asiaHi
+    sweptAsH := asiaHi
+    hiWhat := "Asia H sweep"
+    hiLvl := asiaHi
+    hiX := asiaX
+if showLon and not lonIn and not na(lonHi) and (na(sweptLnH) or lonHi != sweptLnH) and high > lonHi and close < lonHi
+    sweptLnH := lonHi
+    hiWhat := "London H sweep"
+    hiLvl := lonHi
+    hiX := lonX
 if timeframe.isintraday and not na(pdh) and not na(dayStart) and (na(sweptPdh) or pdh != sweptPdh) and high > pdh and close < pdh
     sweptPdh := pdh
     hiWhat := "PDH sweep"
-    if na(hiLvl) or pdh > hiLvl
-        hiLvl := pdh
-        hiX := dayStart
+    hiLvl := pdh
+    hiX := dayStart
 if hiWhat != ""
     sweepHigh := true
     addSweep(hiX, hiLvl, true, hiWhat)
@@ -698,49 +756,27 @@ if not swLb and not na(swLp) and (na(sweptLo) or swLp != sweptLo) and low < swLp
     loWhat := "Sweep"
     loLvl := swLp
     loX := swLi
+if showAsia and not asiaIn and not na(asiaLo) and (na(sweptAsL) or asiaLo != sweptAsL) and low < asiaLo and close > asiaLo
+    sweptAsL := asiaLo
+    loWhat := "Asia L sweep"
+    loLvl := asiaLo
+    loX := asiaX
+if showLon and not lonIn and not na(lonLo) and (na(sweptLnL) or lonLo != sweptLnL) and low < lonLo and close > lonLo
+    sweptLnL := lonLo
+    loWhat := "London L sweep"
+    loLvl := lonLo
+    loX := lonX
 if timeframe.isintraday and not na(pdl) and not na(dayStart) and (na(sweptPdl) or pdl != sweptPdl) and low < pdl and close > pdl
     sweptPdl := pdl
     loWhat := "PDL sweep"
-    if na(loLvl) or pdl < loLvl
-        loLvl := pdl
-        loX := dayStart
+    loLvl := pdl
+    loX := dayStart
 if loWhat != ""
     sweepLow := true
     addSweep(loX, loLvl, false, loWhat)
 bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-1000", "America/New_York"))
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 
-// Asian and London sessions: the high and low of the latest session (or the one in progress),
-// drawn from the session's start to the last candle and titled at the start.
-sessionLevels(string ses, string name, color c, bool show) =>
-    var float sh = na
-    var float sl = na
-    var int   sx = na
-    var line  hL = na
-    var line  lL = na
-    var label hT = na
-    var label lT = na
-    bool inS = timeframe.isintraday and not na(time(timeframe.period, ses, "America/New_York"))
-    if inS and not inS[1]
-        sh := high
-        sl := low
-        sx := bar_index
-    else if inS
-        sh := math.max(sh, high)
-        sl := math.min(sl, low)
-    if barstate.islast
-        line.delete(hL)
-        line.delete(lL)
-        label.delete(hT)
-        label.delete(lT)
-        if show and not na(sx)
-            hL := line.new(sx, sh, bar_index, sh, color = c, width = sesW, style = lineStyle(sesStyle))
-            lL := line.new(sx, sl, bar_index, sl, color = c, width = sesW, style = lineStyle(sesStyle))
-            hT := label.new(sx, sh, name + " H", style = label.style_label_down, color = CLEAR, textcolor = c, size = textSize(sesSz), text_formatting = TFMT)
-            lT := label.new(sx, sl, name + " L", style = label.style_label_up, color = CLEAR, textcolor = c, size = textSize(sesSz), text_formatting = TFMT)
-    [sh, sl]
-[asiaHi, asiaLo] = sessionLevels(asiaSes, "Asia", asiaCol, showAsia)
-[lonHi, lonLo]   = sessionLevels(lonSes, "London", lonCol, showLon)
 plot(showEma ? ta.ema(close, ema1Len) : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
@@ -758,6 +794,39 @@ var line pdhL = na
 var line pdlL = na
 var label pdhT = na
 var label pdlT = na
+var sesLines  = array.new_line()
+var sesTitles = array.new_label()
+
+sesDraw(float h, float l, int x, string name, color c) =>
+    array.push(sesLines, line.new(x, h, bar_index, h, color = c, width = sesW, style = lineStyle(sesStyle)))
+    array.push(sesLines, line.new(x, l, bar_index, l, color = c, width = sesW, style = lineStyle(sesStyle)))
+    array.push(sesTitles, label.new(bar_index + 3, h, name + " H   " + str.tostring(h, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = c, size = textSize(sesSz), text_formatting = TFMT))
+    array.push(sesTitles, label.new(bar_index + 3, l, name + " L   " + str.tostring(l, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = c, size = textSize(sesSz), text_formatting = TFMT))
+
+// The titles to the right of the last candle, in order of priority: a title that would sit on one
+// already placed moves right past it. A character is taken as about 0.8 of a candle wide.
+layoutRight(array<label> ls) =>
+    px = array.new_float()
+    py = array.new_float()
+    pw = array.new_float()
+    if array.size(ls) > 0
+        for l in ls
+            float x = label.get_x(l)
+            float y = label.get_y(l)
+            float w = str.length(label.get_text(l)) * 0.8 + 1
+            for pass = 0 to 15
+                bool hit = false
+                if array.size(px) > 0
+                    for j = 0 to array.size(px) - 1
+                        if math.abs(array.get(py, j) - y) < textGap and x < array.get(px, j) + array.get(pw, j) and array.get(px, j) < x + w
+                            x := array.get(px, j) + array.get(pw, j) + 1
+                            hit := true
+                if not hit
+                    break
+            label.set_x(l, int(math.round(x)))
+            array.push(px, x)
+            array.push(py, y)
+            array.push(pw, w)
 var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 2, 12, bgcolor = tabBg, border_width = 0, frame_width = 0)
 TS = textSize(tabSize)
 
@@ -787,6 +856,8 @@ if barstate.islast
     line.delete(f50)
     label.delete(f618L)
     label.delete(f50L)
+    f618L := na
+    f50L := na
     if dir != 0
         if showRange
             hiLine := line.new(hs, sH, bar_index, sH, color = rangeCol, width = rangeW)
@@ -811,11 +882,39 @@ if barstate.islast
     line.delete(pdlL)
     label.delete(pdhT)
     label.delete(pdlT)
+    pdhT := na
+    pdlT := na
     if showPd and not na(pdh) and timeframe.isintraday
         pdhL := line.new(bar_index - 1, pdh, bar_index, pdh, color = pdCol, width = pdW, style = lineStyle(pdStyle), extend = extend.both)
         pdlL := line.new(bar_index - 1, pdl, bar_index, pdl, color = pdCol, width = pdW, style = lineStyle(pdStyle), extend = extend.both)
         pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
         pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
+
+    // Asian and London session levels
+    while array.size(sesLines) > 0
+        line.delete(array.pop(sesLines))
+    while array.size(sesTitles) > 0
+        label.delete(array.pop(sesTitles))
+    if showAsia and not na(asiaX)
+        sesDraw(asiaHi, asiaLo, asiaX, "Asia", asiaCol)
+    if showLon and not na(lonX)
+        sesDraw(lonHi, lonLo, lonX, "London", lonCol)
+
+    // keep the titles on the right apart
+    array<label> rightL = array.new_label()
+    if not na(f618L)
+        array.push(rightL, f618L)
+    if not na(f50L)
+        array.push(rightL, f50L)
+    if not na(pdhT)
+        array.push(rightL, pdhT)
+    if not na(pdlT)
+        array.push(rightL, pdlT)
+    for l in sesTitles
+        array.push(rightL, l)
+    for l in srLabels_
+        array.push(rightL, l)
+    layoutRight(rightL)
 
     // the panel
     table.clear(tab, 0, 0, 1, 11)
