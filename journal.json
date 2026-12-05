@@ -1017,5 +1017,17 @@
     "r": 1.056,
     "sig_time": "2026-12-04T20:45:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "dir": -1,
+    "entry": 1495.14,
+    "entry_time": "2026-12-04T23:00:00+00:00",
+    "exit": 1339.88,
+    "exit_time": "2026-12-05T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "r": 0.985,
+    "sig_time": "2026-12-04T22:00:00+00:00",
+    "strategy": "eth_inside_day"
   }
 ]
