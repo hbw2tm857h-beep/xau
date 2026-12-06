@@ -1241,7 +1241,7 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
 var stLines  = array.new_line()
 var stLabels = array.new_label()
 var box orBox = na
-var box rgBox = na
+var rgFills = array.new_linefill()
 // worked out once per new candle (varip, so a live tick does not redo it)
 varip int   nxSeen = 0
 varip float rgU90 = na
@@ -1249,7 +1249,6 @@ varip float rgD90 = na
 varip float rgU50 = na
 varip float rgD50 = na
 varip float rgTest = na
-var box rgIn = na
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1425,8 +1424,9 @@ if barstate.islast
     // what happened to within about 3 points; research/DESK_OUTLOOK.md). How far price usually
     // travels over the next rgH candles: the 50th and 90th percentiles of the highest high and
     // lowest low reached, in ATR, from this chart's own history, checked on its last 30%.
-    box.delete(rgBox)
-    box.delete(rgIn)
+    for f in rgFills
+        linefill.delete(f)
+    array.clear(rgFills)
     if not na(lqUpP) and not na(lqDnP) and lqUpP > close and lqDnP < close
         nxPUp := (close - lqDnP) / (lqUpP - lqDnP)
     int nxN = array.size(nxUpA)
@@ -1445,18 +1445,38 @@ if barstate.islast
             if array.get(nxUpA, k) <= tu and array.get(nxDnA, k) <= td
                 inside += 1
         rgTest := nxN - cut - rgH > 0 ? inside / float(nxN - cut - rgH) : na
+    // drawn as a measuring bracket ahead of price: hairline rails at the 90% reach up and down with
+    // open corner ticks, and a quiet band for the median reach; the two pools of stops are short ticks
+    // across it, the likelier one in its colour and thicker, the other grey
     float a0 = nz(atr14)
+    int   bx0 = bar_index + 2
+    int   bx1 = bar_index + 2 + rgH
+    color rim = color.new(SILVER, 45)
     if showNxRng and a0 > 0 and not na(rgU90)
-        rgBox := box.new(bar_index + 1, close + rgU90 * a0, bar_index + rgH, close - rgD90 * a0, border_color = color.new(SILVER, 55), border_width = 1, border_style = line.style_dotted, bgcolor = color.new(SILVER, 93))
-        rgIn  := box.new(bar_index + 1, close + rgU50 * a0, bar_index + rgH, close - rgD50 * a0, border_color = color.new(SILVER, 75), border_width = 1, bgcolor = color.new(SILVER, 86))
-    // the race, written beside the two pools on the right
+        float hi90 = close + rgU90 * a0
+        float lo90 = close - rgD90 * a0
+        array.push(stLines, line.new(bx0, hi90, bx1, hi90, color = rim))
+        array.push(stLines, line.new(bx0, lo90, bx1, lo90, color = rim))
+        // open corner ticks at both ends, so the two rails read as a range, not a box
+        float tk = (hi90 - lo90) * 0.06
+        array.push(stLines, line.new(bx0, hi90, bx0, hi90 - tk, color = rim))
+        array.push(stLines, line.new(bx0, lo90, bx0, lo90 + tk, color = rim))
+        array.push(stLines, line.new(bx1, hi90, bx1, hi90 - tk, color = rim))
+        array.push(stLines, line.new(bx1, lo90, bx1, lo90 + tk, color = rim))
+        // the median reach as a quiet band with no edges
+        line m1 = line.new(bx0, close + rgU50 * a0, bx1, close + rgU50 * a0, color = CLEAR)
+        line m2 = line.new(bx0, close - rgD50 * a0, bx1, close - rgD50 * a0, color = CLEAR)
+        array.push(stLines, m1)
+        array.push(stLines, m2)
+        array.push(rgFills, linefill.new(m1, m2, color.new(SILVER, 84)))
     if showRace and not na(nxPUp)
-        label ru = label.new(bar_index + 3, lqUpP, "   " + str.tostring(math.round(nxPUp * 100)) + "% first", style = label.style_label_left, color = CLEAR, textcolor = color.new(flowBull, 0), size = textSize(pdSz), text_formatting = text.format_bold, tooltip = lqUpN + " " + str.tostring(lqUpP, "#,##0.00") + ": the chance it is reached before " + lqDnN)
-        label rd = label.new(bar_index + 3, lqDnP, "   " + str.tostring(math.round((1 - nxPUp) * 100)) + "% first", style = label.style_label_left, color = CLEAR, textcolor = color.new(flowBear, 0), size = textSize(pdSz), text_formatting = text.format_bold, tooltip = lqDnN + " " + str.tostring(lqDnP, "#,##0.00") + ": the chance it is reached before " + lqUpN)
-        array.push(stLabels, ru)
-        array.push(stLabels, rd)
-        array.push(rightStory, ru)
-        array.push(rightStory, rd)
+        bool upMore = nxPUp >= 0.5
+        color cu = upMore ? flowBull : color.new(SILVER, 40)
+        color cd = upMore ? color.new(SILVER, 40) : flowBear
+        // no text beside them (it would collide with the channel titles); the chances are in the
+        // panel's Next row
+        array.push(stLines, line.new(bx0, lqUpP, bx1, lqUpP, color = cu, width = upMore ? 3 : 1))
+        array.push(stLines, line.new(bx0, lqDnP, bx1, lqDnP, color = cd, width = upMore ? 1 : 3))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
