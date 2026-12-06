@@ -165,7 +165,7 @@ pdW      = input.int(2, "PDH and PDL line width", minval = 1, maxval = 4, group 
 srLblSz  = input.string("Small", "Channel price label size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
 boldText = input.bool(false, "Bold titles everywhere", group = G_MK, display = display.none)
 
-htfAuto  = input.bool(true, "Pick the higher timeframe automatically", group = G_TAB, tooltip = "The next timeframe up from the chart: 1h below 1h, 4h on 1h, daily on 4h, weekly on daily. When off, the timeframe set above is used, unless it is not higher than the chart's.", display = display.none)
+htfAuto  = input.bool(true, "Pick the higher timeframe automatically", group = G_TAB, tooltip = "The next timeframe up from the chart: 1h below 1h, 4h on 1h, daily on 4h, weekly on daily, monthly on weekly. When off, the timeframe set above is used, unless it is not higher than the chart's.", display = display.none)
 keepHist = input.bool(false, "Keep spent gaps and order blocks, faded", group = G_ZONE, tooltip = "Without this, a gap or order block disappears once it is spent, so the chart's history shows only the zones that held.", display = display.none)
 histKeep = input.int(20, "Faded zones kept", minval = 1, maxval = 60, group = G_ZONE, display = display.none)
 G_INT = "Momentum, displacement and conditions"
@@ -220,7 +220,7 @@ retire(box b) =>
 
 // the higher timeframe for structure is always above the chart's own
 int    chartSec = timeframe.in_seconds()
-string autoTf   = chartSec < 3600 ? "60" : chartSec < 14400 ? "240" : chartSec < 86400 ? "D" : "W"
+string autoTf   = chartSec < 3600 ? "60" : chartSec < 14400 ? "240" : chartSec < 86400 ? "D" : chartSec < 604800 ? "W" : "M"
 string htfUse   = htfAuto or timeframe.in_seconds(htf) <= chartSec ? autoTf : htf
 // roughly one line of title text in price: 1.2% of the 300-candle range
 // the 300-candle high and low, shared with the channel width so the window is worked out once
@@ -822,7 +822,13 @@ plotshape(showDisp and dispBear, "Bearish displacement", shape.triangledown, loc
 [stLine, stDir] = ta.supertrend(stFactor, stAtr)
 plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : color.new(bearCol, 20), 3, plot.style_linebr, display = display.pane)
 // previous day's high, low and close, and the average daily range of the 14 days before today
-[pdh, pdl, pdc, adr] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1], ta.sma(high - low, 14)[1]], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
+[pdh0, pdl0, pdc0, adr] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1], ta.sma(high - low, 14)[1]], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
+// the previous day's levels only mean something on charts of a day or less; on weekly and
+// monthly charts a daily request returns a day inside the candle, so they are left out there
+bool  pdOk = timeframe.in_seconds() <= 86400
+float pdh  = pdOk ? pdh0 : na
+float pdl  = pdOk ? pdl0 : na
+float pdc  = pdOk ? pdc0 : na
 
 bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-1000", "America/New_York"))
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
