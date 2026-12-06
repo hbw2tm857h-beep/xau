@@ -1248,10 +1248,10 @@ var box orBox = na
 
 // a likely-reach channel of today's map, drawn like the desk's other channels: one band from
 // today's high (or low) to its 80% cap, extending right from the last candle, with a thin edge and
-// just the chance as text; the cap's price is in the panel's Today row
+// two short lines of text: the chance of a new high (or low) today, and where 8 days in 10 stopped
 dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float atrNow) =>
     color c = up ? bullCol : bearCol
-    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(c, 86), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = c, text_size = size.small, text_formatting = text.format_bold, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top))
+    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(c, 86), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "% chance of a new " + (up ? "high" : "low") + " today\n8 in 10 days stopped " + (up ? "below " : "above ") + str.tostring(cap, "#,##0.##"), text_color = c, text_size = size.small, text_formatting = text.format_bold, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top))
     array.push(ls, line.new(x0, edge, x1, edge, color = color.new(c, 30), extend = extend.right))
 
 // does any zone in the list overlap the range from lo to hi?
