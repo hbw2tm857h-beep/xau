@@ -1255,7 +1255,7 @@ dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array
     color base = up ? gapBull : gapBear
     color c    = up ? bullCol : bearCol
     float tr   = color.t(base) + (100 - color.t(base)) * math.max(0.0, math.min(1.0, (0.9 - p) / 0.4)) * 0.75
-    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)), text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
     array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2, extend = extend.right))
     array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
 
