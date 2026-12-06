@@ -1196,6 +1196,9 @@ dmLive(float edge, float mid, float cap, bool up, int at, float ext, float p, fl
         array.push(bs, box.new(at, math.max(edge, trav), x1, math.min(edge, trav), border_color = color.new(c, 100), bgcolor = color.new(GREY, 90), extend = extend.right))
     if trav != capD
         array.push(bs, box.new(at, math.max(trav, capD), x1, math.min(trav, capD), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+        // one quiet caption that says what the zone means, small and faded so it never competes
+        // with the title; it sits along the zone's near side and wraps inside it
+        array.push(bs, box.new(at, math.max(trav, capD), x1, math.min(trav, capD), border_color = color.new(c, 100), bgcolor = color.new(c, 100), extend = extend.right, text = "chance of a new " + (up ? "high" : "low") + " today  ·  line: typical stop  ·  dots: 8 in 10 stopped before", text_color = color.new(up ? fvgBullLn : fvgBearLn, 55), text_size = size.tiny, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top, text_wrap = text.wrap_auto))
     array.push(ls, line.new(at, edge, x1, edge, color = broke ? color.new(c, 40) : c, width = broke ? 1 : 2, style = broke ? line.style_dashed : line.style_solid, extend = extend.right))
     if up ? (mid < capD) : (mid > capD)
         array.push(ls, line.new(at, mid, x1, mid, color = midDone ? color.new(GREY, 30) : color.new(c, 10), style = midDone ? line.style_dashed : line.style_solid, extend = extend.right))
