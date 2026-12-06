@@ -21,7 +21,7 @@
 //     probability, and it never overrides the daily trend.
 //   * Flow thickness on the 21 EMA: momentum and volume pressure, their direction and strength.
 //   * The story panel: the market read in plain sentences, one line per chapter (context,
-//     regime, structure, participation, liquidity, price action), and the close that would change it. It
+//     regime, structure, participation, liquidity, price action), the close that would change it and the nearest levels. It
 //     describes the chart; it is not a trade signal.
 // Colours follow Bradley's own TradingView settings.
 
@@ -120,7 +120,7 @@ stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, d
 showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
 
 G_TAB = "Panel"
-tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, regime, structure, participation, liquidity, price action), the level that would change it and today's forecast. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
+tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, regime, structure, participation, liquidity, price action), the level that would change it and the nearest price levels above and below. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
 htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB, display = display.none)
 tabPos   = input.string("Bottom right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Tiny", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
@@ -175,7 +175,6 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showDay    = input.bool(true, "Today's map: mark where price is likely to reach today", group = G_STY, display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -1021,78 +1020,6 @@ fill(flowDnIn, flowDnOut, color.new(flowBear, 40), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
-// Today's map. For each sixth of the trading day, the range used so far (in quarters of the 14-day
-// average daily range, ADR, capped at 5) and where price sits in today's range (thirds): the share
-// of days whose high and whose low were already in, and the 80th percentile of how much further
-// each went (in ADR). From hourly gold 2008-2026 and bitcoin, 108 groups of at least 30 days each
-// (research/desk_daymap.py, research/DESK_DAYMAP.md). Scored on the last 30 percent of the data it
-// never saw: the chance the high is already in had a Brier score of 0.14 (gold) and 0.15 (bitcoin)
-// against 0.25 for one flat rate, matched what happened to within about 3 points, and the 80 percent
-// room held 82-86 percent of the time.
-var DM_PUP = array.from(0.193, 0.131, 0.054, 0.383, 0.262, 0.093, 0.534, 0.395, 0.141, 0.691, 0.384, 0.078, 0.618, 0.491, 0.191, 0.717, 0.686, 0.277, 0.308, 0.202, 0.088, 0.467, 0.303, 0.107, 0.615, 0.386, 0.129, 0.772, 0.456, 0.155, 0.783, 0.702, 0.139, 0.828, 0.694, 0.284, 0.407, 0.253, 0.102, 0.554, 0.356, 0.141, 0.707, 0.451, 0.161, 0.840, 0.597, 0.202, 0.861, 0.660, 0.194, 0.927, 0.768, 0.296, 0.516, 0.363, 0.167, 0.673, 0.489, 0.214, 0.781, 0.585, 0.243, 0.900, 0.704, 0.297, 0.938, 0.719, 0.286, 0.968, 0.873, 0.334, 0.913, 0.657, 0.406, 0.894, 0.766, 0.425, 0.945, 0.848, 0.487, 0.980, 0.911, 0.517, 0.990, 0.940, 0.504, 0.997, 0.951, 0.518, 1.000, 0.935, 0.750, 0.991, 0.959, 0.757, 0.994, 0.978, 0.832, 0.999, 0.985, 0.842, 1.000, 0.996, 0.833, 1.000, 0.997, 0.831)
-var DM_PDN = array.from(0.055, 0.132, 0.209, 0.097, 0.244, 0.402, 0.155, 0.362, 0.571, 0.152, 0.493, 0.787, 0.200, 0.509, 0.618, 0.304, 0.514, 0.754, 0.078, 0.208, 0.352, 0.109, 0.268, 0.473, 0.160, 0.441, 0.682, 0.193, 0.521, 0.743, 0.190, 0.460, 0.771, 0.301, 0.605, 0.839, 0.096, 0.291, 0.434, 0.136, 0.333, 0.536, 0.166, 0.478, 0.740, 0.202, 0.544, 0.825, 0.285, 0.560, 0.879, 0.305, 0.701, 0.896, 0.149, 0.442, 0.605, 0.188, 0.442, 0.657, 0.248, 0.595, 0.807, 0.272, 0.680, 0.885, 0.326, 0.798, 0.929, 0.358, 0.771, 0.938, 0.370, 0.613, 0.768, 0.460, 0.733, 0.900, 0.483, 0.853, 0.949, 0.538, 0.887, 0.975, 0.562, 0.899, 0.982, 0.564, 0.920, 0.987, 0.462, 0.922, 0.950, 0.760, 0.925, 0.977, 0.828, 0.980, 0.994, 0.854, 0.987, 0.999, 0.856, 0.987, 1.000, 0.861, 0.990, 0.999)
-var DM_U80 = array.from(0.616, 0.639, 0.694, 0.478, 0.626, 0.689, 0.396, 0.598, 0.828, 0.252, 0.625, 1.023, 0.376, 0.542, 1.223, 0.152, 0.525, 1.286, 0.447, 0.521, 0.612, 0.381, 0.515, 0.637, 0.288, 0.468, 0.640, 0.073, 0.519, 0.839, 0.052, 0.178, 0.842, 0.000, 0.419, 1.009, 0.360, 0.421, 0.507, 0.288, 0.409, 0.542, 0.160, 0.388, 0.555, 0.000, 0.322, 0.589, 0.000, 0.323, 0.666, 0.000, 0.153, 0.971, 0.196, 0.327, 0.313, 0.150, 0.270, 0.411, 0.028, 0.241, 0.423, 0.000, 0.125, 0.393, 0.000, 0.145, 0.492, 0.000, 0.000, 0.589, 0.000, 0.095, 0.135, 0.000, 0.039, 0.182, 0.000, 0.000, 0.156, 0.000, 0.000, 0.162, 0.000, 0.000, 0.197, 0.000, 0.000, 0.258, 0.000, 0.000, 0.005, 0.000, 0.000, 0.020, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-var DM_D80 = array.from(0.691, 0.652, 0.627, 0.739, 0.659, 0.491, 0.860, 0.671, 0.367, 0.931, 0.449, 0.078, 0.645, 0.465, 0.352, 1.304, 0.926, 0.637, 0.628, 0.555, 0.435, 0.681, 0.548, 0.388, 0.717, 0.523, 0.206, 0.729, 0.408, 0.136, 0.632, 0.533, 0.075, 1.304, 0.801, 0.000, 0.514, 0.416, 0.307, 0.574, 0.471, 0.295, 0.618, 0.392, 0.089, 0.620, 0.408, 0.000, 0.704, 0.459, 0.000, 1.126, 0.420, 0.000, 0.304, 0.283, 0.135, 0.457, 0.312, 0.180, 0.447, 0.247, 0.000, 0.487, 0.198, 0.000, 0.461, 0.006, 0.000, 0.679, 0.125, 0.000, 0.079, 0.130, 0.041, 0.186, 0.078, 0.000, 0.192, 0.000, 0.000, 0.171, 0.000, 0.000, 0.186, 0.000, 0.000, 0.227, 0.000, 0.000, 0.040, 0.000, 0.000, 0.038, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
-// where price most typically stops once today's high (low) breaks: the median of the further
-// move among the days whose high (low) was not yet in, in ADR (research/desk_daymap.py,
-// median_stop; held out, 49% of breakout highs and 51% of lows stopped short of it)
-var DM_U50 = array.from(0.325, 0.318, 0.326, 0.312, 0.352, 0.361, 0.343, 0.359, 0.415, 0.322, 0.378, 0.475, 0.654, 0.380, 0.529, 0.478, 0.548, 0.565, 0.267, 0.284, 0.285, 0.275, 0.303, 0.320, 0.296, 0.319, 0.342, 0.290, 0.375, 0.417, 0.531, 0.380, 0.436, 0.584, 0.583, 0.482, 0.231, 0.240, 0.253, 0.252, 0.250, 0.271, 0.261, 0.277, 0.283, 0.265, 0.322, 0.287, 0.378, 0.405, 0.380, 0.102, 0.727, 0.429, 0.159, 0.186, 0.163, 0.206, 0.201, 0.224, 0.216, 0.228, 0.217, 0.270, 0.216, 0.223, 0.342, 0.294, 0.268, 0.152, 0.398, 0.351, 0.212, 0.107, 0.052, 0.140, 0.132, 0.115, 0.184, 0.159, 0.118, 0.224, 0.160, 0.119, 0.276, 0.191, 0.145, 0.337, 0.188, 0.195, 0.270, 0.054, 0.041, 0.085, 0.084, 0.074, 0.064, 0.136, 0.078, 0.064, 0.135, 0.063, 0.270, 0.275, 0.065, 0.270, 0.079, 0.123)
-var DM_D50 = array.from(0.328, 0.322, 0.334, 0.366, 0.355, 0.331, 0.418, 0.405, 0.351, 0.546, 0.363, 0.291, 0.358, 0.455, 0.353, 0.468, 0.701, 1.068, 0.294, 0.290, 0.266, 0.362, 0.310, 0.282, 0.356, 0.330, 0.310, 0.430, 0.317, 0.319, 0.339, 0.444, 0.350, 0.918, 0.872, 0.647, 0.230, 0.219, 0.206, 0.294, 0.283, 0.243, 0.319, 0.314, 0.252, 0.335, 0.317, 0.265, 0.397, 0.350, 0.291, 0.574, 0.568, 0.409, 0.161, 0.196, 0.141, 0.224, 0.210, 0.215, 0.245, 0.244, 0.235, 0.279, 0.280, 0.223, 0.255, 0.262, 0.233, 0.403, 0.489, 0.315, 0.040, 0.133, 0.297, 0.139, 0.156, 0.192, 0.143, 0.170, 0.180, 0.143, 0.203, 0.166, 0.158, 0.228, 0.540, 0.202, 0.283, 0.489, 0.030, 0.075, 0.153, 0.103, 0.122, 0.081, 0.082, 0.134, 0.115, 0.076, 0.144, 0.352, 0.084, 0.140, 0.290, 0.129, 0.406, 0.489)
-var int sesStartT = na
-if newSes
-    sesStartT := time
-
-// Today's map on every candle, so each day's forecast zone can be anchored and kept. The zone is
-// anchored the first time a side passes 50% in the day: its edge (the day's high or low then), the
-// line where half of breakouts stopped and the 80% cap stay fixed for the day, so the day can be
-// seen filling it in. It re-anchors only if the other side takes over before the edge has broken.
-// At the day's end the zone is kept with whether price reached its halfway line.
-int dmIxB = na
-if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
-    float frB = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
-    float posB = sesHi > sesLo ? (close - sesLo) / (sesHi - sesLo) : 0.5
-    dmIxB := math.min(int(frB * 6), 5) * 18 + math.min(int((sesHi - sesLo) / adr * 4), 5) * 3 + math.min(int(math.max(posB, 0.0) * 3), 2)
-var float aEdge = na
-var float aMid  = na
-var float aCap  = na
-var bool  aUp   = true
-var int   aAt   = na
-var hEdge = array.new_float()
-var hMid  = array.new_float()
-var hCap  = array.new_float()
-var hUp   = array.new_bool()
-var hFrom = array.new_int()
-var hTo   = array.new_int()
-var hHit  = array.new_bool()
-if newSes and not na(aEdge)
-    array.push(hEdge, aEdge)
-    array.push(hMid, aMid)
-    array.push(hCap, aCap)
-    array.push(hUp, aUp)
-    array.push(hFrom, aAt)
-    array.push(hTo, bar_index - 1)
-    array.push(hHit, aUp ? (sesHi[1] >= aMid) : (sesLo[1] <= aMid))
-    if array.size(hEdge) > 8
-        array.shift(hEdge)
-        array.shift(hMid)
-        array.shift(hCap)
-        array.shift(hUp)
-        array.shift(hFrom)
-        array.shift(hTo)
-        array.shift(hHit)
-    aEdge := na
-if not na(dmIxB)
-    float nh = 1 - array.get(DM_PUP, dmIxB)
-    float nl = 1 - array.get(DM_PDN, dmIxB)
-    bool  upS = nh >= nl
-    bool  broke = not na(aEdge) and (aUp ? (sesHi > aEdge) : (sesLo < aEdge))
-    if (upS ? nh : nl) >= 0.5 and (na(aEdge) or (upS != aUp and not broke))
-        aUp   := upS
-        aEdge := upS ? sesHi : sesLo
-        aMid  := upS ? sesHi + array.get(DM_U50, dmIxB) * adr : sesLo - array.get(DM_D50, dmIxB) * adr
-        aCap  := upS ? sesHi + array.get(DM_U80, dmIxB) * adr : sesLo - array.get(DM_D80, dmIxB) * adr
-        aAt   := bar_index
-
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
 
@@ -1173,46 +1100,7 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
         array.push(lb, t)
         array.push(right, t)
 var stLines  = array.new_line()
-var dmBoxes  = array.new_box()
-var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
-
-// today's forecast zone, drawn like a fair value gap and filled in like one being traded into: the
-// gap colour where price has not been yet, the "traded into" grey for the part already travelled
-// past the edge, a solid edge that turns dashed once broken, a thin halfway line (half of breakouts
-// stopped short of it) that turns grey and dashed once reached, a dotted 80% cap, and the live
-// chance of a further new high (low) as the title
-dmLive(float edge, float mid, float cap, bool up, int at, float ext, float p, float wTop, float wBot, array<box> bs, array<line> ls) =>
-    color c    = up ? bullCol : bearCol
-    color base = up ? gapBull : gapBear
-    float capD = up ? math.min(cap, wTop) : math.max(cap, wBot)
-    bool  broke   = up ? (ext > edge) : (ext < edge)
-    bool  midDone = up ? (ext >= mid) : (ext <= mid)
-    float trav = up ? math.min(math.max(ext, edge), capD) : math.max(math.min(ext, edge), capD)
-    int   x1   = bar_index + 1
-    // 70% see-through at a 50% chance down to 50% at 90% or more: noticeable, never covering the candles
-    float tr   = 70 - 20 * math.max(0.0, math.min(1.0, (p - 0.5) / 0.4))
-    if broke
-        array.push(bs, box.new(at, math.max(edge, trav), x1, math.min(edge, trav), border_color = color.new(c, 100), bgcolor = color.new(GREY, 90), extend = extend.right))
-    if trav != capD
-        array.push(bs, box.new(at, math.max(trav, capD), x1, math.min(trav, capD), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
-        // one quiet caption that says what the zone means, small and faded so it never competes
-        // with the title; it sits along the zone's near side and wraps inside it
-        array.push(bs, box.new(at, math.max(trav, capD), x1, math.min(trav, capD), border_color = color.new(c, 100), bgcolor = color.new(c, 100), extend = extend.right, text = "chance of a new " + (up ? "high" : "low") + " today  ·  line: typical stop  ·  dots: 8 in 10 stopped before", text_color = color.new(up ? fvgBullLn : fvgBearLn, 55), text_size = size.tiny, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top, text_wrap = text.wrap_auto))
-    array.push(ls, line.new(at, edge, x1, edge, color = broke ? color.new(c, 40) : c, width = broke ? 1 : 2, style = broke ? line.style_dashed : line.style_solid, extend = extend.right))
-    if up ? (mid < capD) : (mid > capD)
-        array.push(ls, line.new(at, mid, x1, mid, color = midDone ? color.new(GREY, 30) : color.new(c, 10), style = midDone ? line.style_dashed : line.style_solid, extend = extend.right))
-    array.push(ls, line.new(at, capD, x1, capD, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
-
-// an earlier day's zone, kept faintly as a track record: filled if price reached its halfway line
-// that day, hollow if it did not
-dmPast(float edge, float mid, float cap, bool up, int x0, int x2, bool hit, float wTop, float wBot, array<box> bs, array<line> ls) =>
-    color c = up ? bullCol : bearCol
-    float capD = up ? math.min(cap, wTop) : math.max(cap, wBot)
-    if (up ? (edge < wTop) : (edge > wBot)) and bar_index - x0 < 2900
-        array.push(bs, box.new(x0, math.max(edge, capD), x2, math.min(edge, capD), border_color = hit ? color.new(c, 100) : color.new(c, 70), border_style = line.style_dotted, bgcolor = hit ? color.new(c, 94) : color.new(c, 100)))
-        if up ? (mid < capD) : (mid > capD)
-            array.push(ls, line.new(x0, mid, x2, mid, color = color.new(c, 70)))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1222,6 +1110,33 @@ touches(array<box> bs, float hi, float lo) =>
             if hi >= box.get_bottom(b) and lo <= box.get_top(b)
                 hit := true
     hit
+// the levels row: collect named prices, then the two nearest on one side of price, closest first
+addLv(array<float> ps, array<string> ns, float p, string n) =>
+    if not na(p)
+        array.push(ps, p)
+        array.push(ns, n)
+nearLv(array<float> ps, array<string> ns, float c, bool above) =>
+    float b1 = na
+    string n1 = ""
+    float b2 = na
+    string n2 = ""
+    if array.size(ps) > 0
+        for i = 0 to array.size(ps) - 1
+            float p = array.get(ps, i)
+            float d = above ? p - c : c - p
+            if d > 0
+                if na(b1) or d < (above ? b1 - c : c - b1)
+                    b2 := b1
+                    n2 := n1
+                    b1 := p
+                    n1 := array.get(ns, i)
+                else if p != b1 and (na(b2) or d < (above ? b2 - c : c - b2))
+                    b2 := p
+                    n2 := array.get(ns, i)
+    string s = na(b1) ? "" : n1 + " " + str.tostring(b1, format.mintick)
+    if not na(b2)
+        s += "  ·  " + n2 + " " + str.tostring(b2, format.mintick)
+    s
 storyRow(int r, string chapter, string chip, color c, string sentence, string tip, color bg = na) =>
     cellAt(0, r, chapter, tabName, bg, text.align_left, tip)
     cellAt(1, r, chip, c, color.new(c, 84), text.align_center, tip, true)
@@ -1280,10 +1195,6 @@ if barstate.islast
         pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
 
     float  mmPx = na
-    float  dmPUp = na
-    float  dmPDn = na
-    float  dmU80 = na
-    float  dmD80 = na
     string dvH = ""
     string dvL = ""
     string lqUpN = na
@@ -1361,38 +1272,6 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // today's map: the chance that today's high and low are exceeded before the day ends, from the
-    // table above, and the areas price is likely to reach marked on the chart
-    for b in dmBoxes
-        box.delete(b)
-    array.clear(dmBoxes)
-    for pl in dmPolys
-        polyline.delete(pl)
-    array.clear(dmPolys)
-    if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
-        float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
-        int fbk = math.min(int(fr * 6), 5)
-        int ubk = math.min(int((sesHi - sesLo) / adr * 4), 5)
-        float pos = sesHi > sesLo ? (close - sesLo) / (sesHi - sesLo) : 0.5
-        int pbk = math.min(int(math.max(pos, 0.0) * 3), 2)
-        int ix = fbk * 18 + ubk * 3 + pbk
-        dmPUp := array.get(DM_PUP, ix)
-        dmPDn := array.get(DM_PDN, ix)
-        dmU80 := array.get(DM_U80, ix)
-        dmD80 := array.get(DM_D80, ix)
-        float u50 = array.get(DM_U50, ix)
-        float d50 = array.get(DM_D50, ix)
-        if showDay
-            // today's zone, anchored for the day and filled in like a fair value gap being traded
-            // into, and the zones of earlier days kept faintly as a track record. Kept inside the
-            // recent price window so the chart never has to zoom out.
-            float wTop = hi300 + 0.25 * (hi300 - lo300)
-            float wBot = lo300 - 0.25 * (hi300 - lo300)
-            for k = 0 to array.size(hEdge) - 1
-                if array.size(hEdge) > 0
-                    dmPast(array.get(hEdge, k), array.get(hMid, k), array.get(hCap, k), array.get(hUp, k), array.get(hFrom, k), array.get(hTo, k), array.get(hHit, k), wTop, wBot, dmBoxes, stLines)
-            if not na(aEdge) and not na(aAt)
-                dmLive(aEdge, aMid, aCap, aUp, aAt, aUp ? sesHi : sesLo, aUp ? 1 - dmPUp : 1 - dmPDn, wTop, wBot, dmBoxes, stLines)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1578,16 +1457,30 @@ if barstate.islast
             else
                 storyRow(8, "Turns", "Forming", neutCol, "No structure yet", "", TURNBG)
 
-            // today: which side of today's range is still likely to be extended
-            if not na(dmPUp)
-                float nh = 1 - dmPUp
-                float nl = 1 - dmPDn
-                string chipT = nh >= 0.5 and nl >= 0.5 ? "Both open" : nl - nh >= 0.15 ? "▼ Low ahead" : nh - nl >= 0.15 ? "▲ High ahead" : nh < 0.2 and nl < 0.2 ? "Range set" : "Even"
-                color chipC = nl - nh >= 0.15 ? bearCol : nh - nl >= 0.15 ? bullCol : neutCol
-                string dtx = "New high " + str.tostring(math.round(nh * 100)) + "%  ·  new low " + str.tostring(math.round(nl * 100)) + "%  ·  caps " + fmt(sesHi + dmU80 * adr) + " / " + fmt(sesLo - dmD80 * adr)
-                storyRow(9, "Today", chipT, chipC, dtx, "Before the trading day ends: the chance that today's high (" + fmt(sesHi) + ") is exceeded and that today's low (" + fmt(sesLo) + ") is broken, and the 80% caps (8 days in 10 like this one went no further). Read from the time of day, how much of the usual daily range is used and where price sits in today's range. From hourly gold 2008-2026 and bitcoin, scored on the last 30% it never saw: Brier 0.14 (gold) and 0.15 (bitcoin) against 0.25 for one flat rate, chances within about 3 points of what happened, caps held 82-86% of the time. Calibrated on hourly data.")
-            else
-                storyRow(9, "Today", "Intraday", neutCol, "Read on intraday charts", "")
+            // levels: the nearest marked prices above and below, closest first, so the map on the
+            // chart can be read as numbers without hunting for its titles
+            array<float>  lvP = array.new_float()
+            array<string> lvN = array.new_string()
+            addLv(lvP, lvN, pdh, "PDH")
+            addLv(lvP, lvN, pdl, "PDL")
+            addLv(lvP, lvN, pwh, "PWH")
+            addLv(lvP, lvN, pwl, "PWL")
+            addLv(lvP, lvN, wOpen, "WO")
+            addLv(lvP, lvN, mOpen, "MO")
+            addLv(lvP, lvN, eqhP, "EQH")
+            addLv(lvP, lvN, eqlP, "EQL")
+            if dir != 0
+                addLv(lvP, lvN, sH, "Structure high")
+                addLv(lvP, lvN, sL, "Structure low")
+            addLv(lvP, lvN, turnAt, "Turn")
+            addLv(lvP, lvN, mmPx, "MM")
+            if shown > 0
+                for x = 0 to shown - 1
+                    addLv(lvP, lvN, array.get(chTop, x), "S/R")
+                    addLv(lvP, lvN, array.get(chBot, x), "S/R")
+            string lvUp = nearLv(lvP, lvN, close, true)
+            string lvDn = nearLv(lvP, lvN, close, false)
+            storyRow(9, "Levels", fmt(close), TEXT, "▲ " + (lvUp == "" ? "nothing marked" : lvUp) + "   ▼ " + (lvDn == "" ? "nothing marked" : lvDn), "The two nearest marked prices above and below the last price, closest first: previous day and week highs and lows (PDH, PDL, PWH, PWL), the week and month opens (WO, MO), equal highs and lows (EQH, EQL), the structure's high and low, the close that would turn the structure (Turn), the measured move (MM) and the edges of the support and resistance channels (S/R).")
         else
             int r = 0
             row(r, "Daily trend", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
