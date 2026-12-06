@@ -20,18 +20,14 @@
 //     grades how well the chart lines up with the daily trend; it is a reading aid, not a
 //     probability, and it never overrides the daily trend.
 //   * Flow thickness on the 21 EMA: momentum and volume pressure, their direction and strength.
-//   * Auction: session VWAP (with optional 1 and 2 standard deviation bands), the previous
-//     session's value area and point of control, the opening range (initial balance) and how far
-//     price has pushed past it, and the previous day's floor pivots.
 //   * The story panel: the market read in plain sentences, one line per chapter (context,
-//     structure, auction, participation, liquidity), and the close that would change it. It
+//     regime, structure, participation, liquidity, price action), and the close that would change it. It
 //     describes the chart; it is not a trade signal.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
 // calc_bars_count: only the latest 3,000 candles are worked out (about 2 days on 1m, 12 years on
-// the daily), which keeps every timeframe inside the free plan's calculation time limit now that
-// the story readings are added (5,000 ran out of time on 1m, 15m and 4h)
+// the daily), which keeps every timeframe inside the free plan's calculation time limit
 indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 3000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
 
 // ---------------------------------------------------------------- colours (Bradley's chart)
@@ -124,7 +120,7 @@ stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, d
 showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
 
 G_TAB = "Panel"
-tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, structure, auction, participation, liquidity) and the level that would change it. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
+tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, regime, structure, participation, liquidity, price action), the level that would change it and today's forecast. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
 htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB, display = display.none)
 tabPos   = input.string("Bottom right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Tiny", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
@@ -171,18 +167,10 @@ histKeep = input.int(20, "Faded zones kept", minval = 1, maxval = 60, group = G_
 G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
-G_AUC = "Auction: VWAP, value and the opening range"
-showVwap  = input.bool(false, "Session VWAP", group = G_AUC, inline = "vw", tooltip = "Volume-weighted average price from the start of the symbol's trading day. Where price sits against it, in standard deviations, is read in the panel.", display = display.none)
-vwapCol   = input.color(#FFB74D, "", group = G_AUC, inline = "vw", display = display.none)
-showVwapB = input.bool(false, "VWAP bands at 1 and 2 standard deviations", group = G_AUC, display = display.none)
-showValue = input.bool(false, "Draw the previous session's value area and POC", group = G_AUC, tooltip = "Value area: the price range holding 70% of the previous session's volume, and its point of control (POC), the price with the most volume. Read in the panel either way.", display = display.none)
-vaPct     = input.int(70, "Value area: share of volume (%)", minval = 50, maxval = 90, group = G_AUC, display = display.none)
-ibSess    = input.session("0820-0920", "Opening range (New York time)", group = G_AUC, tooltip = "The initial balance: the first hour of the main session. COMEX gold opens at 08:20 New York; use 0930-1030 for US stocks and indices. Crypto always uses 00:00-01:00 UTC. Read on charts of 15 minutes and below.", display = display.none)
 
 G_STY = "Story on the chart"
 stCol      = input.color(color.new(SILVER, 35), "Colour of the story's levels and marks", group = G_STY, display = display.none)
 showWeekLv = input.bool(true, "This week's and month's opens, last week's high and low", group = G_STY, display = display.none)
-showOr     = input.bool(false, "Shade the opening range", group = G_STY, display = display.none)
 showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = display.none)
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
@@ -835,68 +823,9 @@ bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 
 float emaFast = ta.ema(close, ema1Len)
 
-// ---------------------------------------------------------------- auction: VWAP, previous session value, opening range, pivots
-// Market Profile and auction readings (Dalton, Mind Over Markets; floor pivots). The session is the
-// symbol's own trading day. Only the VWAP is drawn by default; the rest is read in the panel.
+// ---------------------------------------------------------------- the trading day
+// today's high and low so far, from the start of the symbol's own trading day
 bool newSes = timeframe.change("D")
-[vwapV, vwapU, vwapL] = ta.vwap(hlc3, newSes, 1.0)
-float vwapSd = vwapU - vwapV
-// auction readings need a session of many candles, so they run on charts of 1 hour and below
-bool  aucOk  = timeframe.isintraday and timeframe.in_seconds() <= 3600
-bool  vwOn   = aucOk and not newSes
-plot(showVwap and vwOn ? vwapV : na, "VWAP", color.new(vwapCol, 15), 1, plot.style_linebr, display = display.pane)
-plot(showVwapB and vwOn ? vwapV + vwapSd : na, "VWAP +1 sd", color.new(vwapCol, 70), 1, plot.style_linebr, display = display.pane)
-plot(showVwapB and vwOn ? vwapV - vwapSd : na, "VWAP -1 sd", color.new(vwapCol, 70), 1, plot.style_linebr, display = display.pane)
-plot(showVwapB and vwOn ? vwapV + 2 * vwapSd : na, "VWAP +2 sd", color.new(vwapCol, 80), 1, plot.style_linebr, display = display.pane)
-plot(showVwapB and vwOn ? vwapV - 2 * vwapSd : na, "VWAP -2 sd", color.new(vwapCol, 80), 1, plot.style_linebr, display = display.pane)
-
-// The value area of a finished session: its range is cut into 24 rows, each candle's volume is
-// spread evenly over the rows it covers, the row with the most volume is the point of control,
-// and rows are added on whichever side holds more volume until vaPct% of it is inside.
-// Worked out once per session, when the next one starts.
-valueArea(array<float> hs, array<float> ls, array<float> vs) =>
-    float poc = na
-    float vah = na
-    float val = na
-    int n = array.size(hs)
-    if n > 0
-        float top = array.max(hs)
-        float bot = array.min(ls)
-        if top > bot
-            int NB = 24
-            float step = (top - bot) / NB
-            bins = array.new_float(NB, 0.0)
-            for i = 0 to n - 1
-                int b0 = math.max(0, math.min(NB - 1, math.floor((array.get(ls, i) - bot) / step)))
-                int b1 = math.max(0, math.min(NB - 1, math.floor((array.get(hs, i) - bot) / step)))
-                float share = array.get(vs, i) / (b1 - b0 + 1)
-                for b = b0 to b1
-                    array.set(bins, b, array.get(bins, b) + share)
-            int pi = array.indexof(bins, array.max(bins))
-            float total = array.sum(bins)
-            int lo = pi
-            int hi = pi
-            float acc = array.get(bins, pi)
-            while acc < vaPct / 100.0 * total and (lo > 0 or hi < NB - 1)
-                float up = hi < NB - 1 ? array.get(bins, hi + 1) : -1.0
-                float dn = lo > 0 ? array.get(bins, lo - 1) : -1.0
-                if up >= dn
-                    hi += 1
-                    acc += up
-                else
-                    lo -= 1
-                    acc += dn
-            poc := bot + (pi + 0.5) * step
-            vah := bot + (hi + 1) * step
-            val := bot + lo * step
-    [poc, vah, val]
-
-var sesHs = array.new_float()
-var sesLs = array.new_float()
-var sesVs = array.new_float()
-var float pvPoc = na
-var float pvVah = na
-var float pvVal = na
 var float sesHi = na
 var float sesLo = na
 var int   sesAt = na
@@ -908,59 +837,6 @@ if timeframe.isintraday
     else
         sesHi := math.max(nz(sesHi, high), high)
         sesLo := math.min(nz(sesLo, low), low)
-// the value area is kept for charts of 1 hour and below, over the recent candles only (just the
-// last finished session is read), which keeps the script inside the free plan's time limit
-if aucOk and bar_index >= last_bar_index - 3000
-    if newSes
-        if array.size(sesHs) > 0
-            [vaP, vaH, vaL] = valueArea(sesHs, sesLs, sesVs)
-            pvPoc := vaP
-            pvVah := vaH
-            pvVal := vaL
-        array.clear(sesHs)
-        array.clear(sesLs)
-        array.clear(sesVs)
-    array.push(sesHs, high)
-    array.push(sesLs, low)
-    // a candle without volume still counts once, so symbols with no volume read as time at price
-    array.push(sesVs, nz(volume) > 0 ? volume : 1.0)
-
-// The opening range (initial balance): the first hour of the main session, and how far price has
-// pushed beyond it since, in multiples of its own height.
-bool   isCrypto = syminfo.type == "crypto"
-bool   ibOk     = timeframe.isintraday and timeframe.in_seconds() <= 900
-bool   inIb     = ibOk and not na(time(timeframe.period, isCrypto ? "0000-0100" : ibSess, isCrypto ? "UTC" : "America/New_York"))
-var float ibHi = na
-var float ibLo = na
-var bool  ibDone = false
-var int   ibAt = na
-var float ibPostHi = na
-var float ibPostLo = na
-if newSes
-    ibHi := na
-    ibLo := na
-    ibDone := false
-if inIb and not inIb[1]
-    ibAt := bar_index
-    ibHi := high
-    ibLo := low
-    ibDone := false
-    ibPostHi := na
-    ibPostLo := na
-else if inIb
-    ibHi := math.max(nz(ibHi, high), high)
-    ibLo := math.min(nz(ibLo, low), low)
-else if not na(ibHi)
-    ibDone := true
-    ibPostHi := math.max(nz(ibPostHi, high), high)
-    ibPostLo := math.min(nz(ibPostLo, low), low)
-
-// floor pivots from the previous day
-float pvP  = (pdh + pdl + pdc) / 3
-float pvR1 = 2 * pvP - pdl
-float pvS1 = 2 * pvP - pdh
-float pvR2 = pvP + (pdh - pdl)
-float pvS2 = pvP - (pdh - pdl)
 
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
@@ -1258,12 +1134,6 @@ layoutRight(array<label> ls) =>
             array.push(pw, w)
 var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#1C1C1C, 0), frame_width = 1, border_width = 0)
 TS = textSize(tabSize)
-var line vaHL = na
-var line vaPL = na
-var line vaLL = na
-var label vaHT = na
-var label vaPT = na
-var label vaLT = na
 
 fmt(float x) => str.tostring(x, format.mintick)
 tfName(string tf) =>
@@ -1306,7 +1176,6 @@ var stLines  = array.new_line()
 var dmBoxes  = array.new_box()
 var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
-var box orBox = na
 
 // today's forecast zone, drawn like a fair value gap and filled in like one being traded into: the
 // gap colour where price has not been yet, the "traded into" grey for the part already travelled
@@ -1407,25 +1276,6 @@ if barstate.islast
         pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
         pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
 
-    // the previous session's value area, drawn across today's session (off by default)
-    line.delete(vaHL)
-    line.delete(vaPL)
-    line.delete(vaLL)
-    label.delete(vaHT)
-    label.delete(vaPT)
-    label.delete(vaLT)
-    vaHT := na
-    vaPT := na
-    vaLT := na
-    if showValue and aucOk and not na(pvPoc) and not na(sesAt)
-        color vc = color.new(vwapCol, 55)
-        vaHL := line.new(sesAt, pvVah, bar_index, pvVah, color = vc, style = line.style_dotted)
-        vaPL := line.new(sesAt, pvPoc, bar_index, pvPoc, color = color.new(vwapCol, 30), style = line.style_dotted)
-        vaLL := line.new(sesAt, pvVal, bar_index, pvVal, color = vc, style = line.style_dotted)
-        vaHT := label.new(bar_index + 3, pvVah, "VAH   " + str.tostring(pvVah, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
-        vaPT := label.new(bar_index + 3, pvPoc, "POC   " + str.tostring(pvPoc, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
-        vaLT := label.new(bar_index + 3, pvVal, "VAL   " + str.tostring(pvVal, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
-
     float  mmPx = na
     float  dmPUp = na
     float  dmPDn = na
@@ -1437,17 +1287,14 @@ if barstate.islast
     float  lqUpP = na
     string lqDnN = na
     float  lqDnP = na
-    // the story's levels and events, drawn quietly in grey (amber for the auction): this week's and
-    // month's opens and last week's high and low from the start of the week, today's opening range,
-    // the measured move, the latest Brooks count, the latest sweep and the latest RSI divergence
+    // the story's levels and events, drawn quietly in grey: this week's and month's opens and last
+    // week's high and low from the start of the week, the measured move, the latest Brooks count, the latest sweep and the latest RSI divergence
     for l in stLines
         line.delete(l)
     array.clear(stLines)
     for l in stLabels
         label.delete(l)
     array.clear(stLabels)
-    box.delete(orBox)
-    orBox := na
     array<label> rightStory = array.new_label()
     if showWeekLv and timeframe.in_seconds() < 604800
         int wx = nz(wkAt, math.max(0, bar_index - 50))
@@ -1462,8 +1309,6 @@ if barstate.islast
                 array.push(stLines, line.new(nz(mAt, wx), mOpen, bar_index, mOpen, color = stCol, style = line.style_dotted))
             else
                 storyLevel(nz(mAt, wx), mOpen, "MO", stCol, stLines, stLabels, rightStory)
-    if showOr and ibOk and not na(ibHi) and not na(ibAt)
-        orBox := box.new(ibAt, ibHi, bar_index, ibLo, border_color = color.new(vwapCol, 65), border_width = 1, border_style = line.style_dotted, bgcolor = color.new(vwapCol, 94), text = "Opening range", text_color = color.new(vwapCol, 45), text_size = size.tiny, text_halign = text.align_left, text_valign = text.align_top)
     // the measured move: the next leg equal to the last one, from the pullback's extreme
     int cntNow = dir == 2 ? hCount : dir == 1 ? lCount : 0
     mmPx := dir == 2 and cntNow >= 1 and not na(pbLo) ? pbLo + (sH - sL) : dir == 1 and cntNow >= 1 and not na(pbHi) ? pbHi - (sH - sL) : na
@@ -1556,10 +1401,6 @@ if barstate.islast
         array.push(rightL, pdhT)
     if not na(pdlT)
         array.push(rightL, pdlT)
-    if not na(vaHT)
-        array.push(rightL, vaHT)
-        array.push(rightL, vaPT)
-        array.push(rightL, vaLT)
     for l in srLabels_
         array.push(rightL, l)
     // the story's titles go last, so they step aside for the existing ones
@@ -1657,19 +1498,6 @@ if barstate.islast
                 st += "  ·  " + (cntNow == 0 ? "new " + (dir == 2 ? "highs" : "lows") : (dir == 2 ? "H" : "L") + str.tostring(cntNow))
             storyRow(3, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1), st, "Swing structure from confirmed swings: a BOS continues the trend, a CHoCH changes it. Retraced: how much of the current leg has been given back (62-79% is the zone ICT calls optimal trade entry). Premium is the upper half of the leg, discount the lower half. H1, H2 (L1, L2 in a bear leg): Brooks's count of pushes out of a pullback, marked on the chart. MM on the chart: the measured move, the next leg equal to the last one from the pullback's extreme.")
 
-            // auction: VWAP, the previous session's value and the opening range
-            if aucOk and not na(vwapV)
-                float sd = vwapSd > 0 ? (close - vwapV) / vwapSd : 0.0
-                string au = (sd >= 0 ? "+" : "−") + str.tostring(math.abs(sd), "0.0") + " sd"
-                if not na(pvVah)
-                    au += "  ·  " + (close > pvVah ? "above" : close < pvVal ? "below" : "inside") + " yesterday's value"
-                if ibOk and not na(ibHi) and ibDone and ibHi > ibLo
-                    bool brUp = nz(ibPostHi) > ibHi
-                    bool brDn = nz(ibPostLo, ibLo) < ibLo
-                    au += "  ·  " + (brUp and brDn ? "range broken both ways" : brUp ? "range broken up" : brDn ? "range broken down" : "inside the range")
-                string pv = na(pvP) ? "" : "; between " + (close >= pvR2 ? "R2 and above" : close >= pvR1 ? "R1 and R2" : close >= pvP ? "P and R1" : close >= pvS1 ? "S1 and P" : close >= pvS2 ? "S2 and S1" : "S2 and below") + " of the floor pivots"
-                storyRow(4, "Auction", math.abs(sd) < 0.25 ? "At VWAP" : sd > 0 ? "Above VWAP" : "Below VWAP", math.abs(sd) < 0.25 ? neutCol : vwapCol, au, "Distance from the session VWAP in standard deviations; where price sits against the previous session's value area (70% of its volume); and whether price has left the opening range (the first hour of the main session, shaded on the chart)" + pv + ".")
-
             // participation: flow and momentum
             string pa = (flowDir == 0 ? "No side in control" : flowWord) + "  ·  momentum " + (momStrong ? "strengthening" : "weakening") + (momExhausted ? ", exhausted" : "")
             storyRow(5, "Participation", flowDir == 1 ? "Buyers" : flowDir == -1 ? "Sellers" : "Mixed", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, pa, "Flow is the band on the 21 EMA (momentum and volume pressure): its strength. Momentum is the squeeze momentum's slope; exhausted when it peaked within 3 candles and turned, or WaveTrend turned back from beyond 53.")
@@ -1727,8 +1555,6 @@ if barstate.islast
                 atLv := "at PDH"
             else if not na(pdl) and h1 >= pdl and l1 <= pdl
                 atLv := "at PDL"
-            else if aucOk and not na(vwapV[1]) and h1 >= vwapV[1] and l1 <= vwapV[1]
-                atLv := "at VWAP"
             else if shown > 0
                 for x = 0 to shown - 1
                     if h1 >= array.get(chBot, x) and l1 <= array.get(chTop, x)
