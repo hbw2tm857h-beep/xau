@@ -29,9 +29,10 @@
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
-// calc_bars_count: only the latest 5,000 candles are worked out (about 3.5 days on 1m, 20 years on
-// the daily), which keeps the 1-minute chart inside the free plan's calculation time limit
-indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 5000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
+// calc_bars_count: only the latest 3,000 candles are worked out (about 2 days on 1m, 12 years on
+// the daily), which keeps every timeframe inside the free plan's calculation time limit now that
+// the story readings are added (5,000 ran out of time on 1m, 15m and 4h)
+indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 3000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
 
 // ---------------------------------------------------------------- colours (Bradley's chart)
 BLUE   = #2962FF
@@ -186,8 +187,9 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showFc     = input.bool(true, "Outlook cone: what followed earlier candles that read like now", group = G_STY, display = display.none)
-fcH        = input.int(10, "Outlook: candles ahead", minval = 2, maxval = 50, group = G_STY, display = display.none)
+showRace   = input.bool(true, "Which pool of stops is reached first (% beside the levels)", group = G_STY, display = display.none)
+showNxRng  = input.bool(true, "Expected range of the next candles", group = G_STY, display = display.none)
+rgH        = input.int(10, "Expected range: candles ahead", minval = 2, maxval = 50, group = G_STY, display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -896,6 +898,16 @@ var float sesLo = na
 var int   sesAt = na
 if timeframe.isintraday
     if newSes
+        sesHi := high
+        sesLo := low
+        sesAt := bar_index
+    else
+        sesHi := math.max(nz(sesHi, high), high)
+        sesLo := math.min(nz(sesLo, low), low)
+// the value area is kept for charts of 1 hour and below, over the recent candles only (just the
+// last finished session is read), which keeps the script inside the free plan's time limit
+if aucOk and bar_index >= last_bar_index - 3000
+    if newSes
         if array.size(sesHs) > 0
             [vaP, vaH, vaL] = valueArea(sesHs, sesLs, sesVs)
             pvPoc := vaP
@@ -904,12 +916,6 @@ if timeframe.isintraday
         array.clear(sesHs)
         array.clear(sesLs)
         array.clear(sesVs)
-        sesHi := high
-        sesLo := low
-        sesAt := bar_index
-    else
-        sesHi := math.max(nz(sesHi, high), high)
-        sesLo := math.min(nz(sesLo, low), low)
     array.push(sesHs, high)
     array.push(sesLs, low)
     // a candle without volume still counts once, so symbols with no volume read as time at price
@@ -955,7 +961,10 @@ float pvS2 = pvP - (pdh - pdl)
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
 [wOpen, pwh, pwl] = request.security(syminfo.tickerid, "W", [open, high[1], low[1]], lookahead = barmerge.lookahead_on)
-mOpen = request.security(syminfo.tickerid, "M", open, lookahead = barmerge.lookahead_on)
+// the month's open, tracked on the chart (unknown until the chart's history reaches a month start)
+var float mOpen = na
+if timeframe.change("M")
+    mOpen := open
 
 // Wilder's ADX and RSI (running averages), true range for the Choppiness Index, and the
 // 20-candle average volume.
@@ -1004,8 +1013,8 @@ if dir == 1
 // 20-candle low or high whose previous extreme is at least 4 candles old, closed back inside.
 float lo20    = ta.lowest(low, 20)[1]
 float hi20    = ta.highest(high, 20)[1]
-int   lo20Age = -ta.lowestbars(low, 20)[1]
-int   hi20Age = -ta.highestbars(high, 20)[1]
+float lo3     = ta.lowest(low, 3)[1]
+float hi3     = ta.highest(high, 3)[1]
 var string swTxt = ""
 var string swShort = ""
 var int    swAt  = na
@@ -1022,7 +1031,7 @@ else if not na(eqlP[1]) and low < eqlP[1] and close > eqlP[1]
 else if dir[1] != 0 and not na(sL[1]) and low < sL[1] and close > sL[1]
     swNow := "structure low swept and reclaimed"
     swS := "Spring"
-else if not na(lo20) and low < lo20 and close > lo20 and lo20Age >= 3
+else if not na(lo20) and low < lo20 and close > lo20 and lo3 > lo20
     swNow := "turtle soup below the 20-candle low"
     swS := "Turtle soup"
 if swNow != ""
@@ -1038,7 +1047,7 @@ else
     else if dir[1] != 0 and not na(sH[1]) and high > sH[1] and close < sH[1]
         swNow := "structure high swept and rejected"
         swS := "Upthrust"
-    else if not na(hi20) and high > hi20 and close < hi20 and hi20Age >= 3
+    else if not na(hi20) and high > hi20 and close < hi20 and hi3 < hi20
         swNow := "turtle soup above the 20-candle high"
         swS := "Turtle soup"
     if swNow != ""
@@ -1132,30 +1141,17 @@ fill(flowDnIn, flowDnOut, color.new(flowBear, 45), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
-// The outlook's history: each candle's seven readings (daily trend, higher-timeframe structure,
-// this chart's structure, price against VWAP or the slow EMA above 1 hour, flow, momentum, price
-// against the weekly open), each leaning up (+1), down (-1) or neither (0), summed and grouped:
-// strong down (-5 or less), down (-2 to -4), mixed, up (2 to 4), strong up (5 or more). Kept with
-// the close and ATR so the last candle can look up what happened after past candles like it.
-float fcEma  = ta.ema(close, ema2Len)
-float fcRef  = aucOk and not na(vwapV) ? vwapV : fcEma
-int   fcLean = trend + (htfDir == 2 ? 1 : htfDir == 1 ? -1 : 0) + (dir == 2 ? 1 : dir == 1 ? -1 : 0) + (close > fcRef ? 1 : close < fcRef ? -1 : 0) + flowDir + (sqMom > 0 ? 1 : -1) + (na(wOpen) ? 0 : close > wOpen ? 1 : close < wOpen ? -1 : 0)
-int   fcBk   = fcLean >= 5 ? 2 : fcLean >= 2 ? 1 : fcLean <= -5 ? -2 : fcLean <= -2 ? -1 : 0
-var fcBkA = array.new_int()
-var fcClA = array.new_float()
-var fcAtA = array.new_float()
-// the finer match adds the regime (Dreiss's Choppiness Index: trending, transition, ranging) and
-// the side of the current leg (premium or discount): 30 groups in all
-float fcChop = 100 * math.log10(ta.sma(trS, 14) * 14 / math.max(ta.highest(high, 14) - ta.lowest(low, 14), syminfo.mintick)) / math.log10(14)
-int   fcRg   = fcChop < 38.2 ? 0 : fcChop > 61.8 ? 2 : 1
-int   fcZn   = dir != 0 and sH > sL and (close - sL) / (sH - sL) > 0.5 ? 1 : 0
-int   fcKy   = (fcBk + 2) * 6 + fcRg * 2 + fcZn
-var fcKyA = array.new_int()
-if barstate.isconfirmed or barstate.islast
-    array.push(fcBkA, fcBk)
-    array.push(fcClA, close)
-    array.push(fcAtA, nz(atr14))
-    array.push(fcKyA, fcKy)
+// The next move's history: on each candle, how far price went up and down over the rgH candles
+// that followed the candle rgH back (its highest high and lowest low since, in that candle's ATR).
+// Running values only, so the 1-minute chart stays inside the free plan's time limit.
+float nxAtB = atr14[rgH]
+float nxUp  = nxAtB > 0 ? (ta.highest(high, rgH) - close[rgH]) / nxAtB : na
+float nxDn  = nxAtB > 0 ? (close[rgH] - ta.lowest(low, rgH)) / nxAtB : na
+var nxUpA = array.new_float()
+var nxDnA = array.new_float()
+if (barstate.isconfirmed or barstate.islast) and not na(nxUp) and not na(nxDn)
+    array.push(nxUpA, nxUp)
+    array.push(nxDnA, nxDn)
 
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
@@ -1245,9 +1241,15 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
 var stLines  = array.new_line()
 var stLabels = array.new_label()
 var box orBox = na
-var polyline fcCone = na
-var polyline fcMid = na
-var polyline fcBand = na
+var box rgBox = na
+// worked out once per new candle (varip, so a live tick does not redo it)
+varip int   nxSeen = 0
+varip float rgU90 = na
+varip float rgD90 = na
+varip float rgU50 = na
+varip float rgD50 = na
+varip float rgTest = na
+var box rgIn = na
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1334,16 +1336,7 @@ if barstate.islast
         vaLT := label.new(bar_index + 3, pvVal, "VAL   " + str.tostring(pvVal, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
 
     float  mmPx = na
-    int    fcBucket = 0
-    int    fcN = 0
-    float  fcMed = na
-    float  fcQ25 = na
-    float  fcQ75 = na
-    float  fcUpShare = na
-    bool   fcFine = false
-    int    fcTestN = 0
-    float  fcTestDir = na
-    float  fcTestBand = na
+    float  nxPUp = na
     string dvH = ""
     string dvL = ""
     string lqUpN = na
@@ -1426,126 +1419,44 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // the outlook: what price did over the next fcH candles after every earlier candle that read
-    // like the last one (the same lean, regime and side of the leg; just the same lean when fewer
-    // than 30 match), in ATR. The middle 80% and middle half are drawn as a cone and the median as
-    // a line. It also scores itself: medians and middle halves from the first 70% of the history,
-    // checked on the last 30% it never saw. A historical frequency on this chart, not a guarantee.
-    polyline.delete(fcCone)
-    polyline.delete(fcBand)
-    polyline.delete(fcMid)
-    int fcNall = array.size(fcKyA)
-    if fcNall > fcH + 50
-        int curKy = array.get(fcKyA, fcNall - 1)
-        int curBk = array.get(fcBkA, fcNall - 1)
-        fcBucket := curBk
-        idx = array.new_int()
-        for i = 0 to fcNall - 2 - fcH
-            if array.get(fcKyA, i) == curKy and array.get(fcAtA, i) > 0
-                array.push(idx, i)
-        fcFine := array.size(idx) >= 30
-        if not fcFine
-            array.clear(idx)
-            for i = 0 to fcNall - 2 - fcH
-                if array.get(fcBkA, i) == curBk and array.get(fcAtA, i) > 0
-                    array.push(idx, i)
-        fcN := array.size(idx)
-        if fcN >= 30
-            array<chart.point> o90 = array.new<chart.point>()
-            array<chart.point> o10 = array.new<chart.point>()
-            array<chart.point> i75 = array.new<chart.point>()
-            array<chart.point> i25 = array.new<chart.point>()
-            array<chart.point> mdP = array.new<chart.point>()
-            float a0 = nz(atr14)
-            chart.point p0 = chart.point.from_index(bar_index, close)
-            array.push(o90, p0)
-            array.push(i75, p0)
-            array.push(mdP, p0)
-            for h = 1 to fcH
-                tmp = array.new_float()
-                for j in idx
-                    array.push(tmp, (array.get(fcClA, j + h) - array.get(fcClA, j)) / array.get(fcAtA, j))
-                float q10 = array.percentile_linear_interpolation(tmp, 10)
-                float q25 = array.percentile_linear_interpolation(tmp, 25)
-                float q50 = array.percentile_linear_interpolation(tmp, 50)
-                float q75 = array.percentile_linear_interpolation(tmp, 75)
-                float q90 = array.percentile_linear_interpolation(tmp, 90)
-                array.push(o90, chart.point.from_index(bar_index + h, close + q90 * a0))
-                array.unshift(o10, chart.point.from_index(bar_index + h, close + q10 * a0))
-                array.push(i75, chart.point.from_index(bar_index + h, close + q75 * a0))
-                array.unshift(i25, chart.point.from_index(bar_index + h, close + q25 * a0))
-                array.push(mdP, chart.point.from_index(bar_index + h, close + q50 * a0))
-                if h == fcH
-                    fcMed := q50
-                    fcQ25 := q25
-                    fcQ75 := q75
-                    int ups = 0
-                    for v in tmp
-                        if v > 0
-                            ups += 1
-                    fcUpShare := ups / float(array.size(tmp))
-            if showFc
-                color fc = fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : SILVER
-                array<chart.point> outer = array.copy(o90)
-                for p in o10
-                    array.push(outer, p)
-                array<chart.point> inner = array.copy(i75)
-                for p in i25
-                    array.push(inner, p)
-                fcCone := polyline.new(outer, closed = true, line_color = color.new(fc, 60), fill_color = color.new(fc, 84))
-                fcBand := polyline.new(inner, closed = true, line_color = color.new(fc, 40), fill_color = color.new(fc, 66))
-                fcMid  := polyline.new(mdP, line_color = color.new(fc, 0), line_width = 2)
-        // the self-test
-        int cut = int(fcNall * 0.7)
-        if cut > fcH + 100
-            medK = array.new_float(30, na)
-            loK  = array.new_float(30, na)
-            hiK  = array.new_float(30, na)
-            medB = array.new_float(5, na)
-            loB  = array.new_float(5, na)
-            hiB  = array.new_float(5, na)
-            for k = 0 to 29
-                tmp = array.new_float()
-                for i = 0 to cut - 1 - fcH
-                    if array.get(fcKyA, i) == k and array.get(fcAtA, i) > 0
-                        array.push(tmp, (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i))
-                if array.size(tmp) >= 30
-                    array.set(medK, k, array.percentile_linear_interpolation(tmp, 50))
-                    array.set(loK, k, array.percentile_linear_interpolation(tmp, 25))
-                    array.set(hiK, k, array.percentile_linear_interpolation(tmp, 75))
-            for b = 0 to 4
-                tmp = array.new_float()
-                for i = 0 to cut - 1 - fcH
-                    if array.get(fcBkA, i) == b - 2 and array.get(fcAtA, i) > 0
-                        array.push(tmp, (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i))
-                if array.size(tmp) >= 30
-                    array.set(medB, b, array.percentile_linear_interpolation(tmp, 50))
-                    array.set(loB, b, array.percentile_linear_interpolation(tmp, 25))
-                    array.set(hiB, b, array.percentile_linear_interpolation(tmp, 75))
-            int tN = 0
-            int tDN = 0
-            int tDir = 0
-            int tBand = 0
-            for i = cut to fcNall - 2 - fcH
-                if array.get(fcAtA, i) > 0
-                    int k = array.get(fcKyA, i)
-                    int b = array.get(fcBkA, i) + 2
-                    bool useK = not na(array.get(medK, k))
-                    float m  = useK ? array.get(medK, k) : array.get(medB, b)
-                    float lo = useK ? array.get(loK, k) : array.get(loB, b)
-                    float hi = useK ? array.get(hiK, k) : array.get(hiB, b)
-                    if not na(m)
-                        float r = (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i)
-                        tN += 1
-                        if r >= lo and r <= hi
-                            tBand += 1
-                        if m != 0 and r != 0
-                            tDN += 1
-                            if (r > 0) == (m > 0)
-                                tDir += 1
-            fcTestN := tN
-            fcTestDir := tDN > 0 ? tDir / float(tDN) : na
-            fcTestBand := tN > 0 ? tBand / float(tN) : na
+    // the next move. Which pool of stops is reached first: the chance of the one above is the
+    // distance to the one below over the two distances together (on hourly gold and bitcoin,
+    // 2008-2026, the nearer one was reached first 70% and 68% of the time, and the chances matched
+    // what happened to within about 3 points; research/DESK_OUTLOOK.md). How far price usually
+    // travels over the next rgH candles: the 50th and 90th percentiles of the highest high and
+    // lowest low reached, in ATR, from this chart's own history, checked on its last 30%.
+    box.delete(rgBox)
+    box.delete(rgIn)
+    if not na(lqUpP) and not na(lqDnP) and lqUpP > close and lqDnP < close
+        nxPUp := (close - lqDnP) / (lqUpP - lqDnP)
+    int nxN = array.size(nxUpA)
+    if nxN > 100 and nxN != nxSeen
+        nxSeen := nxN
+        rgU90 := array.percentile_linear_interpolation(nxUpA, 90)
+        rgD90 := array.percentile_linear_interpolation(nxDnA, 90)
+        rgU50 := array.percentile_linear_interpolation(nxUpA, 50)
+        rgD50 := array.percentile_linear_interpolation(nxDnA, 50)
+        // the check: 90th percentiles from the first 70%, how often the last 30% stayed inside
+        int cut = int(nxN * 0.7)
+        float tu = array.percentile_linear_interpolation(array.copy(array.slice(nxUpA, 0, cut)), 90)
+        float td = array.percentile_linear_interpolation(array.copy(array.slice(nxDnA, 0, cut)), 90)
+        int inside = 0
+        for k = cut + rgH to nxN - 1
+            if array.get(nxUpA, k) <= tu and array.get(nxDnA, k) <= td
+                inside += 1
+        rgTest := nxN - cut - rgH > 0 ? inside / float(nxN - cut - rgH) : na
+    float a0 = nz(atr14)
+    if showNxRng and a0 > 0 and not na(rgU90)
+        rgBox := box.new(bar_index + 1, close + rgU90 * a0, bar_index + rgH, close - rgD90 * a0, border_color = color.new(SILVER, 55), border_width = 1, border_style = line.style_dotted, bgcolor = color.new(SILVER, 93))
+        rgIn  := box.new(bar_index + 1, close + rgU50 * a0, bar_index + rgH, close - rgD50 * a0, border_color = color.new(SILVER, 75), border_width = 1, bgcolor = color.new(SILVER, 86))
+    // the race, written beside the two pools on the right
+    if showRace and not na(nxPUp)
+        label ru = label.new(bar_index + 3, lqUpP, "   " + str.tostring(math.round(nxPUp * 100)) + "% first", style = label.style_label_left, color = CLEAR, textcolor = color.new(flowBull, 0), size = textSize(pdSz), text_formatting = text.format_bold, tooltip = lqUpN + " " + str.tostring(lqUpP, "#,##0.00") + ": the chance it is reached before " + lqDnN)
+        label rd = label.new(bar_index + 3, lqDnP, "   " + str.tostring(math.round((1 - nxPUp) * 100)) + "% first", style = label.style_label_left, color = CLEAR, textcolor = color.new(flowBear, 0), size = textSize(pdSz), text_formatting = text.format_bold, tooltip = lqDnN + " " + str.tostring(lqDnP, "#,##0.00") + ": the chance it is reached before " + lqUpN)
+        array.push(stLabels, ru)
+        array.push(stLabels, rd)
+        array.push(rightStory, ru)
+        array.push(rightStory, rd)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1750,14 +1661,16 @@ if barstate.islast
             else
                 storyRow(8, "Turns", "Forming", neutCol, "No structure yet", "", TURNBG)
 
-            // outlook: the base rate behind the cone
-            string bkName = fcBucket == 2 ? "strongly up" : fcBucket == 1 ? "up" : fcBucket == -2 ? "strongly down" : fcBucket == -1 ? "down" : "mixed"
-            if fcN >= 30
-                string ot = (math.abs(fcMed) < 0.05 ? "" : fcMed > 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0") + " ATR in " + str.tostring(fcH) + "  ·  " + str.tostring(math.round(fcUpShare * 100)) + "% higher  ·  n " + str.tostring(fcN) + (na(fcTestDir) ? "" : "  ·  tested " + str.tostring(math.round(fcTestDir * 100)) + "%")
-                bool fcFlat = math.abs(fcMed) < 0.05
-                storyRow(9, "Outlook", fcFlat ? "Flat" : (fcMed > 0 ? "▲ +" : "▼ −") + str.tostring(math.abs(fcMed), "0.0"), fcFlat ? neutCol : fcMed > 0 ? flowBull : flowBear, ot, "What price did over the next " + str.tostring(fcH) + " candles after every earlier candle on this chart whose seven readings leaned the same way as now (" + bkName + "): the daily trend, the higher timeframe's structure, this chart's structure, price against VWAP (the slow EMA above 1 hour), flow, momentum and price against the weekly open. Moves are in ATR. Matched on " + (fcFine ? "the same lean, regime (Choppiness) and side of the leg" : "the same lean only (fewer than 30 matched the finer reading)") + ". The darker band holds the middle half of those outcomes (" + (fcQ25 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ25), "0.0") + " to " + (fcQ75 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ75), "0.0") + " ATR), the lighter cone the middle 80%, the line the median. Tested: built from the first 70% of the history and checked on the last 30% it never saw, the median's direction was right " + (na(fcTestDir) ? "(not enough history)" : str.tostring(math.round(fcTestDir * 100)) + "% of the time and the middle half held the outcome " + str.tostring(math.round(fcTestBand * 100)) + "% of the time (50% is a well-calibrated band) over " + str.tostring(fcTestN) + " candles") + ". It is a historical frequency from this chart's last 5,000 candles, not a guarantee; neighbouring candles overlap, so it looks surer than it is.")
+            // next: which pool of stops is reached first, and the usual range
+            if not na(nxPUp)
+                bool upMore = nxPUp >= 0.5
+                float pBig = upMore ? nxPUp : 1 - nxPUp
+                string nx = (upMore ? lqUpN : lqDnN) + " first " + str.tostring(math.round(pBig * 100)) + "%"
+                if not na(rgU90)
+                    nx += "  ·  " + str.tostring(rgH) + "-candle range +" + str.tostring(rgU90, "0.0") + " / −" + str.tostring(rgD90, "0.0") + " ATR"
+                storyRow(9, "Next", (upMore ? "▲ " : "▼ ") + str.tostring(math.round(pBig * 100)) + "%", upMore ? flowBull : flowBear, nx, "Which pool of stops is reached first: " + lqUpN + " " + fmt(lqUpP) + " above (" + str.tostring(math.round(nxPUp * 100)) + "%) or " + lqDnN + " " + fmt(lqDnP) + " below (" + str.tostring(math.round((1 - nxPUp) * 100)) + "%). The chance of each is the distance to the other over the two distances together. Tested on hourly gold and bitcoin 2008-2026 on the previous day's high and low, scored on the last 30% of the data: the nearer one was reached first 70% (gold) and 68% (bitcoin) of the time, and the chances matched what happened to within about 3 points across the range. The range is how far price travelled over the next " + str.tostring(rgH) + " candles across this chart's history: the box is the 90th percentile of the highest high and lowest low (in ATR), the darker box the median." + (na(rgTest) ? "" : " Checked on this chart's last 30%: price stayed inside both 90% edges " + str.tostring(math.round(rgTest * 100)) + "% of the time (about 81% is expected when each edge holds 90%)."))
             else
-                storyRow(9, "Outlook", "Too few", neutCol, "Fewer than 30 earlier candles read like this", "")
+                storyRow(9, "Next", "Open", neutCol, "No untaken pool on " + (na(lqUpP) ? "the upside" : "the downside"), "")
         else
             int r = 0
             row(r, "Daily trend", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
