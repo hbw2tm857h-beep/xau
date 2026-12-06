@@ -1321,7 +1321,8 @@ dmLive(float edge, float mid, float cap, bool up, int at, float ext, float p, fl
     bool  midDone = up ? (ext >= mid) : (ext <= mid)
     float trav = up ? math.min(math.max(ext, edge), capD) : math.max(math.min(ext, edge), capD)
     int   x1   = bar_index + 1
-    float tr   = color.t(base) + (100 - color.t(base)) * math.max(0.0, math.min(1.0, (0.9 - p) / 0.4)) * 0.75
+    // 70% see-through at a 50% chance down to 50% at 90% or more: noticeable, never covering the candles
+    float tr   = 70 - 20 * math.max(0.0, math.min(1.0, (p - 0.5) / 0.4))
     if broke
         array.push(bs, box.new(at, math.max(edge, trav), x1, math.min(edge, trav), border_color = color.new(c, 100), bgcolor = color.new(GREY, 90), extend = extend.right))
     if trav != capD
