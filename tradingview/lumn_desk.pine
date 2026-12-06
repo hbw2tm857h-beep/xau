@@ -1132,10 +1132,10 @@ flowUpIn   = plot(showFlow ? emaFast + flowUpT * 0.5 : na, "Buyers core edge", n
 flowUpOut  = plot(showFlow ? emaFast + flowUpT : na, "Buyers outer edge", na, display = display.none, editable = false)
 flowDnIn   = plot(showFlow ? emaFast - flowDnT * 0.5 : na, "Sellers core edge", na, display = display.none, editable = false)
 flowDnOut  = plot(showFlow ? emaFast - flowDnT : na, "Sellers outer edge", na, display = display.none, editable = false)
-fill(flowAnchor, flowUpIn, color.new(flowBull, 30), "Buyers core")
-fill(flowUpIn, flowUpOut, color.new(flowBull, 55), "Buyers outer")
-fill(flowAnchor, flowDnIn, color.new(flowBear, 30), "Sellers core")
-fill(flowDnIn, flowDnOut, color.new(flowBear, 55), "Sellers outer")
+fill(flowAnchor, flowUpIn, color.new(flowBull, 18), "Buyers core")
+fill(flowUpIn, flowUpOut, color.new(flowBull, 40), "Buyers outer")
+fill(flowAnchor, flowDnIn, color.new(flowBear, 18), "Sellers core")
+fill(flowDnIn, flowDnOut, color.new(flowBear, 40), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
@@ -1242,13 +1242,14 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
         array.push(right, t)
 var stLines  = array.new_line()
 var dmBoxes  = array.new_box()
+var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
 var box orBox = na
 
 // a likely-reach zone of today's map: a solid edge at today's high (or low), the level that has
 // to break; beyond it five slices that fade outwards to the 80% cap, so the density reads as how
 // likely each price is to be reached; a dotted cap line with its price; and the chance as a title
-dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb) =>
+dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float atrNow) =>
     color c = up ? bullCol : bearCol
     float step = (far - edge) / 5
     for k = 0 to 4
@@ -1258,6 +1259,19 @@ dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array
     array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2))
     array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 40), style = line.style_dotted))
     array.push(lb, label.new(x0, edge, (up ? "▲ New high today  " : "▼ New low today  ") + str.tostring(math.round(p * 100)) + "%", style = up ? label.style_label_lower_left : label.style_label_upper_left, color = color.new(c, 100), textcolor = c, size = textSize(pdSz), text_formatting = text.format_bold, tooltip = "The chance today's " + (up ? "high" : "low") + " (" + str.tostring(edge, format.mintick) + ") is " + (up ? "exceeded" : "broken") + " before the day ends. The zone runs to where 8 days in 10 like this one stopped; it is densest near today's " + (up ? "high" : "low") + ", where price is likeliest to reach."))
+    // the journey: a smooth dotted arc from the last close to the zone's edge, as strong as the
+    // chance, with the distance still to go; it only connects price to the zone and claims no route
+    // or timing, and it is gone once the edge has broken
+    if up ? close < edge : close > edge
+        float dy = edge - close
+        array<chart.point> pts = array.new<chart.point>()
+        array.push(pts, chart.point.from_index(bar_index, close))
+        array.push(pts, chart.point.from_index(bar_index + int((x0 - bar_index) * 0.45), close + dy * 0.2))
+        array.push(pts, chart.point.from_index(x0 - 1, edge))
+        array.push(ps, polyline.new(pts, curved = true, line_color = color.new(c, 100 - p * 85), line_style = line.style_dotted, line_width = 2))
+        array.push(ls, line.new(x0 - 1, edge, x0, edge, color = color.new(c, 100 - p * 85), width = 2, style = line.style_arrow_right))
+        if atrNow > 0
+            array.push(lb, label.new(bar_index + int((x0 - bar_index) * 0.5), close + dy * 0.45, (up ? "+" : "−") + str.tostring(math.abs(dy) / atrNow, "0.0") + " ATR to go", style = up ? label.style_label_left : label.style_label_left, color = color.new(c, 100), textcolor = color.new(c, 20), size = size.tiny))
     array.push(lb, label.new(x1, far, "80% cap  " + str.tostring(cap, format.mintick) + (far != cap ? (up ? "  ↑" : "  ↓") : ""), style = up ? label.style_label_upper_right : label.style_label_lower_right, color = color.new(c, 100), textcolor = color.new(c, 30), size = size.tiny))
 
 // does any zone in the list overlap the range from lo to hi?
@@ -1436,6 +1450,9 @@ if barstate.islast
     for b in dmBoxes
         box.delete(b)
     array.clear(dmBoxes)
+    for pl in dmPolys
+        polyline.delete(pl)
+    array.clear(dmPolys)
     if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
         float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
         int fbk = math.min(int(fr * 6), 5)
@@ -1456,12 +1473,12 @@ if barstate.islast
             float pNewLo = 1 - dmPDn
             float wTop = hi300 + 0.25 * (hi300 - lo300)
             float wBot = lo300 - 0.25 * (hi300 - lo300)
-            int   zx0  = bar_index + 2
-            int   zx1  = bar_index + 32
+            int   zx0  = bar_index + 12
+            int   zx1  = bar_index + 42
             if pNewHi >= 0.5 and sesHi < wTop
-                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels)
+                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
             if pNewLo >= 0.5 and sesLo > wBot
-                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels)
+                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
