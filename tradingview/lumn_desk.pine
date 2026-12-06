@@ -20,6 +20,12 @@
 //     grades how well the chart lines up with the daily trend; it is a reading aid, not a
 //     probability, and it never overrides the daily trend.
 //   * Flow thickness on the 21 EMA: momentum and volume pressure, their direction and strength.
+//   * Auction: session VWAP (with optional 1 and 2 standard deviation bands), the previous
+//     session's value area and point of control, the opening range (initial balance) and how far
+//     price has pushed past it, and the previous day's floor pivots.
+//   * The story panel: the market read in plain sentences, one line per chapter (context,
+//     structure, auction, participation, liquidity), and the close that would change it. It
+//     describes the chart; it is not a trade signal.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -94,6 +100,7 @@ prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR,
 srSource  = input.string("High/Low", "Source", options = ["High/Low", "Close/Open"], group = G_SR, display = display.none)
 chWidthPct = input.int(5, "Maximum channel width %", minval = 1, maxval = 8, group = G_SR, tooltip = "Of the highest-to-lowest range of the last 300 candles", display = display.none)
 minStrength = input.int(1, "Minimum strength", minval = 1, group = G_SR, display = display.none)
+srNear    = input.int(2, "Nearest channels drawn, each side of price", minval = 0, maxval = 10, group = G_SR, tooltip = "Only the channels closest to price are drawn: this many above, this many below, and any price is inside. 0 draws every channel found.", display = display.none)
 maxShown  = input.int(30, "Channels shown", minval = 1, maxval = 30, group = G_SR, tooltip = "Every channel found is drawn, up to this number", display = display.none)
 loopback  = input.int(290, "Loopback period", minval = 100, maxval = 900, group = G_SR, display = display.none)
 srWindow  = input.int(500, "Work out channels over the last N candles", minval = 300, maxval = 5000, group = G_SR, tooltip = "Only the latest channels are drawn, so older history is skipped. This keeps the script inside TradingView's calculation time on the free plan.", display = display.none)
@@ -116,11 +123,11 @@ stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, d
 showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
 
 G_TAB = "Panel"
-tabMode  = input.string("Compact", "Panel", options = ["Compact", "Full", "Off"], group = G_TAB, tooltip = "Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
+tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, structure, auction, participation, liquidity) and the level that would change it. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
 htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB, display = display.none)
 tabPos   = input.string("Bottom right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Tiny", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
-tabBg    = input.color(color.new(#000000, 25), "Background", group = G_TAB, display = display.none)
+tabBg    = input.color(color.new(PANEL, 4), "Background", group = G_TAB, display = display.none)
 tabName  = input.color(color.new(GREY, 0), "Labels", group = G_TAB, display = display.none)
 tabText  = input.color(#B8B8B8, "Values", group = G_TAB, display = display.none)
 
@@ -163,6 +170,14 @@ histKeep = input.int(20, "Faded zones kept", minval = 1, maxval = 60, group = G_
 G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
+G_AUC = "Auction: VWAP, value and the opening range"
+showVwap  = input.bool(true, "Session VWAP", group = G_AUC, inline = "vw", tooltip = "Volume-weighted average price from the start of the symbol's trading day. Where price sits against it, in standard deviations, is read in the panel.", display = display.none)
+vwapCol   = input.color(#FFB74D, "", group = G_AUC, inline = "vw", display = display.none)
+showVwapB = input.bool(false, "VWAP bands at 1 and 2 standard deviations", group = G_AUC, display = display.none)
+showValue = input.bool(false, "Draw the previous session's value area and POC", group = G_AUC, tooltip = "Value area: the price range holding 70% of the previous session's volume, and its point of control (POC), the price with the most volume. Read in the panel either way.", display = display.none)
+vaPct     = input.int(70, "Value area: share of volume (%)", minval = 50, maxval = 90, group = G_AUC, display = display.none)
+ibSess    = input.session("0820-0920", "Opening range (New York time)", group = G_AUC, tooltip = "The initial balance: the first hour of the main session. COMEX gold opens at 08:20 New York; use 0930-1030 for US stocks and indices. Crypto always uses 00:00-01:00 UTC. Read on charts of 15 minutes and below.", display = display.none)
+
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
 flowWidth = input.float(1.2, "Thickness at full strength (x ATR 14)", minval = 0.2, maxval = 3, step = 0.1, group = G_FLOW, display = display.none)
@@ -400,6 +415,13 @@ var eqLines  = array.new_line()
 var eqLabels = array.new_label()
 bool isBos = false
 bool isChoch = false
+// the latest equal highs and lows, kept until price trades through them (read as liquidity)
+var float eqhP = na
+var float eqlP = na
+if not na(eqhP) and high > eqhP
+    eqhP := na
+if not na(eqlP) and low < eqlP
+    eqlP := na
 
 addEq(int x1, float p1, int x2, float p2, string txt) =>
     if showEq
@@ -418,6 +440,7 @@ if bar_index >= 2 * k
         swHb := false
         if not na(prevHp) and not na(atr14) and math.abs(swHp - prevHp) <= eqAtr * atr14
             addEq(prevHi, prevHp, swHi, swHp, "EQH")
+            eqhP := math.max(swHp, prevHp)
     if low[k] < loBefore and low[k] <= loAfter
         prevLp := swLp
         prevLi := swLi
@@ -426,6 +449,7 @@ if bar_index >= 2 * k
         swLb := false
         if not na(prevLp) and not na(atr14) and math.abs(swLp - prevLp) <= eqAtr * atr14
             addEq(prevLi, prevLp, swLi, swLp, "EQL")
+            eqlP := math.min(swLp, prevLp)
 
 addBreak(int x1, float price, string kind, bool up) =>
     if showSmc
@@ -488,6 +512,13 @@ else if dir == 2 and high > sH
 else if dir == 1 and low < sL
     sL := low
     ls := bar_index
+
+// the latest break, for the story panel
+var string brkKind = ""
+var int    brkAt   = na
+if isBos or isChoch
+    brkKind := isBos ? "BOS" : "CHoCH"
+    brkAt   := bar_index
 
 // ---------------------------------------------------------------- support and resistance channels
 // Up to MAXCH channels are kept so every level found can be drawn; the strength sort puts the
@@ -634,12 +665,36 @@ get_color(ind) =>
             ret
     ret
 
+// which channels to draw: the nearest srNear above and below price, and any price is inside
+srKeep = array.new_bool(MAXCH, srNear == 0)
+if showSr and barstate.islast and srNear > 0
+    int lim = math.min(MAXCH - 1, maxnumsr)
+    for x = 0 to lim
+        float t = get_level(x * 2)
+        float b = get_level(x * 2 + 1)
+        if not na(t) and not na(b) and t >= close and b <= close
+            array.set(srKeep, x, true)
+    for side = 0 to 1
+        for n = 1 to srNear
+            int best = -1
+            float bd = na
+            for x = 0 to lim
+                float t = get_level(x * 2)
+                float b = get_level(x * 2 + 1)
+                if not na(t) and not na(b) and not array.get(srKeep, x)
+                    float d = side == 0 ? b - close : close - t
+                    if d > 0 and (na(bd) or d < bd)
+                        best := x
+                        bd := d
+            if best >= 0
+                array.set(srKeep, best, true)
+
 var srchannels = array.new_box(MAXCH)
 if showSr and barstate.islast   // only the last drawing is seen, so draw on the last candle
     for x = 0 to math.min(MAXCH - 1, maxnumsr) by 1
         box.delete(array.get(srchannels, x))
         srcol = get_color(x * 2)
-        if not na(srcol)
+        if not na(srcol) and array.get(srKeep, x)
             array.set(srchannels, x, box.new(left = bar_index, top = get_level(x * 2), right = bar_index + 1, bottom = get_level(x * 2 + 1), border_color = srcol, border_width = 1, extend = extend.both, bgcolor = srcol))
 
 resistancebroken = false
@@ -675,7 +730,7 @@ if barstate.islast
     array.clear(chTop)
     array.clear(chBot)
     for x = 0 to math.min(MAXCH - 1, maxnumsr) by 1
-        if array.get(suportresistance, x * 2) != 0
+        if array.get(suportresistance, x * 2) != 0 and array.get(srKeep, x)
             array.push(chTop, array.get(suportresistance, x * 2))
             array.push(chBot, array.get(suportresistance, x * 2 + 1))
 int shown = showSr ? array.size(chTop) : 0
@@ -755,13 +810,134 @@ plotshape(showDisp and dispBear, "Bearish displacement", shape.triangledown, loc
 // ---------------------------------------------------------------- supertrend, previous day, New York, EMAs
 [stLine, stDir] = ta.supertrend(stFactor, stAtr)
 plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : color.new(bearCol, 20), 3, plot.style_linebr, display = display.pane)
-pdh = request.security(syminfo.tickerid, "D", high[1], lookahead = barmerge.lookahead_on)
-pdl = request.security(syminfo.tickerid, "D", low[1], lookahead = barmerge.lookahead_on)
+// previous day's high, low and close, and the average daily range of the 14 days before today
+[pdh, pdl, pdc, adr] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1], ta.sma(high - low, 14)[1]], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 
 bool nyWindow = timeframe.isintraday and not na(time(timeframe.period, "0700-1000", "America/New_York"))
 bgcolor(showNy and nyWindow ? nyCol : na, title = "New York 07:00-10:00")
 
 float emaFast = ta.ema(close, ema1Len)
+
+// ---------------------------------------------------------------- auction: VWAP, previous session value, opening range, pivots
+// Market Profile and auction readings (Dalton, Mind Over Markets; floor pivots). The session is the
+// symbol's own trading day. Only the VWAP is drawn by default; the rest is read in the panel.
+bool newSes = timeframe.change("D")
+[vwapV, vwapU, vwapL] = ta.vwap(hlc3, newSes, 1.0)
+float vwapSd = vwapU - vwapV
+// auction readings need a session of many candles, so they run on charts of 1 hour and below
+bool  aucOk  = timeframe.isintraday and timeframe.in_seconds() <= 3600
+bool  vwOn   = aucOk and not newSes
+plot(showVwap and vwOn ? vwapV : na, "VWAP", color.new(vwapCol, 15), 1, plot.style_linebr, display = display.pane)
+plot(showVwapB and vwOn ? vwapV + vwapSd : na, "VWAP +1 sd", color.new(vwapCol, 70), 1, plot.style_linebr, display = display.pane)
+plot(showVwapB and vwOn ? vwapV - vwapSd : na, "VWAP -1 sd", color.new(vwapCol, 70), 1, plot.style_linebr, display = display.pane)
+plot(showVwapB and vwOn ? vwapV + 2 * vwapSd : na, "VWAP +2 sd", color.new(vwapCol, 80), 1, plot.style_linebr, display = display.pane)
+plot(showVwapB and vwOn ? vwapV - 2 * vwapSd : na, "VWAP -2 sd", color.new(vwapCol, 80), 1, plot.style_linebr, display = display.pane)
+
+// The value area of a finished session: its range is cut into 24 rows, each candle's volume is
+// spread evenly over the rows it covers, the row with the most volume is the point of control,
+// and rows are added on whichever side holds more volume until vaPct% of it is inside.
+// Worked out once per session, when the next one starts.
+valueArea(array<float> hs, array<float> ls, array<float> vs) =>
+    float poc = na
+    float vah = na
+    float val = na
+    int n = array.size(hs)
+    if n > 0
+        float top = array.max(hs)
+        float bot = array.min(ls)
+        if top > bot
+            int NB = 24
+            float step = (top - bot) / NB
+            bins = array.new_float(NB, 0.0)
+            for i = 0 to n - 1
+                int b0 = math.max(0, math.min(NB - 1, math.floor((array.get(ls, i) - bot) / step)))
+                int b1 = math.max(0, math.min(NB - 1, math.floor((array.get(hs, i) - bot) / step)))
+                float share = array.get(vs, i) / (b1 - b0 + 1)
+                for b = b0 to b1
+                    array.set(bins, b, array.get(bins, b) + share)
+            int pi = array.indexof(bins, array.max(bins))
+            float total = array.sum(bins)
+            int lo = pi
+            int hi = pi
+            float acc = array.get(bins, pi)
+            while acc < vaPct / 100.0 * total and (lo > 0 or hi < NB - 1)
+                float up = hi < NB - 1 ? array.get(bins, hi + 1) : -1.0
+                float dn = lo > 0 ? array.get(bins, lo - 1) : -1.0
+                if up >= dn
+                    hi += 1
+                    acc += up
+                else
+                    lo -= 1
+                    acc += dn
+            poc := bot + (pi + 0.5) * step
+            vah := bot + (hi + 1) * step
+            val := bot + lo * step
+    [poc, vah, val]
+
+var sesHs = array.new_float()
+var sesLs = array.new_float()
+var sesVs = array.new_float()
+var float pvPoc = na
+var float pvVah = na
+var float pvVal = na
+var float sesHi = na
+var float sesLo = na
+var int   sesAt = na
+if timeframe.isintraday
+    if newSes
+        if array.size(sesHs) > 0
+            [vaP, vaH, vaL] = valueArea(sesHs, sesLs, sesVs)
+            pvPoc := vaP
+            pvVah := vaH
+            pvVal := vaL
+        array.clear(sesHs)
+        array.clear(sesLs)
+        array.clear(sesVs)
+        sesHi := high
+        sesLo := low
+        sesAt := bar_index
+    else
+        sesHi := math.max(nz(sesHi, high), high)
+        sesLo := math.min(nz(sesLo, low), low)
+    array.push(sesHs, high)
+    array.push(sesLs, low)
+    // a candle without volume still counts once, so symbols with no volume read as time at price
+    array.push(sesVs, nz(volume) > 0 ? volume : 1.0)
+
+// The opening range (initial balance): the first hour of the main session, and how far price has
+// pushed beyond it since, in multiples of its own height.
+bool   isCrypto = syminfo.type == "crypto"
+bool   ibOk     = timeframe.isintraday and timeframe.in_seconds() <= 900
+bool   inIb     = ibOk and not na(time(timeframe.period, isCrypto ? "0000-0100" : ibSess, isCrypto ? "UTC" : "America/New_York"))
+var float ibHi = na
+var float ibLo = na
+var bool  ibDone = false
+var float ibPostHi = na
+var float ibPostLo = na
+if newSes
+    ibHi := na
+    ibLo := na
+    ibDone := false
+if inIb and not inIb[1]
+    ibHi := high
+    ibLo := low
+    ibDone := false
+    ibPostHi := na
+    ibPostLo := na
+else if inIb
+    ibHi := math.max(nz(ibHi, high), high)
+    ibLo := math.min(nz(ibLo, low), low)
+else if not na(ibHi)
+    ibDone := true
+    ibPostHi := math.max(nz(ibPostHi, high), high)
+    ibPostLo := math.min(nz(ibPostLo, low), low)
+
+// floor pivots from the previous day
+float pvP  = (pdh + pdl + pdc) / 3
+float pvR1 = 2 * pvP - pdl
+float pvS1 = 2 * pvP - pdh
+float pvR2 = pvP + (pdh - pdl)
+float pvS2 = pvP - (pdh - pdl)
 
 // ---------------------------------------------------------------- flow thickness: momentum and volume pressure on the 21 EMA
 // Volume pressure splits each candle's volume between buyers and sellers. On the live candle it is
@@ -883,13 +1059,19 @@ layoutRight(array<label> ls) =>
             array.push(px, x)
             array.push(py, y)
             array.push(pw, w)
-var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 2, 18, bgcolor = tabBg, border_width = 0, frame_width = 0)
+var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#2A2E39, 0), frame_width = 1, border_width = 0)
 TS = textSize(tabSize)
+var line vaHL = na
+var line vaPL = na
+var line vaLL = na
+var label vaHT = na
+var label vaPT = na
+var label vaLT = na
 
 fmt(float x) => str.tostring(x, format.mintick)
 tfName(string tf) =>
     float m = str.tonumber(tf)
-    na(m) ? tf : m < 60 or m % 60 != 0 ? tf + "m" : str.tostring(m / 60) + "h"
+    na(m) ? (tf == "D" or tf == "1D" ? "Daily" : tf == "W" or tf == "1W" ? "Weekly" : tf == "M" or tf == "1M" ? "Monthly" : tf) : m < 60 or m % 60 != 0 ? tf + "m" : str.tostring(m / 60) + "h"
 // is the last candle inside one of the zones in this list on the wanted side?
 inZones(array<box> bs, array<int> ds, int want) =>
     bool hit = false
@@ -910,6 +1092,15 @@ inBoxes(array<box> bs) =>
 row(int r, string name, string value, color c, string tip = "") =>
     table.cell(tab, 0, r, name, text_color = tabName, text_halign = text.align_left, text_size = TS, tooltip = tip)
     table.cell(tab, 1, r, value, text_color = c, text_halign = text.align_right, text_size = TS, tooltip = tip)
+// the story panel: a header bar, then chapter name, status chip and sentence on each row
+HEADBG = color.new(#1E222D, 0)
+TURNBG = color.new(#1A1E29, 0)
+cellAt(int c, int r, string t, color fg, color bg = na, string align = text.align_left, string tip = "", bool bold = false) =>
+    table.cell(tab, c, r, t, text_color = fg, bgcolor = bg, text_halign = align, text_size = TS, tooltip = tip, text_formatting = bold ? text.format_bold : text.format_none)
+storyRow(int r, string chapter, string chip, color c, string sentence, string tip, color bg = na) =>
+    cellAt(0, r, chapter, tabName, bg, text.align_left, tip)
+    cellAt(1, r, chip, c, color.new(c, 84), text.align_center, tip, true)
+    cellAt(2, r, sentence, tabText, bg, text.align_left, tip)
 
 if barstate.islast
     // channel price labels (an addition; off by default)
@@ -963,6 +1154,25 @@ if barstate.islast
         pdhT := label.new(bar_index + 3, pdh, "PDH   " + str.tostring(pdh, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
         pdlT := label.new(bar_index + 3, pdl, "PDL   " + str.tostring(pdl, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(pdCol, 0), size = textSize(pdSz), text_formatting = TFMT)
 
+    // the previous session's value area, drawn across today's session (off by default)
+    line.delete(vaHL)
+    line.delete(vaPL)
+    line.delete(vaLL)
+    label.delete(vaHT)
+    label.delete(vaPT)
+    label.delete(vaLT)
+    vaHT := na
+    vaPT := na
+    vaLT := na
+    if showValue and aucOk and not na(pvPoc) and not na(sesAt)
+        color vc = color.new(vwapCol, 55)
+        vaHL := line.new(sesAt, pvVah, bar_index, pvVah, color = vc, style = line.style_dotted)
+        vaPL := line.new(sesAt, pvPoc, bar_index, pvPoc, color = color.new(vwapCol, 30), style = line.style_dotted)
+        vaLL := line.new(sesAt, pvVal, bar_index, pvVal, color = vc, style = line.style_dotted)
+        vaHT := label.new(bar_index + 3, pvVah, "VAH   " + str.tostring(pvVah, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
+        vaPT := label.new(bar_index + 3, pvPoc, "POC   " + str.tostring(pvPoc, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
+        vaLT := label.new(bar_index + 3, pvVal, "VAL   " + str.tostring(pvVal, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
+
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
     if not na(f618L)
@@ -973,12 +1183,16 @@ if barstate.islast
         array.push(rightL, pdhT)
     if not na(pdlT)
         array.push(rightL, pdlT)
+    if not na(vaHT)
+        array.push(rightL, vaHT)
+        array.push(rightL, vaPT)
+        array.push(rightL, vaLT)
     for l in srLabels_
         array.push(rightL, l)
     layoutRight(rightL)
 
     // the panel
-    table.clear(tab, 0, 0, 1, 17)
+    table.clear(tab, 0, 0, 2, 17)
     if tabMode != "Off"
         float resAt = na
         float supAt = na
@@ -1028,60 +1242,149 @@ if barstate.islast
             array.push(miss, "outside New York 07-10")
         string grade = bias == 0 ? "No daily trend: stand aside" : (score >= 6 ? "Aligned, " : score >= 4 ? "Partial, " : "Poor, ") + str.tostring(score) + " of 7"
         color gradeCol = bias == 0 ? neutCol : score >= 6 ? (bias == 1 ? bullCol : bearCol) : score >= 4 ? tabText : neutCol
-        int r = 0
-        row(r, "Daily trend", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
-        r += 1
-        row(r, "Structure " + tfName(timeframe.period), dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1))
-        r += 1
-        row(r, "Structure " + tfName(htfUse), htfDir == 2 ? "Bullish" : htfDir == 1 ? "Bearish" : "Forming", tc(htfDir == 2, htfDir == 1))
-        r += 1
-        row(r, "Zone", na(zonePos) ? "None" : (zonePos > 0.5 ? "Premium " : "Discount ") + str.tostring(math.round(zonePos * 100)) + "%", na(zonePos) ? neutCol : zonePos > 0.5 ? bearCol : bullCol)
-        r += 1
-        row(r, "Momentum", momState, tc(momUp, not momUp))
-        r += 1
-        row(r, "Flow", showFlow ? (flowDir == 1 ? "▲ " : flowDir == -1 ? "▼ " : "") + flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, "The ribbon on the 21 EMA: momentum and volume pressure together. A band above the 21 EMA in sky blue: buyers in control; below it in coral: sellers in control; thicker is stronger; no band: no side in control.")
-        r += 1
-        float tkPct = tkUp + tkDn > 0 ? 100 * tkUp / (tkUp + tkDn) : na
-        row(r, "Ticks this candle", na(tkPct) ? "Waiting for live ticks" : str.tostring(math.round(tkPct)) + "% buying, " + str.tostring(math.round(100 - tkPct)) + "% selling", na(tkPct) ? neutCol : tkPct >= 55 ? flowBull : tkPct <= 45 ? flowBear : tabText, "The live candle's volume, split by whether each trade ticked the price up or down, counted from when the chart was opened.")
-        r += 1
-        row(r, "Volatility", volState, volExpand ? tabText : neutCol)
-        r += 1
-        row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol)
-        r += 1
-        row(r, "Resistance", na(resAt) ? "None shown" : fmt(resAt) + "  +" + fmt(resAt - close), na(resAt) ? neutCol : bearCol)
-        r += 1
-        row(r, "Support", na(supAt) ? "None shown" : fmt(supAt) + "  −" + fmt(close - supAt), na(supAt) ? neutCol : bullCol)
-        r += 1
-        // the nearest live inversion gap, by distance from the close to its closer edge
-        int nearI = -1
-        float nearD = na
-        if array.size(ifvgBoxes) > 0
-            for x = 0 to array.size(ifvgBoxes) - 1
-                box g = array.get(ifvgBoxes, x)
-                float dist = math.min(math.abs(close - box.get_top(g)), math.abs(close - box.get_bottom(g)))
-                if na(nearD) or dist < nearD
-                    nearD := dist
-                    nearI := x
-        if nearI >= 0
-            box g = array.get(ifvgBoxes, nearI)
-            bool sup = array.get(ifvgDir, nearI) == 1
-            row(r, "IFVG", (sup ? "Support " : "Resistance ") + fmt(box.get_bottom(g)) + " – " + fmt(box.get_top(g)), sup ? bullCol : bearCol)
+        if tabMode == "Story"
+            // The story: one plain sentence per chapter, each with a status chip, and the level
+            // that would change the read. A description of the chart, not a trade call.
+            float a14 = nz(atr14, 1.0)
+            // header
+            cellAt(0, 0, "Lumn Desk", TEXT, HEADBG, text.align_left, "", true)
+            cellAt(1, 0, "", TEXT, HEADBG)
+            cellAt(2, 0, syminfo.ticker + "  ·  " + tfName(timeframe.period) + "  ·  " + str.format_time(timenow, "HH:mm", "America/New_York") + " New York", tabName, HEADBG, text.align_right)
+
+            // 1. context: the daily trend, the higher timeframe and how much of a usual day is spent
+            string ctx = tfName(htfUse) + " structure " + (htfDir == 2 ? "bullish" : htfDir == 1 ? "bearish" : "forming")
+            if timeframe.isintraday and not na(adr) and adr > 0 and not na(sesHi)
+                ctx += "  ·  " + str.tostring(math.round(100 * (sesHi - sesLo) / adr)) + "% of the usual daily range used"
+            storyRow(1, "Context", trend == 1 ? "Up day" : trend == -1 ? "Down day" : "No trend", tc(trend == 1, trend == -1), ctx, "The bot's daily trend (daily Heikin Ashi colour and the 50-day EMA agree), the higher timeframe's structure, and today's range against the average of the last 14 days.")
+
+            // 2. structure: the swing structure on this chart and where price sits in its leg
+            string st = dir == 0 ? "No break yet" : (brkKind != "" ? "Since a " + brkKind + " " + str.tostring(bar_index - brkAt) + " candles ago" : "Holding")
+            if not na(zonePos)
+                st += "  ·  " + str.tostring(math.round(zonePos * 100)) + "% up the leg, " + (zonePos > 0.5 ? "premium" : "discount")
+            storyRow(2, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1), st, "Swing structure from confirmed swings: a BOS continues the trend, a CHoCH changes it. Premium is the upper half of the current leg, discount the lower half.")
+
+            // 3. auction: VWAP, the previous session's value, the opening range and the floor pivots
+            if aucOk and not na(vwapV)
+                float sd = vwapSd > 0 ? (close - vwapV) / vwapSd : 0.0
+                string chipA = math.abs(sd) < 0.25 ? "At VWAP" : sd > 0 ? "Above VWAP" : "Below VWAP"
+                string au = (sd >= 0 ? "+" : "−") + str.tostring(math.abs(sd), "0.0") + " sd from VWAP"
+                if not na(pvVah)
+                    au += "  ·  " + (close > pvVah ? "above" : close < pvVal ? "below" : "inside") + " yesterday's value"
+                if ibOk and not na(ibHi)
+                    float ibH = ibHi - ibLo
+                    if not ibDone
+                        au += "  ·  opening range forming"
+                    else if ibH > 0
+                        float upX = nz(ibPostHi) > ibHi ? (ibPostHi - ibHi) / ibH : 0.0
+                        float dnX = nz(ibPostLo, ibLo) < ibLo ? (ibLo - ibPostLo) / ibH : 0.0
+                        au += "  ·  " + (upX > 0 and dnX > 0 ? "opening range broken both ways" : upX > 0 ? "opening range extended up " + str.tostring(upX, "0.0") + "x" : dnX > 0 ? "opening range extended down " + str.tostring(dnX, "0.0") + "x" : "inside the opening range")
+                if not na(pvP)
+                    au += "  ·  " + (close >= pvR2 ? "above R2" : close >= pvR1 ? "between R1 and R2" : close >= pvP ? "between P and R1" : close >= pvS1 ? "between S1 and P" : close >= pvS2 ? "between S2 and S1" : "below S2")
+                storyRow(3, "Auction", chipA, math.abs(sd) < 0.25 ? neutCol : vwapCol, au, "Session VWAP and its standard deviation; the previous session's value area (70% of its volume); the opening range (first hour of the main session) and how far price has pushed past it, in multiples of its height; and the previous day's floor pivots.")
+
+            // 4. participation: flow, momentum and volatility
+            string pa = (flowDir == 0 ? "No side in control" : "In control, " + flowWord) + "  ·  momentum " + (momStrong ? "strengthening" : "weakening") + (momExhausted ? ", exhausted" : "") + "  ·  volatility " + str.lower(volState)
+            storyRow(4, "Participation", flowDir == 1 ? "Buyers" : flowDir == -1 ? "Sellers" : "Mixed", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, pa, "Flow is the band on the 21 EMA (momentum and volume pressure). Momentum is the squeeze momentum's slope. Volatility is compressed when the squeeze is on or ATR is in the lowest fifth of 100 candles.")
+
+            // 5. liquidity: the nearest untaken pools of stops above and below
+            string upN = na
+            float  upP = na
+            string dnN = na
+            float  dnP = na
+            bool pdhOpen = not na(pdh) and (not timeframe.isintraday or nz(sesHi) < pdh)
+            bool pdlOpen = not na(pdl) and (not timeframe.isintraday or nz(sesLo, pdl + 1) > pdl)
+            if pdhOpen and pdh > close
+                upN := "PDH"
+                upP := pdh
+            if not na(eqhP) and eqhP > close and (na(upP) or eqhP < upP)
+                upN := "EQH"
+                upP := eqhP
+            if dir != 0 and sH > close and (na(upP) or sH < upP)
+                upN := "structure high"
+                upP := sH
+            if pdlOpen and pdl < close
+                dnN := "PDL"
+                dnP := pdl
+            if not na(eqlP) and eqlP < close and (na(dnP) or eqlP > dnP)
+                dnN := "EQL"
+                dnP := eqlP
+            if dir != 0 and sL < close and (na(dnP) or sL > dnP)
+                dnN := "structure low"
+                dnP := sL
+            string lq = (na(upP) ? "Nothing untaken above" : "Above: " + upN + " " + fmt(upP) + " (+" + str.tostring((upP - close) / a14, "0.0") + " ATR)") + "  ·  " + (na(dnP) ? "nothing untaken below" : "below: " + dnN + " " + fmt(dnP) + " (−" + str.tostring((close - dnP) / a14, "0.0") + " ATR)")
+            array<string> taken = array.new_string()
+            if timeframe.isintraday and not na(pdh) and nz(sesHi) >= pdh
+                array.push(taken, "PDH")
+            if timeframe.isintraday and not na(pdl) and nz(sesLo, pdl + 1) <= pdl
+                array.push(taken, "PDL")
+            if array.size(taken) > 0
+                lq += "  ·  " + array.join(taken, " and ") + " taken today"
+            bool nearUp = not na(upP) and (na(dnP) or upP - close <= close - dnP)
+            storyRow(5, "Liquidity", na(upP) and na(dnP) ? "None" : nearUp ? "Nearer above" : "Nearer below", neutCol, lq, "Where resting stops are likely to sit: the previous day's high and low until taken, equal highs and lows until traded through, and the current structure's high and low.")
+
+            // 6. what would change the read: the close that would make the next CHoCH
+            float turnAt = dir == 2 ? (not swLb ? swLp : sL) : dir == 1 ? (not swHb ? swHp : sH) : na
+            if not na(turnAt)
+                float dAtr = (turnAt - close) / a14
+                string tt = "The " + (dir == 2 ? "bullish" : "bearish") + " read changes on a close " + (dir == 2 ? "below " : "above ") + fmt(turnAt) + (dir == 2 ? ", the last higher low" : ", the last lower high")
+                storyRow(6, "Turns", (dAtr >= 0 ? "+" : "−") + str.tostring(math.abs(dAtr), "0.0") + " ATR", dir == 2 ? bearCol : bullCol, tt, "The close that would break the current structure the other way (a CHoCH), and how far it is in ATR.", TURNBG)
+            else
+                storyRow(6, "Turns", "Forming", neutCol, "No structure to change yet", "", TURNBG)
         else
-            row(r, "IFVG", "None live", neutCol)
-        r += 1
-        row(r, "Conditions", grade, gradeCol)
-        r += 1
-        if bias != 0 and array.size(miss) > 0
-            row(r, "Missing", array.join(miss, "\n"), neutCol)
+            int r = 0
+            row(r, "Daily trend", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
             r += 1
-        if tabMode == "Full"
-            row(r, "WaveTrend", str.tostring(math.round(wt1)) + (wt1 > 53 ? ", overbought" : wt1 < -53 ? ", oversold" : "") + (wtUp ? ", crossed up" : wtDn ? ", crossed down" : ""), wt1 > 53 ? bearCol : wt1 < -53 ? bullCol : tabText)
+            row(r, "Structure " + tfName(timeframe.period), dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1))
             r += 1
-            row(r, "Supertrend", stDir < 0 ? "Up" : "Down", tc(stDir < 0, stDir > 0))
+            row(r, "Structure " + tfName(htfUse), htfDir == 2 ? "Bullish" : htfDir == 1 ? "Bearish" : "Forming", tc(htfDir == 2, htfDir == 1))
             r += 1
-            row(r, "ATR 14", fmt(atr14), tabText)
+            row(r, "Zone", na(zonePos) ? "None" : (zonePos > 0.5 ? "Premium " : "Discount ") + str.tostring(math.round(zonePos * 100)) + "%", na(zonePos) ? neutCol : zonePos > 0.5 ? bearCol : bullCol)
             r += 1
-            row(r, "New York 07:00-10:00", nyWindow ? "Open" : "Closed", nyWindow ? bullCol : neutCol)
+            row(r, "Momentum", momState, tc(momUp, not momUp))
+            r += 1
+            row(r, "Flow", showFlow ? (flowDir == 1 ? "▲ " : flowDir == -1 ? "▼ " : "") + flowText : "Off", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, "The ribbon on the 21 EMA: momentum and volume pressure together. A band above the 21 EMA in sky blue: buyers in control; below it in coral: sellers in control; thicker is stronger; no band: no side in control.")
+            r += 1
+            float tkPct = tkUp + tkDn > 0 ? 100 * tkUp / (tkUp + tkDn) : na
+            row(r, "Ticks this candle", na(tkPct) ? "Waiting for live ticks" : str.tostring(math.round(tkPct)) + "% buying, " + str.tostring(math.round(100 - tkPct)) + "% selling", na(tkPct) ? neutCol : tkPct >= 55 ? flowBull : tkPct <= 45 ? flowBear : tabText, "The live candle's volume, split by whether each trade ticked the price up or down, counted from when the chart was opened.")
+            r += 1
+            row(r, "Volatility", volState, volExpand ? tabText : neutCol)
+            r += 1
+            row(r, "Displacement", dispText, not dispRecent ? neutCol : dispDir == 1 ? bullCol : bearCol)
+            r += 1
+            row(r, "Resistance", na(resAt) ? "None shown" : fmt(resAt) + "  +" + fmt(resAt - close), na(resAt) ? neutCol : bearCol)
+            r += 1
+            row(r, "Support", na(supAt) ? "None shown" : fmt(supAt) + "  −" + fmt(close - supAt), na(supAt) ? neutCol : bullCol)
+            r += 1
+            // the nearest live inversion gap, by distance from the close to its closer edge
+            int nearI = -1
+            float nearD = na
+            if array.size(ifvgBoxes) > 0
+                for x = 0 to array.size(ifvgBoxes) - 1
+                    box g = array.get(ifvgBoxes, x)
+                    float dist = math.min(math.abs(close - box.get_top(g)), math.abs(close - box.get_bottom(g)))
+                    if na(nearD) or dist < nearD
+                        nearD := dist
+                        nearI := x
+            if nearI >= 0
+                box g = array.get(ifvgBoxes, nearI)
+                bool sup = array.get(ifvgDir, nearI) == 1
+                row(r, "IFVG", (sup ? "Support " : "Resistance ") + fmt(box.get_bottom(g)) + " – " + fmt(box.get_top(g)), sup ? bullCol : bearCol)
+            else
+                row(r, "IFVG", "None live", neutCol)
+            r += 1
+            row(r, "Conditions", grade, gradeCol)
+            r += 1
+            if bias != 0 and array.size(miss) > 0
+                row(r, "Missing", array.join(miss, "\n"), neutCol)
+                r += 1
+            if tabMode == "Full"
+                row(r, "WaveTrend", str.tostring(math.round(wt1)) + (wt1 > 53 ? ", overbought" : wt1 < -53 ? ", oversold" : "") + (wtUp ? ", crossed up" : wtDn ? ", crossed down" : ""), wt1 > 53 ? bearCol : wt1 < -53 ? bullCol : tabText)
+                r += 1
+                row(r, "Supertrend", stDir < 0 ? "Up" : "Down", tc(stDir < 0, stDir > 0))
+                r += 1
+                row(r, "ATR 14", fmt(atr14), tabText)
+                r += 1
+                row(r, "New York 07:00-10:00", nyWindow ? "Open" : "Closed", nyWindow ? bullCol : neutCol)
 
 // ---------------------------------------------------------------- alerts (on closed candles only, so a break that undoes itself before the close never alerts)
 alertcondition(isBos and barstate.isconfirmed, "BOS", "Lumn Desk: BOS")
