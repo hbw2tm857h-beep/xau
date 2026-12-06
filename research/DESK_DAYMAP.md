@@ -35,3 +35,21 @@ move among the days whose high (low) was not yet in. Held out (last 30%),
 49.3% of breakout highs and 50.9% of breakout lows stopped short of the line,
 against 50% for a perfectly placed median. The desk draws it as a thin line
 inside the forecast zone: half of breakouts stop before it.
+
+## Follow-up: does Cboe GVZ (options-implied range) sharpen it? (6 Dec 2026)
+
+`desk_gvz.py`, pre-registered: the previous day's GVZ turned into an implied
+1-sd daily move and divided by the 14-day ADR, in thirds, added as a fourth key.
+Hourly gold, September 2009 to 2026, last 30% held out (1,330 days). Bar: at
+least 2% better on all three measures, both sides.
+
+| Held out | High | Low |
+|---|---|---|
+| Brier, chance already in | 0.1470 -> 0.1463 (+0.5%) | 0.1525 -> 0.1521 (+0.3%) |
+| Pinball loss, 80% room | 0.0842 -> 0.0829 (+1.6%) | 0.0846 -> 0.0831 (+1.8%) |
+| Pinball loss, halfway line | 0.1267 -> 0.1261 (+0.4%) | 0.1335 -> 0.1333 (+0.2%) |
+
+Not adopted: the implied range points the right way but adds little beyond the
+day's own time, range used and position. Not worth a data request on a script
+near the free plan's time limit. GVZ history comes from Cboe's public CSV and is
+not committed.
