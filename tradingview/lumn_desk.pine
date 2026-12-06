@@ -1151,6 +1151,11 @@ var DM_PUP = array.from(0.193, 0.131, 0.054, 0.383, 0.262, 0.093, 0.534, 0.395, 
 var DM_PDN = array.from(0.055, 0.132, 0.209, 0.097, 0.244, 0.402, 0.155, 0.362, 0.571, 0.152, 0.493, 0.787, 0.200, 0.509, 0.618, 0.304, 0.514, 0.754, 0.078, 0.208, 0.352, 0.109, 0.268, 0.473, 0.160, 0.441, 0.682, 0.193, 0.521, 0.743, 0.190, 0.460, 0.771, 0.301, 0.605, 0.839, 0.096, 0.291, 0.434, 0.136, 0.333, 0.536, 0.166, 0.478, 0.740, 0.202, 0.544, 0.825, 0.285, 0.560, 0.879, 0.305, 0.701, 0.896, 0.149, 0.442, 0.605, 0.188, 0.442, 0.657, 0.248, 0.595, 0.807, 0.272, 0.680, 0.885, 0.326, 0.798, 0.929, 0.358, 0.771, 0.938, 0.370, 0.613, 0.768, 0.460, 0.733, 0.900, 0.483, 0.853, 0.949, 0.538, 0.887, 0.975, 0.562, 0.899, 0.982, 0.564, 0.920, 0.987, 0.462, 0.922, 0.950, 0.760, 0.925, 0.977, 0.828, 0.980, 0.994, 0.854, 0.987, 0.999, 0.856, 0.987, 1.000, 0.861, 0.990, 0.999)
 var DM_U80 = array.from(0.616, 0.639, 0.694, 0.478, 0.626, 0.689, 0.396, 0.598, 0.828, 0.252, 0.625, 1.023, 0.376, 0.542, 1.223, 0.152, 0.525, 1.286, 0.447, 0.521, 0.612, 0.381, 0.515, 0.637, 0.288, 0.468, 0.640, 0.073, 0.519, 0.839, 0.052, 0.178, 0.842, 0.000, 0.419, 1.009, 0.360, 0.421, 0.507, 0.288, 0.409, 0.542, 0.160, 0.388, 0.555, 0.000, 0.322, 0.589, 0.000, 0.323, 0.666, 0.000, 0.153, 0.971, 0.196, 0.327, 0.313, 0.150, 0.270, 0.411, 0.028, 0.241, 0.423, 0.000, 0.125, 0.393, 0.000, 0.145, 0.492, 0.000, 0.000, 0.589, 0.000, 0.095, 0.135, 0.000, 0.039, 0.182, 0.000, 0.000, 0.156, 0.000, 0.000, 0.162, 0.000, 0.000, 0.197, 0.000, 0.000, 0.258, 0.000, 0.000, 0.005, 0.000, 0.000, 0.020, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
 var DM_D80 = array.from(0.691, 0.652, 0.627, 0.739, 0.659, 0.491, 0.860, 0.671, 0.367, 0.931, 0.449, 0.078, 0.645, 0.465, 0.352, 1.304, 0.926, 0.637, 0.628, 0.555, 0.435, 0.681, 0.548, 0.388, 0.717, 0.523, 0.206, 0.729, 0.408, 0.136, 0.632, 0.533, 0.075, 1.304, 0.801, 0.000, 0.514, 0.416, 0.307, 0.574, 0.471, 0.295, 0.618, 0.392, 0.089, 0.620, 0.408, 0.000, 0.704, 0.459, 0.000, 1.126, 0.420, 0.000, 0.304, 0.283, 0.135, 0.457, 0.312, 0.180, 0.447, 0.247, 0.000, 0.487, 0.198, 0.000, 0.461, 0.006, 0.000, 0.679, 0.125, 0.000, 0.079, 0.130, 0.041, 0.186, 0.078, 0.000, 0.192, 0.000, 0.000, 0.171, 0.000, 0.000, 0.186, 0.000, 0.000, 0.227, 0.000, 0.000, 0.040, 0.000, 0.000, 0.038, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
+// where price most typically stops once today's high (low) breaks: the median of the further
+// move among the days whose high (low) was not yet in, in ADR (research/desk_daymap.py,
+// median_stop; held out, 49% of breakout highs and 51% of lows stopped short of it)
+var DM_U50 = array.from(0.325, 0.318, 0.326, 0.312, 0.352, 0.361, 0.343, 0.359, 0.415, 0.322, 0.378, 0.475, 0.654, 0.380, 0.529, 0.478, 0.548, 0.565, 0.267, 0.284, 0.285, 0.275, 0.303, 0.320, 0.296, 0.319, 0.342, 0.290, 0.375, 0.417, 0.531, 0.380, 0.436, 0.584, 0.583, 0.482, 0.231, 0.240, 0.253, 0.252, 0.250, 0.271, 0.261, 0.277, 0.283, 0.265, 0.322, 0.287, 0.378, 0.405, 0.380, 0.102, 0.727, 0.429, 0.159, 0.186, 0.163, 0.206, 0.201, 0.224, 0.216, 0.228, 0.217, 0.270, 0.216, 0.223, 0.342, 0.294, 0.268, 0.152, 0.398, 0.351, 0.212, 0.107, 0.052, 0.140, 0.132, 0.115, 0.184, 0.159, 0.118, 0.224, 0.160, 0.119, 0.276, 0.191, 0.145, 0.337, 0.188, 0.195, 0.270, 0.054, 0.041, 0.085, 0.084, 0.074, 0.064, 0.136, 0.078, 0.064, 0.135, 0.063, 0.270, 0.275, 0.065, 0.270, 0.079, 0.123)
+var DM_D50 = array.from(0.328, 0.322, 0.334, 0.366, 0.355, 0.331, 0.418, 0.405, 0.351, 0.546, 0.363, 0.291, 0.358, 0.455, 0.353, 0.468, 0.701, 1.068, 0.294, 0.290, 0.266, 0.362, 0.310, 0.282, 0.356, 0.330, 0.310, 0.430, 0.317, 0.319, 0.339, 0.444, 0.350, 0.918, 0.872, 0.647, 0.230, 0.219, 0.206, 0.294, 0.283, 0.243, 0.319, 0.314, 0.252, 0.335, 0.317, 0.265, 0.397, 0.350, 0.291, 0.574, 0.568, 0.409, 0.161, 0.196, 0.141, 0.224, 0.210, 0.215, 0.245, 0.244, 0.235, 0.279, 0.280, 0.223, 0.255, 0.262, 0.233, 0.403, 0.489, 0.315, 0.040, 0.133, 0.297, 0.139, 0.156, 0.192, 0.143, 0.170, 0.180, 0.143, 0.203, 0.166, 0.158, 0.228, 0.540, 0.202, 0.283, 0.489, 0.030, 0.075, 0.153, 0.103, 0.122, 0.081, 0.082, 0.134, 0.115, 0.076, 0.144, 0.352, 0.084, 0.140, 0.290, 0.129, 0.406, 0.489)
 var int sesStartT = na
 if newSes
     sesStartT := time
@@ -1251,13 +1256,17 @@ var box orBox = na
 // zone extends right), a solid edge at
 // today's high (or low), the level that has to break, and a dotted far edge where 8 days in 10
 // stopped. The fill deepens with the chance, from a faint tint at 50% to the full gap colour at 90%.
-dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float atrNow) =>
+dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float mid) =>
     color base = up ? gapBull : gapBear
     color c    = up ? bullCol : bearCol
     float tr   = color.t(base) + (100 - color.t(base)) * math.max(0.0, math.min(1.0, (0.9 - p) / 0.4)) * 0.75
     array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
     array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2, extend = extend.right))
     array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
+    // a thin line where price most typically stops once the edge breaks (half of breakouts stop
+    // short of it), drawn when it sits inside the visible zone
+    if (up ? mid < far : mid > far)
+        array.push(ls, line.new(x0, mid, x1, mid, color = color.new(c, 10), width = 1, extend = extend.right))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1449,6 +1458,8 @@ if barstate.islast
         dmPDn := array.get(DM_PDN, ix)
         dmU80 := array.get(DM_U80, ix)
         dmD80 := array.get(DM_D80, ix)
+        float u50 = array.get(DM_U50, ix)
+        float d50 = array.get(DM_D50, ix)
         if showDay
             // only the areas price is likely to reach are marked: above today's high up to its 80%
             // cap when a new high is more likely than not, below today's low down to its cap when a
@@ -1465,9 +1476,9 @@ if barstate.islast
             // likelier move, red below today's low when a new low is; none when neither passes 50%
             bool hiSide = pNewHi >= pNewLo
             if hiSide and pNewHi >= 0.5 and sesHi < wTop
-                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
+                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, sesHi + u50 * adr)
             else if not hiSide and pNewLo >= 0.5 and sesLo > wBot
-                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
+                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, sesLo - d50 * adr)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()

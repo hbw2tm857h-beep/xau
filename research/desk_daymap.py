@@ -228,3 +228,40 @@ def build_table(frames):
 
 if __name__ == "__main__":
     build_table([("gold", gold, 2), ("bitcoin", btc, 0)])
+
+
+def median_stop(frames):
+    """Follow-up (6 Dec): where price most typically stops once today's high (low) does break.
+    For each cell of the table, the median of the remaining extension among the days whose high
+    (low) was not yet in, in ADR. Half of those days stopped short of it. Checked on the last 30%."""
+    rows = []
+    for name, df, sh in frames:
+        df2, d = sessions(df, sh)
+        df2 = df2[df2.day.isin(d.index)].copy()
+        df2["frac"] = df2.groupby("day").cumcount() / df2.day.map(d.n)
+        adr = df2.day.map(d.adr)
+        H, L = df2.day.map(d.h), df2.day.map(d.l)
+        hs, ls = df2.groupby("day").high.cummax(), df2.groupby("day").low.cummin()
+        days = sorted(d.index)
+        cut = days[int(len(days) * 0.7)]
+        rows.append(pd.DataFrame({"m": name, "test": df2.day >= cut, "fb": np.minimum((df2.frac * 6).astype(int), 5), "ub": np.minimum(((hs - ls) / adr * 4).astype(int), 5),
+                                  "pb": np.minimum((((df2.close - ls) / (hs - ls)).clip(0, 1).fillna(0.5) * 3).astype(int), 2),
+                                  "rem_up": (H - hs) / adr, "rem_dn": (ls - L) / adr}))
+    z = pd.concat(rows)
+    keys = ["fb", "ub", "pb"]
+    up, dn = z[z.rem_up > 0], z[z.rem_dn > 0]
+    tu = up[~up.test].groupby(keys).rem_up.median()
+    td = dn[~dn.test].groupby(keys).rem_dn.median()
+    eu = up[up.test].join(tu.rename("m50"), on=keys).dropna()
+    ed = dn[dn.test].join(td.rename("m50"), on=keys).dropna()
+    print(f"held out: breakout days stopping short of the median line, high {(eu.rem_up <= eu.m50).mean():.3f}, low {(ed.rem_dn <= ed.m50).mean():.3f} (0.5 is calibrated)")
+    full = pd.MultiIndex.from_product([range(6), range(3 * 0 + 6), range(3)], names=keys)
+    fu = up.groupby(keys).rem_up.median().reindex(full)
+    fd = dn.groupby(keys).rem_dn.median().reindex(full)
+    fu, fd = fu.fillna(fu.median()), fd.fillna(fd.median())
+    print("u50", ", ".join(f"{v:.3f}" for v in fu.values))
+    print("d50", ", ".join(f"{v:.3f}" for v in fd.values))
+
+
+if __name__ == "__main__":
+    median_stop([("gold", gold, 2), ("bitcoin", btc, 0)])
