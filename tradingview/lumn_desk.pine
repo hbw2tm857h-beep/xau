@@ -1246,13 +1246,18 @@ var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
 var box orBox = na
 
-// a likely-reach channel of today's map, drawn like the desk's other channels: one band from
-// today's high (or low) to its 80% cap, extending right from the last candle, with a thin edge and
-// two short lines of text: the chance of a new high (or low) today, and where 8 days in 10 stopped
+// the likely-reach zone of today's map, drawn like the desk's fair value gaps: the gap colours with
+// no border, the title small like "FVG" (an arrow and the chance, at the zone's start because the
+// zone extends right), a solid edge at
+// today's high (or low), the level that has to break, and a dotted far edge where 8 days in 10
+// stopped. The fill deepens with the chance, from a faint tint at 50% to the full gap colour at 90%.
 dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float atrNow) =>
-    color c = up ? bullCol : bearCol
-    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(c, 86), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "% chance of a new " + (up ? "high" : "low") + " today\n8 in 10 days stopped " + (up ? "below " : "above ") + str.tostring(cap, "#,##0.##"), text_color = c, text_size = size.small, text_formatting = text.format_bold, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top))
-    array.push(ls, line.new(x0, edge, x1, edge, color = color.new(c, 30), extend = extend.right))
+    color base = up ? gapBull : gapBear
+    color c    = up ? bullCol : bearCol
+    float tr   = color.t(base) + (100 - color.t(base)) * math.max(0.0, math.min(1.0, (0.9 - p) / 0.4)) * 0.75
+    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)), text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+    array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2, extend = extend.right))
+    array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1456,9 +1461,12 @@ if barstate.islast
             // the channel starts at the next candle and extends right
             int   zx0  = bar_index + 1
             int   zx1  = bar_index + 2
-            if pNewHi >= 0.5 and sesHi < wTop
+            // one zone, flipping like an inversion gap: blue above today's high while a new high is the
+            // likelier move, red below today's low when a new low is; none when neither passes 50%
+            bool hiSide = pNewHi >= pNewLo
+            if hiSide and pNewHi >= 0.5 and sesHi < wTop
                 dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
-            if pNewLo >= 0.5 and sesLo > wBot
+            else if not hiSide and pNewLo >= 0.5 and sesLo > wBot
                 dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
 
     // keep the titles on the right apart
