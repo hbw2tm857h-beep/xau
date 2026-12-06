@@ -1123,16 +1123,19 @@ string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -
 // solid at the line and fading outwards, and the band shrinks into the line when control changes.
 float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.sqrt(math.min(flowWith / 0.6, 1.0)) : na
 color flowEdge  = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol
-// Each side is one gradient fill that fades in price, strongest at the 21 EMA and nearly clear at
-// the band's edge. The fade runs up and down, not from candle to candle, so it cannot stripe the way
-// a per-candle colour change did, and the candles stay readable through it.
+// Two flat layers per side, a solid core half the thickness and a lighter outer band. Flat colours
+// cannot stripe the way a per-candle fade does, and every edge is drawn as a smooth line.
 float flowUpT = showFlow and flowState == 1 ? nz(flowThick) : 0.0
 float flowDnT = showFlow and flowState == -1 ? nz(flowThick) : 0.0
 flowAnchor = plot(showFlow ? emaFast : na, "Flow anchor", na, display = display.none, editable = false)
+flowUpIn   = plot(showFlow ? emaFast + flowUpT * 0.5 : na, "Buyers core edge", na, display = display.none, editable = false)
 flowUpOut  = plot(showFlow ? emaFast + flowUpT : na, "Buyers outer edge", na, display = display.none, editable = false)
+flowDnIn   = plot(showFlow ? emaFast - flowDnT * 0.5 : na, "Sellers core edge", na, display = display.none, editable = false)
 flowDnOut  = plot(showFlow ? emaFast - flowDnT : na, "Sellers outer edge", na, display = display.none, editable = false)
-fill(flowAnchor, flowUpOut, emaFast + flowUpT, emaFast, color.new(flowBull, 94), color.new(flowBull, 48), "Buyers")
-fill(flowAnchor, flowDnOut, emaFast, emaFast - flowDnT, color.new(flowBear, 48), color.new(flowBear, 94), "Sellers")
+fill(flowAnchor, flowUpIn, color.new(flowBull, 30), "Buyers core")
+fill(flowUpIn, flowUpOut, color.new(flowBull, 55), "Buyers outer")
+fill(flowAnchor, flowDnIn, color.new(flowBear, 30), "Sellers core")
+fill(flowDnIn, flowDnOut, color.new(flowBear, 55), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
@@ -1241,6 +1244,21 @@ var stLines  = array.new_line()
 var dmBoxes  = array.new_box()
 var stLabels = array.new_label()
 var box orBox = na
+
+// a likely-reach zone of today's map: a solid edge at today's high (or low), the level that has
+// to break; beyond it five slices that fade outwards to the 80% cap, so the density reads as how
+// likely each price is to be reached; a dotted cap line with its price; and the chance as a title
+dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb) =>
+    color c = up ? bullCol : bearCol
+    float step = (far - edge) / 5
+    for k = 0 to 4
+        float a = edge + step * k
+        float b = edge + step * (k + 1)
+        array.push(bs, box.new(x0, math.max(a, b), x1, math.min(a, b), border_color = color.new(c, 100), bgcolor = color.new(c, 74 + 4 * k)))
+    array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2))
+    array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 40), style = line.style_dotted))
+    array.push(lb, label.new(x0, edge, (up ? "▲ New high today  " : "▼ New low today  ") + str.tostring(math.round(p * 100)) + "%", style = up ? label.style_label_lower_left : label.style_label_upper_left, color = color.new(c, 100), textcolor = c, size = textSize(pdSz), text_formatting = text.format_bold, tooltip = "The chance today's " + (up ? "high" : "low") + " (" + str.tostring(edge, format.mintick) + ") is " + (up ? "exceeded" : "broken") + " before the day ends. The zone runs to where 8 days in 10 like this one stopped; it is densest near today's " + (up ? "high" : "low") + ", where price is likeliest to reach."))
+    array.push(lb, label.new(x1, far, "80% cap  " + str.tostring(cap, format.mintick) + (far != cap ? (up ? "  ↑" : "  ↓") : ""), style = up ? label.style_label_upper_right : label.style_label_lower_right, color = color.new(c, 100), textcolor = color.new(c, 30), size = size.tiny))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1441,11 +1459,9 @@ if barstate.islast
             int   zx0  = bar_index + 2
             int   zx1  = bar_index + 32
             if pNewHi >= 0.5 and sesHi < wTop
-                float zt = math.min(sesHi + dmU80 * adr, wTop)
-                array.push(dmBoxes, box.new(zx0, zt, zx1, sesHi, border_color = CLEAR, bgcolor = color.new(bullCol, 86), text = "New high today " + str.tostring(math.round(pNewHi * 100)) + "%", text_color = color.new(bullCol, 0), text_size = textSize(pdSz), text_halign = text.align_right, text_valign = text.align_bottom))
+                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels)
             if pNewLo >= 0.5 and sesLo > wBot
-                float zb = math.max(sesLo - dmD80 * adr, wBot)
-                array.push(dmBoxes, box.new(zx0, sesLo, zx1, zb, border_color = CLEAR, bgcolor = color.new(bearCol, 86), text = "New low today " + str.tostring(math.round(pNewLo * 100)) + "%", text_color = color.new(bearCol, 0), text_size = textSize(pdSz), text_halign = text.align_right, text_valign = text.align_top))
+                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
