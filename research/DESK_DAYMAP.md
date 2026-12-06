@@ -27,3 +27,11 @@ The panel's Today row says which extreme is still likely ahead (the path the
 day has left); the chart draws today's high and low to the end of the day with
 their room as dotted lines, the side still likely ahead thicker. The table was
 built on hourly data; on other timeframes the same day is read the same way.
+
+## Follow-up: where price most typically stops (6 Dec 2026)
+
+`median_stop` in `desk_daymap.py`: for each cell, the median of the further
+move among the days whose high (low) was not yet in. Held out (last 30%),
+49.3% of breakout highs and 50.9% of breakout lows stopped short of the line,
+against 50% for a perfectly placed median. The desk draws it as a thin line
+inside the forecast zone: half of breakouts stop before it.
