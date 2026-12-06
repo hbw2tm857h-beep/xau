@@ -172,7 +172,7 @@ G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
 showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
 G_AUC = "Auction: VWAP, value and the opening range"
-showVwap  = input.bool(true, "Session VWAP", group = G_AUC, inline = "vw", tooltip = "Volume-weighted average price from the start of the symbol's trading day. Where price sits against it, in standard deviations, is read in the panel.", display = display.none)
+showVwap  = input.bool(false, "Session VWAP", group = G_AUC, inline = "vw", tooltip = "Volume-weighted average price from the start of the symbol's trading day. Where price sits against it, in standard deviations, is read in the panel.", display = display.none)
 vwapCol   = input.color(#FFB74D, "", group = G_AUC, inline = "vw", display = display.none)
 showVwapB = input.bool(false, "VWAP bands at 1 and 2 standard deviations", group = G_AUC, display = display.none)
 showValue = input.bool(false, "Draw the previous session's value area and POC", group = G_AUC, tooltip = "Value area: the price range holding 70% of the previous session's volume, and its point of control (POC), the price with the most volume. Read in the panel either way.", display = display.none)
@@ -182,7 +182,7 @@ ibSess    = input.session("0820-0920", "Opening range (New York time)", group = 
 G_STY = "Story on the chart"
 stCol      = input.color(color.new(SILVER, 35), "Colour of the story's levels and marks", group = G_STY, display = display.none)
 showWeekLv = input.bool(true, "This week's and month's opens, last week's high and low", group = G_STY, display = display.none)
-showOr     = input.bool(true, "Shade the opening range", group = G_STY, display = display.none)
+showOr     = input.bool(false, "Shade the opening range", group = G_STY, display = display.none)
 showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = display.none)
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
@@ -1246,33 +1246,13 @@ var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
 var box orBox = na
 
-// a likely-reach zone of today's map: a solid edge at today's high (or low), the level that has
-// to break; beyond it five slices that fade outwards to the 80% cap, so the density reads as how
-// likely each price is to be reached; a dotted cap line with its price; and the chance as a title
+// a likely-reach channel of today's map, drawn like the desk's other channels: one band from
+// today's high (or low) to its 80% cap, extending right from the last candle, with a thin edge and
+// just the chance as text; the cap's price is in the panel's Today row
 dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float atrNow) =>
     color c = up ? bullCol : bearCol
-    float step = (far - edge) / 5
-    for k = 0 to 4
-        float a = edge + step * k
-        float b = edge + step * (k + 1)
-        array.push(bs, box.new(x0, math.max(a, b), x1, math.min(a, b), border_color = color.new(c, 100), bgcolor = color.new(c, 74 + 4 * k)))
-    array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2))
-    array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 40), style = line.style_dotted))
-    array.push(lb, label.new(x0, edge, (up ? "▲ New high today  " : "▼ New low today  ") + str.tostring(math.round(p * 100)) + "%", style = up ? label.style_label_lower_left : label.style_label_upper_left, color = color.new(c, 100), textcolor = c, size = textSize(pdSz), text_formatting = text.format_bold, tooltip = "The chance today's " + (up ? "high" : "low") + " (" + str.tostring(edge, format.mintick) + ") is " + (up ? "exceeded" : "broken") + " before the day ends. The zone runs to where 8 days in 10 like this one stopped; it is densest near today's " + (up ? "high" : "low") + ", where price is likeliest to reach."))
-    // the journey: a smooth dotted arc from the last close to the zone's edge, as strong as the
-    // chance, with the distance still to go; it only connects price to the zone and claims no route
-    // or timing, and it is gone once the edge has broken
-    if up ? close < edge : close > edge
-        float dy = edge - close
-        array<chart.point> pts = array.new<chart.point>()
-        array.push(pts, chart.point.from_index(bar_index, close))
-        array.push(pts, chart.point.from_index(bar_index + int((x0 - bar_index) * 0.45), close + dy * 0.2))
-        array.push(pts, chart.point.from_index(x0 - 1, edge))
-        array.push(ps, polyline.new(pts, curved = true, line_color = color.new(c, 100 - p * 85), line_style = line.style_dotted, line_width = 2))
-        array.push(ls, line.new(x0 - 1, edge, x0, edge, color = color.new(c, 100 - p * 85), width = 2, style = line.style_arrow_right))
-        if atrNow > 0
-            array.push(lb, label.new(bar_index + int((x0 - bar_index) * 0.5), close + dy * 0.45, (up ? "+" : "−") + str.tostring(math.abs(dy) / atrNow, "0.0") + " ATR to go", style = up ? label.style_label_left : label.style_label_left, color = color.new(c, 100), textcolor = color.new(c, 20), size = size.tiny))
-    array.push(lb, label.new(x1, far, "80% cap  " + str.tostring(cap, format.mintick) + (far != cap ? (up ? "  ↑" : "  ↓") : ""), style = up ? label.style_label_upper_right : label.style_label_lower_right, color = color.new(c, 100), textcolor = color.new(c, 30), size = size.tiny))
+    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(c, 86), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = c, text_size = size.small, text_formatting = text.format_bold, text_halign = text.align_left, text_valign = up ? text.align_bottom : text.align_top))
+    array.push(ls, line.new(x0, edge, x1, edge, color = color.new(c, 30), extend = extend.right))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1473,8 +1453,9 @@ if barstate.islast
             float pNewLo = 1 - dmPDn
             float wTop = hi300 + 0.25 * (hi300 - lo300)
             float wBot = lo300 - 0.25 * (hi300 - lo300)
-            int   zx0  = bar_index + 12
-            int   zx1  = bar_index + 42
+            // the channel starts at the next candle and extends right
+            int   zx0  = bar_index + 1
+            int   zx1  = bar_index + 2
             if pNewHi >= 0.5 and sesHi < wTop
                 dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, nz(atr14))
             if pNewLo >= 0.5 and sesLo > wBot
