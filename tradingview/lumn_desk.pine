@@ -1160,6 +1160,57 @@ var int sesStartT = na
 if newSes
     sesStartT := time
 
+// Today's map on every candle, so each day's forecast zone can be anchored and kept. The zone is
+// anchored the first time a side passes 50% in the day: its edge (the day's high or low then), the
+// line where half of breakouts stopped and the 80% cap stay fixed for the day, so the day can be
+// seen filling it in. It re-anchors only if the other side takes over before the edge has broken.
+// At the day's end the zone is kept with whether price reached its halfway line.
+int dmIxB = na
+if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
+    float frB = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
+    float posB = sesHi > sesLo ? (close - sesLo) / (sesHi - sesLo) : 0.5
+    dmIxB := math.min(int(frB * 6), 5) * 18 + math.min(int((sesHi - sesLo) / adr * 4), 5) * 3 + math.min(int(math.max(posB, 0.0) * 3), 2)
+var float aEdge = na
+var float aMid  = na
+var float aCap  = na
+var bool  aUp   = true
+var int   aAt   = na
+var hEdge = array.new_float()
+var hMid  = array.new_float()
+var hCap  = array.new_float()
+var hUp   = array.new_bool()
+var hFrom = array.new_int()
+var hTo   = array.new_int()
+var hHit  = array.new_bool()
+if newSes and not na(aEdge)
+    array.push(hEdge, aEdge)
+    array.push(hMid, aMid)
+    array.push(hCap, aCap)
+    array.push(hUp, aUp)
+    array.push(hFrom, aAt)
+    array.push(hTo, bar_index - 1)
+    array.push(hHit, aUp ? (sesHi[1] >= aMid) : (sesLo[1] <= aMid))
+    if array.size(hEdge) > 8
+        array.shift(hEdge)
+        array.shift(hMid)
+        array.shift(hCap)
+        array.shift(hUp)
+        array.shift(hFrom)
+        array.shift(hTo)
+        array.shift(hHit)
+    aEdge := na
+if not na(dmIxB)
+    float nh = 1 - array.get(DM_PUP, dmIxB)
+    float nl = 1 - array.get(DM_PDN, dmIxB)
+    bool  upS = nh >= nl
+    bool  broke = not na(aEdge) and (aUp ? (sesHi > aEdge) : (sesLo < aEdge))
+    if (upS ? nh : nl) >= 0.5 and (na(aEdge) or (upS != aUp and not broke))
+        aUp   := upS
+        aEdge := upS ? sesHi : sesLo
+        aMid  := upS ? sesHi + array.get(DM_U50, dmIxB) * adr : sesLo - array.get(DM_D50, dmIxB) * adr
+        aCap  := upS ? sesHi + array.get(DM_U80, dmIxB) * adr : sesLo - array.get(DM_D80, dmIxB) * adr
+        aAt   := bar_index
+
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
 
@@ -1251,22 +1302,38 @@ var dmPolys  = array.new<polyline>()
 var stLabels = array.new_label()
 var box orBox = na
 
-// the likely-reach zone of today's map, drawn like the desk's fair value gaps: the gap colours with
-// no border, the title small like "FVG" (an arrow and the chance, at the zone's start because the
-// zone extends right), a solid edge at
-// today's high (or low), the level that has to break, and a dotted far edge where 8 days in 10
-// stopped. The fill deepens with the chance, from a faint tint at 50% to the full gap colour at 90%.
-dmZone(float edge, float far, float cap, float p, bool up, int x0, int x1, array<box> bs, array<line> ls, array<label> lb, array<polyline> ps, float mid) =>
-    color base = up ? gapBull : gapBear
+// today's forecast zone, drawn like a fair value gap and filled in like one being traded into: the
+// gap colour where price has not been yet, the "traded into" grey for the part already travelled
+// past the edge, a solid edge that turns dashed once broken, a thin halfway line (half of breakouts
+// stopped short of it) that turns grey and dashed once reached, a dotted 80% cap, and the live
+// chance of a further new high (low) as the title
+dmLive(float edge, float mid, float cap, bool up, int at, float ext, float p, float wTop, float wBot, array<box> bs, array<line> ls) =>
     color c    = up ? bullCol : bearCol
+    color base = up ? gapBull : gapBear
+    float capD = up ? math.min(cap, wTop) : math.max(cap, wBot)
+    bool  broke   = up ? (ext > edge) : (ext < edge)
+    bool  midDone = up ? (ext >= mid) : (ext <= mid)
+    float trav = up ? math.min(math.max(ext, edge), capD) : math.max(math.min(ext, edge), capD)
+    int   x1   = bar_index + 1
     float tr   = color.t(base) + (100 - color.t(base)) * math.max(0.0, math.min(1.0, (0.9 - p) / 0.4)) * 0.75
-    array.push(bs, box.new(x0, math.max(edge, far), x1, math.min(edge, far), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
-    array.push(ls, line.new(x0, edge, x1, edge, color = c, width = 2, extend = extend.right))
-    array.push(ls, line.new(x0, far, x1, far, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
-    // a thin line where price most typically stops once the edge breaks (half of breakouts stop
-    // short of it), drawn when it sits inside the visible zone
-    if (up ? mid < far : mid > far)
-        array.push(ls, line.new(x0, mid, x1, mid, color = color.new(c, 10), width = 1, extend = extend.right))
+    if broke
+        array.push(bs, box.new(at, math.max(edge, trav), x1, math.min(edge, trav), border_color = color.new(c, 100), bgcolor = color.new(GREY, 90), extend = extend.right))
+    if trav != capD
+        array.push(bs, box.new(at, math.max(trav, capD), x1, math.min(trav, capD), border_color = color.new(c, 100), bgcolor = color.new(base, tr), extend = extend.right, text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+    array.push(ls, line.new(at, edge, x1, edge, color = broke ? color.new(c, 40) : c, width = broke ? 1 : 2, style = broke ? line.style_dashed : line.style_solid, extend = extend.right))
+    if up ? (mid < capD) : (mid > capD)
+        array.push(ls, line.new(at, mid, x1, mid, color = midDone ? color.new(GREY, 30) : color.new(c, 10), style = midDone ? line.style_dashed : line.style_solid, extend = extend.right))
+    array.push(ls, line.new(at, capD, x1, capD, color = color.new(c, 35), style = line.style_dotted, extend = extend.right))
+
+// an earlier day's zone, kept faintly as a track record: filled if price reached its halfway line
+// that day, hollow if it did not
+dmPast(float edge, float mid, float cap, bool up, int x0, int x2, bool hit, float wTop, float wBot, array<box> bs, array<line> ls) =>
+    color c = up ? bullCol : bearCol
+    float capD = up ? math.min(cap, wTop) : math.max(cap, wBot)
+    if (up ? (edge < wTop) : (edge > wBot)) and bar_index - x0 < 2900
+        array.push(bs, box.new(x0, math.max(edge, capD), x2, math.min(edge, capD), border_color = hit ? color.new(c, 100) : color.new(c, 70), border_style = line.style_dotted, bgcolor = hit ? color.new(c, 94) : color.new(c, 100)))
+        if up ? (mid < capD) : (mid > capD)
+            array.push(ls, line.new(x0, mid, x2, mid, color = color.new(c, 70)))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1461,24 +1528,16 @@ if barstate.islast
         float u50 = array.get(DM_U50, ix)
         float d50 = array.get(DM_D50, ix)
         if showDay
-            // only the areas price is likely to reach are marked: above today's high up to its 80%
-            // cap when a new high is more likely than not, below today's low down to its cap when a
-            // new low is; nothing when the day's range is likely set. Kept inside the recent price
-            // window so the chart never has to zoom out.
-            float pNewHi = 1 - dmPUp
-            float pNewLo = 1 - dmPDn
+            // today's zone, anchored for the day and filled in like a fair value gap being traded
+            // into, and the zones of earlier days kept faintly as a track record. Kept inside the
+            // recent price window so the chart never has to zoom out.
             float wTop = hi300 + 0.25 * (hi300 - lo300)
             float wBot = lo300 - 0.25 * (hi300 - lo300)
-            // the channel starts at the next candle and extends right
-            int   zx0  = bar_index + 1
-            int   zx1  = bar_index + 2
-            // one zone, flipping like an inversion gap: blue above today's high while a new high is the
-            // likelier move, red below today's low when a new low is; none when neither passes 50%
-            bool hiSide = pNewHi >= pNewLo
-            if hiSide and pNewHi >= 0.5 and sesHi < wTop
-                dmZone(sesHi, math.min(sesHi + dmU80 * adr, wTop), sesHi + dmU80 * adr, pNewHi, true, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, sesHi + u50 * adr)
-            else if not hiSide and pNewLo >= 0.5 and sesLo > wBot
-                dmZone(sesLo, math.max(sesLo - dmD80 * adr, wBot), sesLo - dmD80 * adr, pNewLo, false, zx0, zx1, dmBoxes, stLines, stLabels, dmPolys, sesLo - d50 * adr)
+            for k = 0 to array.size(hEdge) - 1
+                if array.size(hEdge) > 0
+                    dmPast(array.get(hEdge, k), array.get(hMid, k), array.get(hCap, k), array.get(hUp, k), array.get(hFrom, k), array.get(hTo, k), array.get(hHit, k), wTop, wBot, dmBoxes, stLines)
+            if not na(aEdge) and not na(aAt)
+                dmLive(aEdge, aMid, aCap, aUp, aAt, aUp ? sesHi : sesLo, aUp ? 1 - dmPUp : 1 - dmPDn, wTop, wBot, dmBoxes, stLines)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
