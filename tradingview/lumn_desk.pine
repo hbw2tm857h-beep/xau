@@ -100,7 +100,7 @@ prd       = input.int(10, "Pivot period", minval = 4, maxval = 30, group = G_SR,
 srSource  = input.string("High/Low", "Source", options = ["High/Low", "Close/Open"], group = G_SR, display = display.none)
 chWidthPct = input.int(5, "Maximum channel width %", minval = 1, maxval = 8, group = G_SR, tooltip = "Of the highest-to-lowest range of the last 300 candles", display = display.none)
 minStrength = input.int(1, "Minimum strength", minval = 1, group = G_SR, display = display.none)
-srNear    = input.int(2, "Nearest channels drawn, each side of price", minval = 0, maxval = 10, group = G_SR, tooltip = "Only the channels closest to price are drawn: this many above, this many below, and any price is inside. 0 draws every channel found.", display = display.none)
+srNear    = input.int(0, "Nearest channels drawn, each side of price", minval = 0, maxval = 10, group = G_SR, tooltip = "Only the channels closest to price are drawn: this many above, this many below, and any price is inside. 0 draws every channel found.", display = display.none)
 maxShown  = input.int(30, "Channels shown", minval = 1, maxval = 30, group = G_SR, tooltip = "Every channel found is drawn, up to this number", display = display.none)
 loopback  = input.int(290, "Loopback period", minval = 100, maxval = 900, group = G_SR, display = display.none)
 srWindow  = input.int(500, "Work out channels over the last N candles", minval = 300, maxval = 5000, group = G_SR, tooltip = "Only the latest channels are drawn, so older history is skipped. This keeps the script inside TradingView's calculation time on the free plan.", display = display.none)
