@@ -187,7 +187,7 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showDay    = input.bool(true, "Today's map: bands for the room left above today's high and below its low", group = G_STY, display = display.none)
+showDay    = input.bool(true, "Today's map: mark where price is likely to reach today", group = G_STY, display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -196,8 +196,8 @@ flowLen   = input.int(8, "Volume pressure over about N candles", minval = 2, max
 flowMomL  = input.int(2, "Momentum: fast EMA length (the slow one is 3 times it)", minval = 1, maxval = 20, group = G_FLOW, display = display.none)
 flowSm    = input.int(3, "Smoothing (candles)", minval = 1, maxval = 20, group = G_FLOW, tooltip = "Tuned together on hourly gold 2016-19 and checked on gold 2020-26, Ether 2023-26 and 15-minute gold: fast EMA 2 (slow 6), volume over 8, 85% momentum to 15% volume, smoothing 3 and dead zone 0.25 was the most accurate design whose flips undo themselves within 5 candles no more than about 1 time in 5. On gold 2020-26 it was on the right side of the real up and down legs 72% of the time and turned about 4 candles into a new leg.", display = display.none)
 flowDead  = input.float(0.25, "Flip only past (dead zone)", minval = 0, maxval = 0.5, step = 0.05, group = G_FLOW, tooltip = "The flow keeps its side until the reading clears this level on the other side, so brief crossings that undo themselves do not flip it. 0 flips at every crossing; higher is steadier but slower.", display = display.none)
-flowBull  = input.color(#4FC3F7, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
-flowBear  = input.color(#FF8A80, "Sellers", group = G_FLOW, inline = "fc", tooltip = "Lighter, softer versions of the chart's own blue and red, so the bands sit with the rest of the chart but never read as a zone", display = display.none)
+flowBull  = input.color(BLUE, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
+flowBear  = input.color(RED, "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
@@ -1123,19 +1123,16 @@ string flowText = flowDir == 1 ? "Buyers in control, " + flowWord : flowDir == -
 // solid at the line and fading outwards, and the band shrinks into the line when control changes.
 float flowThick = showFlow and not na(atrW) and not na(emaFast) ? atrW * flowWidth * math.sqrt(math.min(flowWith / 0.6, 1.0)) : na
 color flowEdge  = flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol
-// Two flat layers per side, a solid core half the thickness and a lighter outer band. Flat colours
-// cannot stripe the way a per-candle fade does, and every edge is drawn as a smooth line.
+// Each side is one gradient fill that fades in price, strongest at the 21 EMA and nearly clear at
+// the band's edge. The fade runs up and down, not from candle to candle, so it cannot stripe the way
+// a per-candle colour change did, and the candles stay readable through it.
 float flowUpT = showFlow and flowState == 1 ? nz(flowThick) : 0.0
 float flowDnT = showFlow and flowState == -1 ? nz(flowThick) : 0.0
 flowAnchor = plot(showFlow ? emaFast : na, "Flow anchor", na, display = display.none, editable = false)
-flowUpIn   = plot(showFlow ? emaFast + flowUpT * 0.5 : na, "Buyers core edge", na, display = display.none, editable = false)
 flowUpOut  = plot(showFlow ? emaFast + flowUpT : na, "Buyers outer edge", na, display = display.none, editable = false)
-flowDnIn   = plot(showFlow ? emaFast - flowDnT * 0.5 : na, "Sellers core edge", na, display = display.none, editable = false)
 flowDnOut  = plot(showFlow ? emaFast - flowDnT : na, "Sellers outer edge", na, display = display.none, editable = false)
-fill(flowAnchor, flowUpIn, color.new(flowBull, 15), "Buyers core")
-fill(flowUpIn, flowUpOut, color.new(flowBull, 45), "Buyers outer")
-fill(flowAnchor, flowDnIn, color.new(flowBear, 15), "Sellers core")
-fill(flowDnIn, flowDnOut, color.new(flowBear, 45), "Sellers outer")
+fill(flowAnchor, flowUpOut, emaFast + flowUpT, emaFast, color.new(flowBull, 94), color.new(flowBull, 48), "Buyers")
+fill(flowAnchor, flowDnOut, emaFast, emaFast - flowDnT, color.new(flowBear, 48), color.new(flowBear, 94), "Sellers")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
@@ -1241,19 +1238,9 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
         array.push(lb, t)
         array.push(right, t)
 var stLines  = array.new_line()
+var dmBoxes  = array.new_box()
 var stLabels = array.new_label()
 var box orBox = na
-
-// a level of today's map: a line from the last candle to the day-end marker with its words beside
-// it, or, when the level sits outside the recent price window, just the words at the window's edge
-// with an arrow and the level's price, so the map never forces the chart to zoom out
-dmLevel(float y, color c, int w, bool dotted, string txt, string tip, bool up, float wTop, float wBot, int xe, array<line> ls, array<label> lb) =>
-    bool inside = y <= wTop and y >= wBot
-    if inside
-        array.push(ls, line.new(bar_index, y, xe, y, color = c, width = w, style = dotted ? line.style_dotted : line.style_solid))
-    float yy = inside ? y : up ? wTop : wBot
-    string t2 = inside ? txt : txt + (up ? "  ↑ " : "  ↓ ") + str.tostring(y, format.mintick)
-    array.push(lb, label.new(xe + 1, yy, t2, style = label.style_label_left, color = CLEAR, textcolor = c, size = textSize(pdSz), tooltip = tip))
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1426,13 +1413,11 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // today's map. The chart says it in words where the lines end: a dotted day-end marker with a
-    // headline (which side of today's range is still likely to be extended before the day ends),
-    // today's high and low so far running to it with the chance of a new one (the headline
-    // sits above today's high), and the 80% cap
-    // beyond each (8 days in 10 went no further). The side still likely ahead is in the chart's
-    // own blue or red, the other grey. The marker sits 40 candles ahead, past the column of titles
-    // beside the last candle; levels outside the recent price window are written at its edge.
+    // today's map: the chance that today's high and low are exceeded before the day ends, from the
+    // table above, and the areas price is likely to reach marked on the chart
+    for b in dmBoxes
+        box.delete(b)
+    array.clear(dmBoxes)
     if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
         float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
         int fbk = math.min(int(fr * 6), 5)
@@ -1445,33 +1430,22 @@ if barstate.islast
         dmU80 := array.get(DM_U80, ix)
         dmD80 := array.get(DM_D80, ix)
         if showDay
-            int   tEnd   = sesStartT + 86400000
-            int   xe     = bar_index + 40
-            float upTo   = sesHi + dmU80 * adr
-            float dnTo   = sesLo - dmD80 * adr
+            // only the areas price is likely to reach are marked: above today's high up to its 80%
+            // cap when a new high is more likely than not, below today's low down to its cap when a
+            // new low is; nothing when the day's range is likely set. Kept inside the recent price
+            // window so the chart never has to zoom out.
             float pNewHi = 1 - dmPUp
             float pNewLo = 1 - dmPDn
-            // the chart's own blue and red, as on the candles; the side not likely ahead in grey
-            color cHi    = pNewHi >= 0.5 ? bullCol : color.new(SILVER, 45)
-            color cLo    = pNewLo >= 0.5 ? bearCol : color.new(SILVER, 45)
-            // only what sits inside the recent price window (the last 300 candles and a quarter of
-            // their range either side) is drawn as a line, so the map never forces the chart to zoom
-            // out; a level outside it is written at the window's edge with an arrow and its price
             float wTop = hi300 + 0.25 * (hi300 - lo300)
             float wBot = lo300 - 0.25 * (hi300 - lo300)
-            TSZ = textSize(pdSz)
-            dmLevel(sesHi, cHi, pNewHi >= 0.5 ? 2 : 1, false, "New high today  " + str.tostring(math.round(pNewHi * 100)) + "%", "Today's high so far " + fmt(sesHi) + ": the chance it is exceeded before the day ends.", true, wTop, wBot, xe, stLines, stLabels)
-            dmLevel(upTo, color.new(cHi, 35), 1, true, "80% cap  " + fmt(upTo), "8 days in 10 like this one, the day's high went no higher than this.", true, wTop, wBot, xe, stLines, stLabels)
-            dmLevel(sesLo, cLo, pNewLo >= 0.5 ? 2 : 1, false, "New low today  " + str.tostring(math.round(pNewLo * 100)) + "%", "Today's low so far " + fmt(sesLo) + ": the chance it is broken before the day ends.", false, wTop, wBot, xe, stLines, stLabels)
-            dmLevel(dnTo, color.new(cLo, 35), 1, true, "80% cap  " + fmt(dnTo), "8 days in 10 like this one, the day's low went no lower than this.", false, wTop, wBot, xe, stLines, stLabels)
-            float mTop = math.min(math.max(upTo, sesHi), wTop)
-            float mBot = math.max(math.min(dnTo, sesLo), wBot)
-            array.push(stLines, line.new(xe, mBot, xe, mTop, color = color.new(SILVER, 55), style = line.style_dotted))
-            string endAt = str.format_time(tEnd, "HH:mm", "America/New_York") + " New York"
-            string head = pNewHi >= 0.5 and pNewLo >= 0.5 ? "Both sides of today's range still open" : pNewLo - pNewHi >= 0.15 ? "Today's low is still likely ahead" : pNewHi - pNewLo >= 0.15 ? "Today's high is still likely ahead" : pNewHi < 0.2 and pNewLo < 0.2 ? "Today's range is likely set" : "Neither side clearly ahead"
-            color hc = pNewLo - pNewHi >= 0.15 ? bearCol : pNewHi - pNewLo >= 0.15 ? bullCol : SILVER
-            // the headline sits centred just above today's high (or the window's top)
-            array.push(stLabels, label.new(int(math.round((bar_index + xe) / 2.0)), math.min(sesHi, wTop), head + "  ·  day ends " + endAt, style = label.style_label_down, color = CLEAR, textcolor = hc, size = TSZ, text_formatting = text.format_bold))
+            int   zx0  = bar_index + 2
+            int   zx1  = bar_index + 32
+            if pNewHi >= 0.5 and sesHi < wTop
+                float zt = math.min(sesHi + dmU80 * adr, wTop)
+                array.push(dmBoxes, box.new(zx0, zt, zx1, sesHi, border_color = CLEAR, bgcolor = color.new(bullCol, 86), text = "New high today " + str.tostring(math.round(pNewHi * 100)) + "%", text_color = color.new(bullCol, 0), text_size = textSize(pdSz), text_halign = text.align_right, text_valign = text.align_bottom))
+            if pNewLo >= 0.5 and sesLo > wBot
+                float zb = math.max(sesLo - dmD80 * adr, wBot)
+                array.push(dmBoxes, box.new(zx0, sesLo, zx1, zb, border_color = CLEAR, bgcolor = color.new(bearCol, 86), text = "New low today " + str.tostring(math.round(pNewLo * 100)) + "%", text_color = color.new(bearCol, 0), text_size = textSize(pdSz), text_halign = text.align_right, text_valign = text.align_top))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
