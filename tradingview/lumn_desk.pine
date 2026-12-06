@@ -1415,9 +1415,13 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // today's map, drawn from now to the end of the trading day: today's high and low so far as
-    // lines, each with its 80% room as a dotted line beyond it, the side still likely ahead thicker
-    // and clearer; a dotted mark where the day ends
+    // today's map. The chart says it in words where the lines end: a dotted day-end marker with a
+    // headline (which side of today's range is still likely to be extended before the day ends),
+    // today's high and low so far running to it with the chance of a new one (the headline
+    // sits above today's high), and the 80% cap
+    // beyond each (8 days in 10 went no further). The side still likely ahead is in its colour,
+    // the other grey. The marker sits at the day's end, or 30 to 90 candles ahead when the end is
+    // nearer or further, so the words never land in the column of titles beside the last candle.
     if timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi)
         float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
         int fbk = math.min(int(fr * 6), 5)
@@ -1430,17 +1434,30 @@ if barstate.islast
         dmU80 := array.get(DM_U80, ix)
         dmD80 := array.get(DM_D80, ix)
         if showDay
-            int tEnd = sesStartT + 86400000
-            float upTo = sesHi + dmU80 * adr
-            float dnTo = sesLo - dmD80 * adr
-            // the side whose extreme is still likely ahead is drawn thicker and clearer
-            bool hiOpen = dmPUp < 0.5
-            bool loOpen = dmPDn < 0.5
-            array.push(stLines, line.new(time, sesHi, tEnd, sesHi, xloc = xloc.bar_time, color = color.new(flowBull, hiOpen ? 10 : 60), width = hiOpen ? 2 : 1))
-            array.push(stLines, line.new(time, upTo, tEnd, upTo, xloc = xloc.bar_time, color = color.new(flowBull, hiOpen ? 35 : 75), style = line.style_dotted))
-            array.push(stLines, line.new(time, sesLo, tEnd, sesLo, xloc = xloc.bar_time, color = color.new(flowBear, loOpen ? 10 : 60), width = loOpen ? 2 : 1))
-            array.push(stLines, line.new(time, dnTo, tEnd, dnTo, xloc = xloc.bar_time, color = color.new(flowBear, loOpen ? 35 : 75), style = line.style_dotted))
-            array.push(stLines, line.new(tEnd, dnTo, tEnd, upTo, xloc = xloc.bar_time, color = color.new(SILVER, 55), style = line.style_dotted))
+            int   tEnd   = sesStartT + 86400000
+            int   left   = int((tEnd - time) / (timeframe.in_seconds() * 1000))
+            int   xe     = bar_index + math.min(math.max(left, 30), 90)
+            float upTo   = sesHi + dmU80 * adr
+            float dnTo   = sesLo - dmD80 * adr
+            float pNewHi = 1 - dmPUp
+            float pNewLo = 1 - dmPDn
+            color cHi    = pNewHi >= 0.5 ? flowBull : color.new(SILVER, 45)
+            color cLo    = pNewLo >= 0.5 ? flowBear : color.new(SILVER, 45)
+            array.push(stLines, line.new(bar_index, sesHi, xe, sesHi, color = cHi, width = pNewHi >= 0.5 ? 2 : 1))
+            array.push(stLines, line.new(bar_index, upTo, xe, upTo, color = color.new(cHi, 50), style = line.style_dotted))
+            array.push(stLines, line.new(bar_index, sesLo, xe, sesLo, color = cLo, width = pNewLo >= 0.5 ? 2 : 1))
+            array.push(stLines, line.new(bar_index, dnTo, xe, dnTo, color = color.new(cLo, 50), style = line.style_dotted))
+            array.push(stLines, line.new(xe, dnTo, xe, upTo, color = color.new(SILVER, 55), style = line.style_dotted))
+            string endAt = str.format_time(tEnd, "HH:mm", "America/New_York") + " New York"
+            string head = pNewHi >= 0.5 and pNewLo >= 0.5 ? "Both sides of today's range still open" : pNewLo - pNewHi >= 0.15 ? "Today's low is still likely ahead" : pNewHi - pNewLo >= 0.15 ? "Today's high is still likely ahead" : pNewHi < 0.2 and pNewLo < 0.2 ? "Today's range is likely set" : "Neither side clearly ahead"
+            color hc = pNewLo - pNewHi >= 0.15 ? flowBear : pNewHi - pNewLo >= 0.15 ? flowBull : SILVER
+            TSZ = textSize(pdSz)
+            // the headline sits centred just above today's high, where the eye already is
+            array.push(stLabels, label.new(int(math.round((bar_index + xe) / 2.0)), sesHi, head + "  ·  day ends " + endAt, style = label.style_label_down, color = CLEAR, textcolor = hc, size = TSZ, text_formatting = text.format_bold))
+            array.push(stLabels, label.new(xe + 1, sesHi, "New high today  " + str.tostring(math.round(pNewHi * 100)) + "%", style = label.style_label_left, color = CLEAR, textcolor = cHi, size = TSZ, tooltip = "Today's high so far " + fmt(sesHi) + ": the chance it is exceeded before the day ends."))
+            array.push(stLabels, label.new(xe + 1, upTo, "80% cap  " + fmt(upTo), style = label.style_label_left, color = CLEAR, textcolor = color.new(cHi, 30), size = TSZ, tooltip = "8 days in 10 like this one, the day's high went no higher than this."))
+            array.push(stLabels, label.new(xe + 1, sesLo, "New low today  " + str.tostring(math.round(pNewLo * 100)) + "%", style = label.style_label_left, color = CLEAR, textcolor = cLo, size = TSZ, tooltip = "Today's low so far " + fmt(sesLo) + ": the chance it is broken before the day ends."))
+            array.push(stLabels, label.new(xe + 1, dnTo, "80% cap  " + fmt(dnTo), style = label.style_label_left, color = CLEAR, textcolor = color.new(cLo, 30), size = TSZ, tooltip = "8 days in 10 like this one, the day's low went no lower than this."))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1645,13 +1662,14 @@ if barstate.islast
             else
                 storyRow(8, "Turns", "Forming", neutCol, "No structure yet", "", TURNBG)
 
-            // today: is the day's high or low still ahead
+            // today: which side of today's range is still likely to be extended
             if not na(dmPUp)
-                bool lowAhead  = dmPUp - dmPDn >= 0.15
-                bool highAhead = dmPDn - dmPUp >= 0.15
-                bool daySet    = dmPUp >= 0.8 and dmPDn >= 0.8
-                string dtx = "High in " + str.tostring(math.round(dmPUp * 100)) + "%  ·  low in " + str.tostring(math.round(dmPDn * 100)) + "%  ·  room +" + str.tostring(dmU80, "0.00") + " / −" + str.tostring(dmD80, "0.00") + " ADR"
-                storyRow(9, "Today", daySet ? "Day likely set" : lowAhead ? "▼ Low ahead" : highAhead ? "▲ High ahead" : "Both open", daySet ? neutCol : lowAhead ? flowBear : highAhead ? flowBull : neutCol, dtx, "The chance that today's high (" + fmt(sesHi) + ") and low (" + fmt(sesLo) + ") are already in, from the time of day, how much of the usual daily range is used and where price sits in today's range. The side whose extreme is still likely ahead is the path the day has left. Room: 8 days in 10, the day's high went no further than " + fmt(sesHi + dmU80 * adr) + " and the low no lower than " + fmt(sesLo - dmD80 * adr) + " (the bands on the chart, which run to the end of the day). From hourly gold 2008-2026 and bitcoin, scored on the last 30% it never saw: Brier 0.14 (gold) and 0.15 (bitcoin) against 0.25 for one flat rate, the chances matched what happened to within about 3 points, and the room held 82-86% of the time. Calibrated on hourly data; on other timeframes the same day is read the same way.")
+                float nh = 1 - dmPUp
+                float nl = 1 - dmPDn
+                string chipT = nh >= 0.5 and nl >= 0.5 ? "Both open" : nl - nh >= 0.15 ? "▼ Low ahead" : nh - nl >= 0.15 ? "▲ High ahead" : nh < 0.2 and nl < 0.2 ? "Range set" : "Even"
+                color chipC = nl - nh >= 0.15 ? flowBear : nh - nl >= 0.15 ? flowBull : neutCol
+                string dtx = "New high " + str.tostring(math.round(nh * 100)) + "%  ·  new low " + str.tostring(math.round(nl * 100)) + "%  ·  caps " + fmt(sesHi + dmU80 * adr) + " / " + fmt(sesLo - dmD80 * adr)
+                storyRow(9, "Today", chipT, chipC, dtx, "Before the trading day ends: the chance that today's high (" + fmt(sesHi) + ") is exceeded and that today's low (" + fmt(sesLo) + ") is broken, and the 80% caps (8 days in 10 like this one went no further). Read from the time of day, how much of the usual daily range is used and where price sits in today's range. From hourly gold 2008-2026 and bitcoin, scored on the last 30% it never saw: Brier 0.14 (gold) and 0.15 (bitcoin) against 0.25 for one flat rate, chances within about 3 points of what happened, caps held 82-86% of the time. Calibrated on hourly data.")
             else
                 storyRow(9, "Today", "Intraday", neutCol, "Read on intraday charts", "")
         else
