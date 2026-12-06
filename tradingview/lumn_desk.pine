@@ -127,7 +127,7 @@ tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full",
 htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB, display = display.none)
 tabPos   = input.string("Bottom right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Tiny", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
-tabBg    = input.color(color.new(PANEL, 4), "Background", group = G_TAB, display = display.none)
+tabBg    = input.color(color.new(#000000, 0), "Background", group = G_TAB, display = display.none)
 tabName  = input.color(color.new(GREY, 0), "Labels", group = G_TAB, display = display.none)
 tabText  = input.color(#B8B8B8, "Values", group = G_TAB, display = display.none)
 
@@ -186,7 +186,7 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showFc     = input.bool(true, "Outlook cone: what followed past moments that read like now", group = G_STY, display = display.none)
+showFc     = input.bool(true, "Outlook cone: what followed earlier candles that read like now", group = G_STY, display = display.none)
 fcH        = input.int(10, "Outlook: candles ahead", minval = 2, maxval = 50, group = G_STY, display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
@@ -1144,10 +1144,18 @@ int   fcBk   = fcLean >= 5 ? 2 : fcLean >= 2 ? 1 : fcLean <= -5 ? -2 : fcLean <=
 var fcBkA = array.new_int()
 var fcClA = array.new_float()
 var fcAtA = array.new_float()
+// the finer match adds the regime (Dreiss's Choppiness Index: trending, transition, ranging) and
+// the side of the current leg (premium or discount): 30 groups in all
+float fcChop = 100 * math.log10(ta.sma(trS, 14) * 14 / math.max(ta.highest(high, 14) - ta.lowest(low, 14), syminfo.mintick)) / math.log10(14)
+int   fcRg   = fcChop < 38.2 ? 0 : fcChop > 61.8 ? 2 : 1
+int   fcZn   = dir != 0 and sH > sL and (close - sL) / (sH - sL) > 0.5 ? 1 : 0
+int   fcKy   = (fcBk + 2) * 6 + fcRg * 2 + fcZn
+var fcKyA = array.new_int()
 if barstate.isconfirmed or barstate.islast
     array.push(fcBkA, fcBk)
     array.push(fcClA, close)
     array.push(fcAtA, nz(atr14))
+    array.push(fcKyA, fcKy)
 
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
@@ -1188,7 +1196,7 @@ layoutRight(array<label> ls) =>
             array.push(px, x)
             array.push(py, y)
             array.push(pw, w)
-var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#2A2E39, 0), frame_width = 1, border_width = 0)
+var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#1C1C1C, 0), frame_width = 1, border_width = 0)
 TS = textSize(tabSize)
 var line vaHL = na
 var line vaPL = na
@@ -1222,8 +1230,8 @@ row(int r, string name, string value, color c, string tip = "") =>
     table.cell(tab, 0, r, name, text_color = tabName, text_halign = text.align_left, text_size = TS, tooltip = tip)
     table.cell(tab, 1, r, value, text_color = c, text_halign = text.align_right, text_size = TS, tooltip = tip)
 // the story panel: a header bar, then chapter name, status chip and sentence on each row
-HEADBG = color.new(#1E222D, 0)
-TURNBG = color.new(#1A1E29, 0)
+HEADBG = color.new(#0B0B0B, 0)
+TURNBG = color.new(#0B0B0B, 0)
 cellAt(int c, int r, string t, color fg, color bg = na, string align = text.align_left, string tip = "", bool bold = false) =>
     table.cell(tab, c, r, t, text_color = fg, bgcolor = bg, text_halign = align, text_size = TS, tooltip = tip, text_formatting = bold ? text.format_bold : text.format_none)
 // a story level: a dotted line from x1 to the last candle and a short title on the right (the
@@ -1239,6 +1247,7 @@ var stLabels = array.new_label()
 var box orBox = na
 var polyline fcCone = na
 var polyline fcMid = na
+var polyline fcBand = na
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1331,6 +1340,10 @@ if barstate.islast
     float  fcQ25 = na
     float  fcQ75 = na
     float  fcUpShare = na
+    bool   fcFine = false
+    int    fcTestN = 0
+    float  fcTestDir = na
+    float  fcTestBand = na
     string dvH = ""
     string dvL = ""
     string lqUpN = na
@@ -1413,36 +1426,54 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // the outlook: what price did over the next fcH candles after every past candle whose readings
-    // leaned the same way as the last one, in ATR; the middle half is drawn as a faint cone and the
-    // median as a dotted line. A historical frequency on this chart, not a guarantee.
+    // the outlook: what price did over the next fcH candles after every earlier candle that read
+    // like the last one (the same lean, regime and side of the leg; just the same lean when fewer
+    // than 30 match), in ATR. The middle 80% and middle half are drawn as a cone and the median as
+    // a line. It also scores itself: medians and middle halves from the first 70% of the history,
+    // checked on the last 30% it never saw. A historical frequency on this chart, not a guarantee.
     polyline.delete(fcCone)
+    polyline.delete(fcBand)
     polyline.delete(fcMid)
-    int fcNall = array.size(fcBkA)
+    int fcNall = array.size(fcKyA)
     if fcNall > fcH + 50
+        int curKy = array.get(fcKyA, fcNall - 1)
         int curBk = array.get(fcBkA, fcNall - 1)
         fcBucket := curBk
         idx = array.new_int()
         for i = 0 to fcNall - 2 - fcH
-            if array.get(fcBkA, i) == curBk and array.get(fcAtA, i) > 0
+            if array.get(fcKyA, i) == curKy and array.get(fcAtA, i) > 0
                 array.push(idx, i)
+        fcFine := array.size(idx) >= 30
+        if not fcFine
+            array.clear(idx)
+            for i = 0 to fcNall - 2 - fcH
+                if array.get(fcBkA, i) == curBk and array.get(fcAtA, i) > 0
+                    array.push(idx, i)
         fcN := array.size(idx)
         if fcN >= 30
-            array<chart.point> upP = array.new<chart.point>()
-            array<chart.point> loP = array.new<chart.point>()
+            array<chart.point> o90 = array.new<chart.point>()
+            array<chart.point> o10 = array.new<chart.point>()
+            array<chart.point> i75 = array.new<chart.point>()
+            array<chart.point> i25 = array.new<chart.point>()
             array<chart.point> mdP = array.new<chart.point>()
             float a0 = nz(atr14)
-            array.push(upP, chart.point.from_index(bar_index, close))
-            array.push(mdP, chart.point.from_index(bar_index, close))
+            chart.point p0 = chart.point.from_index(bar_index, close)
+            array.push(o90, p0)
+            array.push(i75, p0)
+            array.push(mdP, p0)
             for h = 1 to fcH
                 tmp = array.new_float()
                 for j in idx
                     array.push(tmp, (array.get(fcClA, j + h) - array.get(fcClA, j)) / array.get(fcAtA, j))
+                float q10 = array.percentile_linear_interpolation(tmp, 10)
                 float q25 = array.percentile_linear_interpolation(tmp, 25)
                 float q50 = array.percentile_linear_interpolation(tmp, 50)
                 float q75 = array.percentile_linear_interpolation(tmp, 75)
-                array.push(upP, chart.point.from_index(bar_index + h, close + q75 * a0))
-                array.unshift(loP, chart.point.from_index(bar_index + h, close + q25 * a0))
+                float q90 = array.percentile_linear_interpolation(tmp, 90)
+                array.push(o90, chart.point.from_index(bar_index + h, close + q90 * a0))
+                array.unshift(o10, chart.point.from_index(bar_index + h, close + q10 * a0))
+                array.push(i75, chart.point.from_index(bar_index + h, close + q75 * a0))
+                array.unshift(i25, chart.point.from_index(bar_index + h, close + q25 * a0))
                 array.push(mdP, chart.point.from_index(bar_index + h, close + q50 * a0))
                 if h == fcH
                     fcMed := q50
@@ -1454,12 +1485,67 @@ if barstate.islast
                             ups += 1
                     fcUpShare := ups / float(array.size(tmp))
             if showFc
-                array<chart.point> cone = array.copy(upP)
-                for p in loP
-                    array.push(cone, p)
-                color fc = fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : neutCol
-                fcCone := polyline.new(cone, closed = true, line_color = color.new(fc, 70), fill_color = color.new(fc, 88))
-                fcMid  := polyline.new(mdP, line_color = color.new(fc, 25), line_style = line.style_dotted)
+                color fc = fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : SILVER
+                array<chart.point> outer = array.copy(o90)
+                for p in o10
+                    array.push(outer, p)
+                array<chart.point> inner = array.copy(i75)
+                for p in i25
+                    array.push(inner, p)
+                fcCone := polyline.new(outer, closed = true, line_color = color.new(fc, 60), fill_color = color.new(fc, 84))
+                fcBand := polyline.new(inner, closed = true, line_color = color.new(fc, 40), fill_color = color.new(fc, 66))
+                fcMid  := polyline.new(mdP, line_color = color.new(fc, 0), line_width = 2)
+        // the self-test
+        int cut = int(fcNall * 0.7)
+        if cut > fcH + 100
+            medK = array.new_float(30, na)
+            loK  = array.new_float(30, na)
+            hiK  = array.new_float(30, na)
+            medB = array.new_float(5, na)
+            loB  = array.new_float(5, na)
+            hiB  = array.new_float(5, na)
+            for k = 0 to 29
+                tmp = array.new_float()
+                for i = 0 to cut - 1 - fcH
+                    if array.get(fcKyA, i) == k and array.get(fcAtA, i) > 0
+                        array.push(tmp, (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i))
+                if array.size(tmp) >= 30
+                    array.set(medK, k, array.percentile_linear_interpolation(tmp, 50))
+                    array.set(loK, k, array.percentile_linear_interpolation(tmp, 25))
+                    array.set(hiK, k, array.percentile_linear_interpolation(tmp, 75))
+            for b = 0 to 4
+                tmp = array.new_float()
+                for i = 0 to cut - 1 - fcH
+                    if array.get(fcBkA, i) == b - 2 and array.get(fcAtA, i) > 0
+                        array.push(tmp, (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i))
+                if array.size(tmp) >= 30
+                    array.set(medB, b, array.percentile_linear_interpolation(tmp, 50))
+                    array.set(loB, b, array.percentile_linear_interpolation(tmp, 25))
+                    array.set(hiB, b, array.percentile_linear_interpolation(tmp, 75))
+            int tN = 0
+            int tDN = 0
+            int tDir = 0
+            int tBand = 0
+            for i = cut to fcNall - 2 - fcH
+                if array.get(fcAtA, i) > 0
+                    int k = array.get(fcKyA, i)
+                    int b = array.get(fcBkA, i) + 2
+                    bool useK = not na(array.get(medK, k))
+                    float m  = useK ? array.get(medK, k) : array.get(medB, b)
+                    float lo = useK ? array.get(loK, k) : array.get(loB, b)
+                    float hi = useK ? array.get(hiK, k) : array.get(hiB, b)
+                    if not na(m)
+                        float r = (array.get(fcClA, i + fcH) - array.get(fcClA, i)) / array.get(fcAtA, i)
+                        tN += 1
+                        if r >= lo and r <= hi
+                            tBand += 1
+                        if m != 0 and r != 0
+                            tDN += 1
+                            if (r > 0) == (m > 0)
+                                tDir += 1
+            fcTestN := tN
+            fcTestDir := tDN > 0 ? tDir / float(tDN) : na
+            fcTestBand := tN > 0 ? tBand / float(tN) : na
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1667,8 +1753,9 @@ if barstate.islast
             // outlook: the base rate behind the cone
             string bkName = fcBucket == 2 ? "strongly up" : fcBucket == 1 ? "up" : fcBucket == -2 ? "strongly down" : fcBucket == -1 ? "down" : "mixed"
             if fcN >= 30
-                string ot = "Median " + (fcMed >= 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0") + " ATR in " + str.tostring(fcH) + " candles  ·  " + str.tostring(math.round(fcUpShare * 100)) + "% ended higher  ·  " + str.tostring(fcN) + " alike"
-                storyRow(9, "Outlook", (fcMed > 0 ? "▲ " : fcMed < 0 ? "▼ " : "") + (fcMed >= 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0"), fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : neutCol, ot, "What price did over the next " + str.tostring(fcH) + " candles after every earlier candle on this chart whose seven readings leaned the same way as now (" + bkName + "): the daily trend, the higher timeframe's structure, this chart's structure, price against VWAP (the slow EMA above 1 hour), flow, momentum and price against the weekly open. Moves are in ATR. The cone holds the middle half of those outcomes (" + (fcQ25 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ25), "0.0") + " to " + (fcQ75 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ75), "0.0") + " ATR), the dotted line the median. It is a historical frequency from this chart's last 5,000 candles, not a guarantee; neighbouring candles overlap, so it looks surer than it is.")
+                string ot = (math.abs(fcMed) < 0.05 ? "" : fcMed > 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0") + " ATR in " + str.tostring(fcH) + "  ·  " + str.tostring(math.round(fcUpShare * 100)) + "% higher  ·  n " + str.tostring(fcN) + (na(fcTestDir) ? "" : "  ·  tested " + str.tostring(math.round(fcTestDir * 100)) + "%")
+                bool fcFlat = math.abs(fcMed) < 0.05
+                storyRow(9, "Outlook", fcFlat ? "Flat" : (fcMed > 0 ? "▲ +" : "▼ −") + str.tostring(math.abs(fcMed), "0.0"), fcFlat ? neutCol : fcMed > 0 ? flowBull : flowBear, ot, "What price did over the next " + str.tostring(fcH) + " candles after every earlier candle on this chart whose seven readings leaned the same way as now (" + bkName + "): the daily trend, the higher timeframe's structure, this chart's structure, price against VWAP (the slow EMA above 1 hour), flow, momentum and price against the weekly open. Moves are in ATR. Matched on " + (fcFine ? "the same lean, regime (Choppiness) and side of the leg" : "the same lean only (fewer than 30 matched the finer reading)") + ". The darker band holds the middle half of those outcomes (" + (fcQ25 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ25), "0.0") + " to " + (fcQ75 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ75), "0.0") + " ATR), the lighter cone the middle 80%, the line the median. Tested: built from the first 70% of the history and checked on the last 30% it never saw, the median's direction was right " + (na(fcTestDir) ? "(not enough history)" : str.tostring(math.round(fcTestDir * 100)) + "% of the time and the middle half held the outcome " + str.tostring(math.round(fcTestBand * 100)) + "% of the time (50% is a well-calibrated band) over " + str.tostring(fcTestN) + " candles") + ". It is a historical frequency from this chart's last 5,000 candles, not a guarantee; neighbouring candles overlap, so it looks surer than it is.")
             else
                 storyRow(9, "Outlook", "Too few", neutCol, "Fewer than 30 earlier candles read like this", "")
         else
