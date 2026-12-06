@@ -186,7 +186,8 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showPath   = input.bool(true, "Path of least resistance (one arrow to the target)", group = G_STY, display = display.none)
+showFc     = input.bool(true, "Outlook cone: what followed past moments that read like now", group = G_STY, display = display.none)
+fcH        = input.int(10, "Outlook: candles ahead", minval = 2, maxval = 50, group = G_STY, display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -959,7 +960,6 @@ mOpen = request.security(syminfo.tickerid, "M", open, lookahead = barmerge.looka
 // Wilder's ADX and RSI (running averages), true range for the Choppiness Index, and the
 // 20-candle average volume.
 [diPlus, diMinus, adxV] = ta.dmi(14, 14)
-float emaSlow = ta.ema(close, ema2Len)
 float rsiV   = ta.rsi(close, 14)
 float trS    = ta.tr(true)
 float volAvg = ta.sma(nz(volume), 20)
@@ -1049,6 +1049,7 @@ if swNow != ""
     swShort := swS
     swAt  := bar_index
 
+
 // ---------------------------------------------------------------- flow thickness: momentum and volume pressure on the 21 EMA
 // Volume pressure splits each candle's volume between buyers and sellers. On the live candle it is
 // tick based: every new piece of volume is counted as buying when the price ticked up and selling
@@ -1130,6 +1131,24 @@ fill(flowAnchor, flowDnIn, color.new(flowBear, 15), "Sellers core")
 fill(flowDnIn, flowDnOut, color.new(flowBear, 45), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
+
+// The outlook's history: each candle's seven readings (daily trend, higher-timeframe structure,
+// this chart's structure, price against VWAP or the slow EMA above 1 hour, flow, momentum, price
+// against the weekly open), each leaning up (+1), down (-1) or neither (0), summed and grouped:
+// strong down (-5 or less), down (-2 to -4), mixed, up (2 to 4), strong up (5 or more). Kept with
+// the close and ATR so the last candle can look up what happened after past candles like it.
+float fcEma  = ta.ema(close, ema2Len)
+float fcRef  = aucOk and not na(vwapV) ? vwapV : fcEma
+int   fcLean = trend + (htfDir == 2 ? 1 : htfDir == 1 ? -1 : 0) + (dir == 2 ? 1 : dir == 1 ? -1 : 0) + (close > fcRef ? 1 : close < fcRef ? -1 : 0) + flowDir + (sqMom > 0 ? 1 : -1) + (na(wOpen) ? 0 : close > wOpen ? 1 : close < wOpen ? -1 : 0)
+int   fcBk   = fcLean >= 5 ? 2 : fcLean >= 2 ? 1 : fcLean <= -5 ? -2 : fcLean <= -2 ? -1 : 0
+var fcBkA = array.new_int()
+var fcClA = array.new_float()
+var fcAtA = array.new_float()
+if barstate.isconfirmed or barstate.islast
+    array.push(fcBkA, fcBk)
+    array.push(fcClA, close)
+    array.push(fcAtA, nz(atr14))
+
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
 
@@ -1218,6 +1237,8 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
 var stLines  = array.new_line()
 var stLabels = array.new_label()
 var box orBox = na
+var polyline fcCone = na
+var polyline fcMid = na
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1304,17 +1325,18 @@ if barstate.islast
         vaLT := label.new(bar_index + 3, pvVal, "VAL   " + str.tostring(pvVal, "#,##0.00"), style = label.style_label_left, color = CLEAR, textcolor = color.new(vwapCol, 20), size = textSize(pdSz), text_formatting = TFMT)
 
     float  mmPx = na
+    int    fcBucket = 0
+    int    fcN = 0
+    float  fcMed = na
+    float  fcQ25 = na
+    float  fcQ75 = na
+    float  fcUpShare = na
     string dvH = ""
     string dvL = ""
     string lqUpN = na
     float  lqUpP = na
     string lqDnN = na
     float  lqDnP = na
-    int    pathDir = 0
-    int    pathAgree = 0
-    float  pathTo = na
-    string pathToN = ""
-    float  pathBlock = na
     // the story's levels and events, drawn quietly in grey (amber for the auction): this week's and
     // month's opens and last week's high and low from the start of the week, today's opening range,
     // the measured move, the latest Brooks count, the latest sweep and the latest RSI divergence
@@ -1370,9 +1392,7 @@ if barstate.islast
             array.push(stLines, line.new(prevLi, prevLp, swLi, swLp, color = color.new(bullCol, 35), style = line.style_dotted))
             array.push(stLabels, label.new(swLi, swLp, str.contains(dvL, "Hidden") ? "hidden div" : "div", style = label.style_label_up, color = CLEAR, textcolor = color.new(bullCol, 20), size = size.tiny))
 
-    // ---- the path of least resistance: where the readings lean, the untaken liquidity on that
-    // side, and the first opposing zone in the way. A description of the chart, not a forecast.
-    // the nearest untaken pools of stops above and below
+    // the nearest untaken pools of stops above and below, for the liquidity row
     bool pdhOpen = not na(pdh) and (not timeframe.isintraday or nz(sesHi) < pdh)
     bool pdlOpen = not na(pdl) and (not timeframe.isintraday or nz(sesLo, pdl + 1) > pdl)
     if pdhOpen and pdh > close
@@ -1393,52 +1413,53 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
-    // seven readings, each leaning up (+1), down (-1) or neither (0)
-    int vTrend = trend
-    int vHtf   = htfDir == 2 ? 1 : htfDir == 1 ? -1 : 0
-    int vStr   = dir == 2 ? 1 : dir == 1 ? -1 : 0
-    float valueRef = aucOk and not na(vwapV) ? vwapV : emaSlow
-    int vValue = close > valueRef ? 1 : close < valueRef ? -1 : 0
-    int vFlow  = flowDir
-    int vMom   = momExhausted ? 0 : momUp ? 1 : -1
-    int vWeek  = na(wOpen) ? 0 : close > wOpen ? 1 : close < wOpen ? -1 : 0
-    int lean   = vTrend + vHtf + vStr + vValue + vFlow + vMom + vWeek
-    pathDir := lean >= 2 ? 1 : lean <= -2 ? -1 : 0
-    pathAgree := (vTrend == pathDir ? 1 : 0) + (vHtf == pathDir ? 1 : 0) + (vStr == pathDir ? 1 : 0) + (vValue == pathDir ? 1 : 0) + (vFlow == pathDir ? 1 : 0) + (vMom == pathDir ? 1 : 0) + (vWeek == pathDir ? 1 : 0)
-    pathTo := pathDir == 1 ? lqUpP : pathDir == -1 ? lqDnP : na
-    pathToN := pathDir == 1 ? lqUpN : pathDir == -1 ? lqDnN : ""
-    // the first opposing zone between price and the target: channels, gaps, inversion gaps and
-    // order blocks on the other side
-    if pathDir != 0
-        float best = na
-        if shown > 0
-            for x = 0 to shown - 1
-                float edge = pathDir == 1 ? array.get(chBot, x) : array.get(chTop, x)
-                if (pathDir == 1 ? edge > close : edge < close) and (na(best) or math.abs(edge - close) < math.abs(best - close))
-                    best := edge
-        if array.size(gapBoxes) > 0
-            for i = 0 to array.size(gapBoxes) - 1
-                if array.get(gapDir, i) == -pathDir
-                    float edge = pathDir == 1 ? box.get_bottom(array.get(gapBoxes, i)) : box.get_top(array.get(gapBoxes, i))
-                    if (pathDir == 1 ? edge > close : edge < close) and (na(best) or math.abs(edge - close) < math.abs(best - close))
-                        best := edge
-        if array.size(ifvgBoxes) > 0
-            for i = 0 to array.size(ifvgBoxes) - 1
-                if array.get(ifvgDir, i) == -pathDir
-                    float edge = pathDir == 1 ? box.get_bottom(array.get(ifvgBoxes, i)) : box.get_top(array.get(ifvgBoxes, i))
-                    if (pathDir == 1 ? edge > close : edge < close) and (na(best) or math.abs(edge - close) < math.abs(best - close))
-                        best := edge
-        array<box> obs = pathDir == 1 ? obBear : obBull
-        if array.size(obs) > 0
-            for b in obs
-                float edge = pathDir == 1 ? box.get_bottom(b) : box.get_top(b)
-                if (pathDir == 1 ? edge > close : edge < close) and (na(best) or math.abs(edge - close) < math.abs(best - close))
-                    best := edge
-        if not na(best) and (na(pathTo) or math.abs(best - close) < math.abs(pathTo - close))
-            pathBlock := best
-    // one arrow from the last close to the target, in the path's colour
-    if showPath and pathDir != 0 and not na(pathTo)
-        array.push(stLines, line.new(bar_index + 1, close, bar_index + 6, pathTo, color = color.new(pathDir == 1 ? bullCol : bearCol, 25), width = 2, style = line.style_arrow_right))
+    // the outlook: what price did over the next fcH candles after every past candle whose readings
+    // leaned the same way as the last one, in ATR; the middle half is drawn as a faint cone and the
+    // median as a dotted line. A historical frequency on this chart, not a guarantee.
+    polyline.delete(fcCone)
+    polyline.delete(fcMid)
+    int fcNall = array.size(fcBkA)
+    if fcNall > fcH + 50
+        int curBk = array.get(fcBkA, fcNall - 1)
+        fcBucket := curBk
+        idx = array.new_int()
+        for i = 0 to fcNall - 2 - fcH
+            if array.get(fcBkA, i) == curBk and array.get(fcAtA, i) > 0
+                array.push(idx, i)
+        fcN := array.size(idx)
+        if fcN >= 30
+            array<chart.point> upP = array.new<chart.point>()
+            array<chart.point> loP = array.new<chart.point>()
+            array<chart.point> mdP = array.new<chart.point>()
+            float a0 = nz(atr14)
+            array.push(upP, chart.point.from_index(bar_index, close))
+            array.push(mdP, chart.point.from_index(bar_index, close))
+            for h = 1 to fcH
+                tmp = array.new_float()
+                for j in idx
+                    array.push(tmp, (array.get(fcClA, j + h) - array.get(fcClA, j)) / array.get(fcAtA, j))
+                float q25 = array.percentile_linear_interpolation(tmp, 25)
+                float q50 = array.percentile_linear_interpolation(tmp, 50)
+                float q75 = array.percentile_linear_interpolation(tmp, 75)
+                array.push(upP, chart.point.from_index(bar_index + h, close + q75 * a0))
+                array.unshift(loP, chart.point.from_index(bar_index + h, close + q25 * a0))
+                array.push(mdP, chart.point.from_index(bar_index + h, close + q50 * a0))
+                if h == fcH
+                    fcMed := q50
+                    fcQ25 := q25
+                    fcQ75 := q75
+                    int ups = 0
+                    for v in tmp
+                        if v > 0
+                            ups += 1
+                    fcUpShare := ups / float(array.size(tmp))
+            if showFc
+                array<chart.point> cone = array.copy(upP)
+                for p in loP
+                    array.push(cone, p)
+                color fc = fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : neutCol
+                fcCone := polyline.new(cone, closed = true, line_color = color.new(fc, 70), fill_color = color.new(fc, 88))
+                fcMid  := polyline.new(mdP, line_color = color.new(fc, 25), line_style = line.style_dotted)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1521,15 +1542,11 @@ if barstate.islast
             cellAt(1, 0, "", TEXT, HEADBG)
             cellAt(2, 0, syminfo.ticker + "  ·  " + tfName(timeframe.period) + "  ·  " + str.format_time(timenow, "HH:mm", "America/New_York") + " New York", tabName, HEADBG, text.align_right)
 
-            // the path of least resistance: the headline
-            string ph = pathDir == 0 ? "Readings split: no clear path" : "Toward " + (na(pathTo) ? "open space, nothing untaken" : pathToN + " " + fmt(pathTo) + " (" + (pathDir == 1 ? "+" : "−") + str.tostring(math.abs(pathTo - close) / a14, "0.0") + " ATR)") + "  ·  " + str.tostring(pathAgree) + " of 7 agree" + (na(pathBlock) ? "  ·  clear run" : "  ·  zone in the way at " + fmt(pathBlock))
-            storyRow(1, "Path", pathDir == 1 ? "▲ Up" : pathDir == -1 ? "▼ Down" : "Balanced", pathDir == 1 ? bullCol : pathDir == -1 ? bearCol : neutCol, ph, "Where the readings lean, read together: the daily trend, the higher timeframe's structure, this chart's structure, price against VWAP (the slow EMA above 1 hour), flow, momentum (not when exhausted) and price against the weekly open. Two or more net in one direction sets the path; the target is the nearest untaken liquidity on that side (drawn as one arrow), and the first opposing channel, gap, inversion gap or order block before it is named. A description of where the chart leans, not a forecast: this combination has not been tested as a predictor.", TURNBG)
-
             // context: the daily trend, the higher timeframe and how much of a usual day is spent
             string ctx = tfName(htfUse) + " " + (htfDir == 2 ? "bullish" : htfDir == 1 ? "bearish" : "forming")
             if timeframe.isintraday and not na(adr) and adr > 0 and not na(sesHi)
                 ctx += "  ·  " + str.tostring(math.round(100 * (sesHi - sesLo) / adr)) + "% of daily range used"
-            storyRow(2, "Context", trend == 1 ? "Up day" : trend == -1 ? "Down day" : "No trend", tc(trend == 1, trend == -1), ctx, "The bot's daily trend (daily Heikin Ashi colour and the 50-day EMA agree), the higher timeframe's structure, and today's range against the average of the last 14 days. On the chart: WO and MO are this week's and month's opens, PWH and PWL last week's high and low.")
+            storyRow(1, "Context", trend == 1 ? "Up day" : trend == -1 ? "Down day" : "No trend", tc(trend == 1, trend == -1), ctx, "The bot's daily trend (daily Heikin Ashi colour and the 50-day EMA agree), the higher timeframe's structure, and today's range against the average of the last 14 days. On the chart: WO and MO are this week's and month's opens, PWH and PWL last week's high and low.")
 
             // regime: trending or ranging (Dreiss's Choppiness Index, Wilder's ADX) and volatility
             float chop = na
@@ -1544,7 +1561,7 @@ if barstate.islast
                 chop := hh > ll ? 100 * math.log10(trSum / (hh - ll)) / math.log10(14) : na
             string regime = na(chop) ? "Forming" : chop < 38.2 ? "Trending" : chop > 61.8 ? "Ranging" : "Transition"
             string rgT = "ADX " + str.tostring(math.round(nz(adxV))) + (adxV > adxV[1] ? " rising" : " falling") + "  ·  volatility " + str.lower(volState)
-            storyRow(3, "Regime", regime, regime == "Trending" ? TEXT : neutCol, rgT, "Choppiness Index (Dreiss, 14): below 38.2 trending, above 61.8 ranging, between them a transition" + (na(chop) ? "" : "; now " + str.tostring(math.round(chop))) + ". ADX (Wilder, 14): above 25 is a strong trend. Volatility is compressed when the squeeze is on or ATR is in the lowest fifth of 100 candles, expanding when the squeeze fires or a wide candle comes with rising ATR.")
+            storyRow(2, "Regime", regime, regime == "Trending" ? TEXT : neutCol, rgT, "Choppiness Index (Dreiss, 14): below 38.2 trending, above 61.8 ranging, between them a transition" + (na(chop) ? "" : "; now " + str.tostring(math.round(chop))) + ". ADX (Wilder, 14): above 25 is a strong trend. Volatility is compressed when the squeeze is on or ATR is in the lowest fifth of 100 candles, expanding when the squeeze fires or a wide candle comes with rising ATR.")
 
             // structure: the latest break, how much of the leg is given back, and Brooks's count
             string st = dir == 0 ? "No break yet" : brkKind != "" ? brkKind + " " + str.tostring(bar_index - brkAt) + " candles ago" : "Holding"
@@ -1553,7 +1570,7 @@ if barstate.islast
                 st += "  ·  retraced " + str.tostring(math.round(retr * 100)) + "%, " + (zonePos > 0.5 ? "premium" : "discount")
             if dir != 0
                 st += "  ·  " + (cntNow == 0 ? "new " + (dir == 2 ? "highs" : "lows") : (dir == 2 ? "H" : "L") + str.tostring(cntNow))
-            storyRow(4, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1), st, "Swing structure from confirmed swings: a BOS continues the trend, a CHoCH changes it. Retraced: how much of the current leg has been given back (62-79% is the zone ICT calls optimal trade entry). Premium is the upper half of the leg, discount the lower half. H1, H2 (L1, L2 in a bear leg): Brooks's count of pushes out of a pullback, marked on the chart. MM on the chart: the measured move, the next leg equal to the last one from the pullback's extreme.")
+            storyRow(3, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1), st, "Swing structure from confirmed swings: a BOS continues the trend, a CHoCH changes it. Retraced: how much of the current leg has been given back (62-79% is the zone ICT calls optimal trade entry). Premium is the upper half of the leg, discount the lower half. H1, H2 (L1, L2 in a bear leg): Brooks's count of pushes out of a pullback, marked on the chart. MM on the chart: the measured move, the next leg equal to the last one from the pullback's extreme.")
 
             // auction: VWAP, the previous session's value and the opening range
             if aucOk and not na(vwapV)
@@ -1566,11 +1583,11 @@ if barstate.islast
                     bool brDn = nz(ibPostLo, ibLo) < ibLo
                     au += "  ·  " + (brUp and brDn ? "range broken both ways" : brUp ? "range broken up" : brDn ? "range broken down" : "inside the range")
                 string pv = na(pvP) ? "" : "; between " + (close >= pvR2 ? "R2 and above" : close >= pvR1 ? "R1 and R2" : close >= pvP ? "P and R1" : close >= pvS1 ? "S1 and P" : close >= pvS2 ? "S2 and S1" : "S2 and below") + " of the floor pivots"
-                storyRow(5, "Auction", math.abs(sd) < 0.25 ? "At VWAP" : sd > 0 ? "Above VWAP" : "Below VWAP", math.abs(sd) < 0.25 ? neutCol : vwapCol, au, "Distance from the session VWAP in standard deviations; where price sits against the previous session's value area (70% of its volume); and whether price has left the opening range (the first hour of the main session, shaded on the chart)" + pv + ".")
+                storyRow(4, "Auction", math.abs(sd) < 0.25 ? "At VWAP" : sd > 0 ? "Above VWAP" : "Below VWAP", math.abs(sd) < 0.25 ? neutCol : vwapCol, au, "Distance from the session VWAP in standard deviations; where price sits against the previous session's value area (70% of its volume); and whether price has left the opening range (the first hour of the main session, shaded on the chart)" + pv + ".")
 
             // participation: flow and momentum
             string pa = (flowDir == 0 ? "No side in control" : flowWord) + "  ·  momentum " + (momStrong ? "strengthening" : "weakening") + (momExhausted ? ", exhausted" : "")
-            storyRow(6, "Participation", flowDir == 1 ? "Buyers" : flowDir == -1 ? "Sellers" : "Mixed", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, pa, "Flow is the band on the 21 EMA (momentum and volume pressure): its strength. Momentum is the squeeze momentum's slope; exhausted when it peaked within 3 candles and turned, or WaveTrend turned back from beyond 53.")
+            storyRow(5, "Participation", flowDir == 1 ? "Buyers" : flowDir == -1 ? "Sellers" : "Mixed", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, pa, "Flow is the band on the 21 EMA (momentum and volume pressure): its strength. Momentum is the squeeze momentum's slope; exhausted when it peaked within 3 candles and turned, or WaveTrend turned back from beyond 53.")
 
             // liquidity: the nearest untaken pools of stops above and below
             string upN = lqUpN
@@ -1579,7 +1596,7 @@ if barstate.islast
             float  dnP = lqDnP
             string lq = (na(upP) ? "Nothing above" : upN + " +" + str.tostring((upP - close) / a14, "0.0") + " ATR") + "  ·  " + (na(dnP) ? "nothing below" : dnN + " −" + str.tostring((close - dnP) / a14, "0.0") + " ATR")
             bool nearUp = not na(upP) and (na(dnP) or upP - close <= close - dnP)
-            storyRow(7, "Liquidity", na(upP) and na(dnP) ? "None" : nearUp ? "Nearer above" : "Nearer below", neutCol, lq, "The nearest untaken pools of stops above and below, in ATR: the previous day's high and low until taken, equal highs and lows until traded through, and the current structure's high and low" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of them and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
+            storyRow(6, "Liquidity", na(upP) and na(dnP) ? "None" : nearUp ? "Nearer above" : "Nearer below", neutCol, lq, "The nearest untaken pools of stops above and below, in ATR: the previous day's high and low until taken, equal highs and lows until traded through, and the current structure's high and low" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of them and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
 
             // price action: the last closed candle's pattern, where it formed, and its volume
             float h1 = high[1]
@@ -1637,15 +1654,23 @@ if barstate.islast
             string dvNow = nz(swLi) > nz(swHi) ? (dvL != "" ? dvL : dvH) : (dvH != "" ? dvH : dvL)
             if dvNow != ""
                 pt += "  ·  " + str.lower(dvNow)
-            storyRow(8, "Price action", pat == "" ? "None" : pat, patDir == 1 ? bullCol : patDir == -1 ? bearCol : neutCol, pt, "The last closed candle. Engulfing, hammer, shooting star and doji follow Nison (hammer and star: the long shadow at least twice the body, the other at most a quarter of the range; doji: body at most a tenth of the range). Inside bar: inside the previous candle. NR7 (Crabel): the narrowest range of the last 7. Volume against its 20-candle average. RSI (Wilder, 14) divergence between the last two confirmed swings is drawn on the chart as a dotted line.")
+            storyRow(7, "Price action", pat == "" ? "None" : pat, patDir == 1 ? bullCol : patDir == -1 ? bearCol : neutCol, pt, "The last closed candle. Engulfing, hammer, shooting star and doji follow Nison (hammer and star: the long shadow at least twice the body, the other at most a quarter of the range; doji: body at most a tenth of the range). Inside bar: inside the previous candle. NR7 (Crabel): the narrowest range of the last 7. Volume against its 20-candle average. RSI (Wilder, 14) divergence between the last two confirmed swings is drawn on the chart as a dotted line.")
 
             // turns: the close that would make the next CHoCH
             float turnAt = dir == 2 ? (not swLb ? swLp : sL) : dir == 1 ? (not swHb ? swHp : sH) : na
             if not na(turnAt)
                 float dAtr = (turnAt - close) / a14
-                storyRow(9, "Turns", (dAtr >= 0 ? "+" : "−") + str.tostring(math.abs(dAtr), "0.0") + " ATR", dir == 2 ? bearCol : bullCol, "On a close " + (dir == 2 ? "below " : "above ") + fmt(turnAt), "The close that would break the current structure the other way (a CHoCH): the last " + (dir == 2 ? "higher low" : "lower high") + ". Distance in ATR.", TURNBG)
+                storyRow(8, "Turns", (dAtr >= 0 ? "+" : "−") + str.tostring(math.abs(dAtr), "0.0") + " ATR", dir == 2 ? bearCol : bullCol, "On a close " + (dir == 2 ? "below " : "above ") + fmt(turnAt), "The close that would break the current structure the other way (a CHoCH): the last " + (dir == 2 ? "higher low" : "lower high") + ". Distance in ATR.", TURNBG)
             else
-                storyRow(9, "Turns", "Forming", neutCol, "No structure yet", "", TURNBG)
+                storyRow(8, "Turns", "Forming", neutCol, "No structure yet", "", TURNBG)
+
+            // outlook: the base rate behind the cone
+            string bkName = fcBucket == 2 ? "strongly up" : fcBucket == 1 ? "up" : fcBucket == -2 ? "strongly down" : fcBucket == -1 ? "down" : "mixed"
+            if fcN >= 30
+                string ot = "Median " + (fcMed >= 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0") + " ATR in " + str.tostring(fcH) + " candles  ·  " + str.tostring(math.round(fcUpShare * 100)) + "% ended higher  ·  " + str.tostring(fcN) + " alike"
+                storyRow(9, "Outlook", (fcMed > 0 ? "▲ " : fcMed < 0 ? "▼ " : "") + (fcMed >= 0 ? "+" : "−") + str.tostring(math.abs(fcMed), "0.0"), fcMed > 0 ? flowBull : fcMed < 0 ? flowBear : neutCol, ot, "What price did over the next " + str.tostring(fcH) + " candles after every earlier candle on this chart whose seven readings leaned the same way as now (" + bkName + "): the daily trend, the higher timeframe's structure, this chart's structure, price against VWAP (the slow EMA above 1 hour), flow, momentum and price against the weekly open. Moves are in ATR. The cone holds the middle half of those outcomes (" + (fcQ25 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ25), "0.0") + " to " + (fcQ75 >= 0 ? "+" : "−") + str.tostring(math.abs(fcQ75), "0.0") + " ATR), the dotted line the median. It is a historical frequency from this chart's last 5,000 candles, not a guarantee; neighbouring candles overlap, so it looks surer than it is.")
+            else
+                storyRow(9, "Outlook", "Too few", neutCol, "Fewer than 30 earlier candles read like this", "")
         else
             int r = 0
             row(r, "Daily trend", trend == 1 ? "Up" : trend == -1 ? "Down" : "None", tc(trend == 1, trend == -1))
