@@ -23,6 +23,8 @@
 //   * The story panel: the market read in plain sentences, one line per chapter (context,
 //     regime, structure, participation, liquidity, price action), the close that would change it and the nearest levels. It
 //     describes the chart; it is not a trade signal.
+//   * The stack: the daily direction and side of the daily range, the 4-hour direction and the
+//     chart's own, in one panel row; the structure's protected (strong) and target (weak) extremes.
 //   * Today's reach: the side of today's range still likely to break before the day ends, and how far
 //     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
 //     on the last candle only, to stay inside the free plan's time limit.
@@ -282,6 +284,57 @@ structureDir(int kk) =>
         d := 1
     d
 htfDir = request.security(syminfo.tickerid, htfUse, structureDir(k)[1], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
+
+// The same swing structure with its range (structure high and low), for the stack row: on a break
+// up the low is the lowest low since the broken swing high, as on the chart, and the high then
+// extends with the move (the mirror on a break down). Running values only, no loops.
+structureState(int kk) =>
+    var float hp = na
+    var bool hb = true
+    var float lp = na
+    var bool lb = true
+    var int d = 0
+    var float sh = na
+    var float sl = na
+    var float minS = na
+    var float maxS = na
+    float hB = ta.highest(high, kk)[kk + 1]
+    float hA = ta.highest(high, kk)
+    float lB = ta.lowest(low, kk)[kk + 1]
+    float lA = ta.lowest(low, kk)
+    float loK = ta.lowest(low, kk + 1)
+    float hiK = ta.highest(high, kk + 1)
+    minS := math.min(nz(minS, low), low)
+    maxS := math.max(nz(maxS, high), high)
+    if bar_index >= 2 * kk
+        if high[kk] > hB and high[kk] >= hA
+            hp := high[kk]
+            hb := false
+            minS := loK
+        if low[kk] < lB and low[kk] <= lA
+            lp := low[kk]
+            lb := false
+            maxS := hiK
+    if not hb and close > hp
+        hb := true
+        d := 2
+        sl := minS
+        sh := high
+    else if not lb and close < lp
+        lb := true
+        d := 1
+        sh := maxS
+        sl := low
+    else if d == 2 and high > sh
+        sh := high
+    else if d == 1 and low < sl
+        sl := low
+    [d, sh, sl]
+// the 4-hour structure from its last completed candle
+h4Pack() =>
+    [d, sh, sl] = structureState(k)
+    [d[1], sh[1], sl[1]]
+[h4Dir, h4SH, h4SL] = request.security(syminfo.tickerid, "240", h4Pack(), lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 
 // ---------------------------------------------------------------- fair value gaps
 var gapBoxes = array.new_box()
@@ -813,7 +866,11 @@ plotshape(showDisp and dispBear, "Bearish displacement", shape.triangledown, loc
 [stLine, stDir] = ta.supertrend(stFactor, stAtr)
 plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : color.new(bearCol, 20), 3, plot.style_linebr, display = display.pane)
 // previous day's high, low and close, and the average daily range of the 14 days before today
-[pdh0, pdl0, pdc0, adr] = request.security(syminfo.tickerid, "D", [high[1], low[1], close[1], ta.sma(high - low, 14)[1]], lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
+// and the daily structure with its range, from the last completed day (for the stack row)
+dayPack() =>
+    [d, sh, sl] = structureState(k)
+    [high[1], low[1], close[1], ta.sma(high - low, 14)[1], d[1], sh[1], sl[1]]
+[pdh0, pdl0, pdc0, adr, dDir, dSH, dSL] = request.security(syminfo.tickerid, "D", dayPack(), lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 // the previous day's levels only mean something on charts of a day or less; on weekly and
 // monthly charts a daily request returns a day inside the candle, so they are left out there
 bool  pdOk = timeframe.in_seconds() <= 86400
@@ -1052,6 +1109,8 @@ plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledow
 // ---------------------------------------------------------------- drawn on the last candle
 var srLabels_ = array.new_label()
 var line hiLine = na
+var label hiT = na
+var label loT = na
 var line loLine = na
 var line f618 = na
 var line f50 = na
@@ -1193,6 +1252,12 @@ if barstate.islast
         if showRange
             hiLine := line.new(hs, sH, bar_index, sH, color = rangeCol, width = rangeW)
             loLine := line.new(ls, sL, bar_index, sL, color = rangeCol, width = rangeW)
+            // the extreme that made the last break is protected (strong); the other one is the
+            // leg's target (weak), where resting stops are most likely to be taken next
+            label.delete(hiT)
+            label.delete(loT)
+            hiT := label.new(hs, sH, dir == 2 ? "Weak high" : "Strong high", style = label.style_label_lower_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 2 ? "The leg's target: the high a bullish structure is expected to take out" : "Protected: a close above it changes the structure")
+            loT := label.new(ls, sL, dir == 1 ? "Weak low" : "Strong low", style = label.style_label_upper_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 1 ? "The leg's target: the low a bearish structure is expected to take out" : "Protected: a close below it changes the structure")
         float rng = math.abs(sH - sL)
         int fromBar = dir == 1 ? hs : ls
         float p618 = dir == 1 ? sH - (rng - rng * 0.618) : sL + (rng - rng * 0.618)
@@ -1441,6 +1506,26 @@ if barstate.islast
             if dir != 0
                 st += "  ·  " + (cntNow == 0 ? "new " + (dir == 2 ? "highs" : "lows") : (dir == 2 ? "H" : "L") + str.tostring(cntNow))
             storyRow(3, "Structure", dir == 2 ? "Bullish" : dir == 1 ? "Bearish" : "Forming", tc(dir == 2, dir == 1), st, "Swing structure from confirmed swings: a BOS continues the trend, a CHoCH changes it. Retraced: how much of the current leg has been given back (62-79% is the zone ICT calls optimal trade entry). Premium is the upper half of the leg, discount the lower half. H1, H2 (L1, L2 in a bear leg): Brooks's count of pushes out of a pullback, marked on the chart. MM on the chart: the measured move, the next leg equal to the last one from the pullback's extreme.")
+
+            // the stack: daily direction and where price sits in the daily structure, the 4-hour
+            // direction and this chart's, against the daily side
+            if timeframe.isintraday and dDir != 0 and not na(dSH) and dSH > dSL
+                int   side = dDir == 2 ? 1 : -1
+                float dPos = (close - dSL) / (dSH - dSL)
+                bool  withH4 = timeframe.in_seconds() < 14400
+                bool  okPos = side == 1 ? dPos < 0.5 : dPos > 0.5
+                bool  okH4  = withH4 and (side == 1 ? h4Dir == 2 : h4Dir == 1)
+                bool  okTf  = side == 1 ? dir == 2 : dir == 1
+                int   got   = 1 + (okPos ? 1 : 0) + (okH4 ? 1 : 0) + (okTf ? 1 : 0)
+                int   need  = withH4 ? 4 : 3
+                string skt = "D " + (side == 1 ? "▲ " : "▼ ") + str.tostring(math.round(dPos * 100)) + "% " + (dPos > 0.5 ? "premium" : "discount")
+                if withH4
+                    skt += "  ·  4h " + (h4Dir == 2 ? "▲" : h4Dir == 1 ? "▼" : "–")
+                skt += "  ·  " + tfName(timeframe.period) + " " + (dir == 2 ? "▲" : dir == 1 ? "▼" : "–")
+                bool full = got == need
+                storyRow(4, "Stack", full ? (side == 1 ? "Aligned ▲" : "Aligned ▼") : str.tostring(got) + " of " + str.tostring(need), full ? (side == 1 ? bullCol : bearCol) : neutCol, skt, "Against the daily structure's direction: is price on the right side of the daily range (discount to buy, premium to sell), does the 4-hour structure agree, and does this chart's? Tested on hourly gold 2008-2026 with an hourly CHoCH as the trigger: when all four agreed (84 times) the average trade was +0.49R to the daily structure extreme after costs, but it lost in 2016-20 and is not proven. Anything less than all four was a coin flip.")
+            else
+                storyRow(4, "Stack", "Forming", neutCol, timeframe.isintraday ? "No daily structure yet" : "Read on intraday charts", "")
 
             // participation: flow and momentum
             string pa = (flowDir == 0 ? "No side in control" : flowWord) + "  ·  momentum " + (momStrong ? "strengthening" : "weakening") + (momExhausted ? ", exhausted" : "")
