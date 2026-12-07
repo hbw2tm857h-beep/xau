@@ -23,6 +23,9 @@
 //   * The story panel: the market read in plain sentences, one line per chapter (context,
 //     regime, structure, participation, liquidity, price action), the close that would change it and the nearest levels. It
 //     describes the chart; it is not a trade signal.
+//   * Today's reach: the side of today's range still likely to break before the day ends, and how far
+//     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
+//     on the last candle only, to stay inside the free plan's time limit.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -46,16 +49,16 @@ STYLES = "Solid,Dashed,Dotted"
 G_COL = "Colours"
 bullCol  = input.color(BLUE, "Bullish", group = G_COL, display = display.none)
 bearCol  = input.color(RED, "Bearish", group = G_COL, display = display.none)
-neutCol  = input.color(GREY, "Neutral", group = G_COL, display = display.none)
+neutCol  = input.color(color.new(#636363, 81), "Neutral", group = G_COL, display = display.none)
 
 G_STR = "Structure"
 showSmc    = input.bool(true, "BOS and CHoCH", group = G_STR, display = display.none)
 k          = input.int(3, "Swing strength", minval = 1, maxval = 10, group = G_STR, tooltip = "Candles on each side of a swing high or low", display = display.none)
 history    = input.int(6, "Breaks shown", minval = 1, maxval = 40, group = G_STR, display = display.none)
-bosCol     = input.color(SILVER, "BOS", group = G_STR, inline = "bos", display = display.none)
+bosCol     = input.color(#000000, "BOS", group = G_STR, inline = "bos", display = display.none)
 bosStyle   = input.string("Solid", "", options = ["Solid", "Dashed", "Dotted"], group = G_STR, inline = "bos", display = display.none)
 chochByDir = input.bool(true, "CHoCH in the bullish or bearish colour", group = G_STR, display = display.none)
-chochCol   = input.color(SILVER, "CHoCH otherwise", group = G_STR, inline = "ch", display = display.none)
+chochCol   = input.color(#000000, "CHoCH otherwise", group = G_STR, inline = "ch", display = display.none)
 chochStyle = input.string("Solid", "", options = ["Solid", "Dashed", "Dotted"], group = G_STR, inline = "ch", display = display.none)
 showRange  = input.bool(true, "Current structure high and low", group = G_STR, inline = "rng", display = display.none)
 rangeCol   = input.color(color.new(BLUE, 20), "", group = G_STR, inline = "rng", display = display.none)
@@ -64,14 +67,14 @@ showFib618 = input.bool(true, "61.8% of the structure", group = G_STR, display =
 showFib50  = input.bool(true, "50% of the structure", group = G_STR, display = display.none)
 fibStyle   = input.string("Solid", "Fibonacci line style", options = ["Solid", "Dashed", "Dotted"], group = G_STR, display = display.none)
 showEq     = input.bool(true, "Equal highs and lows", group = G_STR, inline = "eq", display = display.none)
-eqCol      = input.color(SILVER, "", group = G_STR, inline = "eq", display = display.none)
+eqCol      = input.color(#000000, "", group = G_STR, inline = "eq", display = display.none)
 eqAtr      = input.float(0.1, "Equal within (x ATR 14)", minval = 0.01, step = 0.01, group = G_STR, display = display.none)
 
 G_ZONE = "Fair value gaps and order blocks"
 showGaps   = input.bool(true, "Fair value gaps", group = G_ZONE, display = display.none)
 gapBull    = input.color(color.new(BLUE, 60), "Bullish", group = G_ZONE, display = display.none)
 gapBear    = input.color(color.new(RED, 60), "Bearish", group = G_ZONE, display = display.none)
-gapMit     = input.color(color.new(GREY, 70), "Traded into", group = G_ZONE, display = display.none)
+gapMit     = input.color(color.new(#636363, 70), "Traded into", group = G_ZONE, display = display.none)
 gapText    = input.bool(true, "Label gaps \"FVG\"", group = G_ZONE, display = display.none)
 minGapAtr  = input.float(0.1, "Minimum gap (x ATR 14)", minval = 0, step = 0.05, group = G_ZONE, display = display.none)
 keepGaps   = input.int(5, "Gaps kept", minval = 1, maxval = 20, group = G_ZONE, display = display.none)
@@ -88,8 +91,8 @@ keepOb     = input.int(3, "Order blocks kept, each side", minval = 1, maxval = 1
 G_SR = "Support and resistance channels"
 showSr    = input.bool(true, "Channels", group = G_SR, display = display.none)
 srResCol  = input.color(color.new(color.red, 75), "Resistance colour", group = G_SR, display = display.none)
-srSupCol  = input.color(color.new(#B8B8B8, 75), "Support colour", group = G_SR, display = display.none)
-srInCol   = input.color(color.new(color.gray, 75), "Colour when price is in the channel", group = G_SR, display = display.none)
+srSupCol  = input.color(color.new(#464646, 75), "Support colour", group = G_SR, display = display.none)
+srInCol   = input.color(color.new(#636363, 75), "Colour when price is in the channel", group = G_SR, display = display.none)
 srPivots  = input.bool(false, "Show pivot points", group = G_SR, display = display.none)
 srBreaks  = input.bool(false, "Show broken support and resistance", group = G_SR, display = display.none)
 srLabels  = input.bool(true, "Price range on the right", group = G_SR, display = display.none)
@@ -104,12 +107,12 @@ srWindow  = input.int(500, "Work out channels over the last N candles", minval =
 
 G_LV = "Levels, session and averages"
 showPd      = input.bool(true, "Previous day high and low", group = G_LV, inline = "pd", display = display.none)
-pdCol       = input.color(SILVER, "", group = G_LV, inline = "pd", display = display.none)
+pdCol       = input.color(#000000, "", group = G_LV, inline = "pd", display = display.none)
 pdStyle     = input.string("Solid", "", options = ["Solid", "Dashed", "Dotted"], group = G_LV, inline = "pd", display = display.none)
 showNy      = input.bool(false, "Shade New York 07:00-10:00", group = G_LV, inline = "ny", display = display.none)
 nyCol       = input.color(color.new(GREY, 80), "", group = G_LV, inline = "ny", display = display.none)
 showEma     = input.bool(true, "Fast EMA", group = G_LV, inline = "e1", display = display.none)
-ema1Col     = input.color(#FFFFFF, "", group = G_LV, inline = "e1", display = display.none)
+ema1Col     = input.color(#000000, "", group = G_LV, inline = "e1", display = display.none)
 ema1Len     = input.int(21, "", minval = 1, group = G_LV, inline = "e1", display = display.none)
 showEma2    = input.bool(true, "Slow EMA", group = G_LV, inline = "e2", display = display.none)
 ema2Col     = input.color(RED, "", group = G_LV, inline = "e2", display = display.none)
@@ -117,7 +120,7 @@ ema2Len     = input.int(240, "", minval = 1, group = G_LV, inline = "e2", displa
 showSt      = input.bool(false, "Supertrend line", group = G_LV, display = display.none)
 stFactor    = input.float(3.0, "Supertrend factor", minval = 0.5, step = 0.5, group = G_LV, display = display.none)
 stAtr       = input.int(10, "Supertrend ATR length", minval = 1, group = G_LV, display = display.none)
-showTrendBg = input.bool(false, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
+showTrendBg = input.bool(true, "Tint the background with the bot's daily trend", group = G_LV, display = display.none)
 
 G_TAB = "Panel"
 tabMode  = input.string("Story", "Panel", options = ["Story", "Compact", "Full", "Off"], group = G_TAB, tooltip = "Story: the market read in plain sentences, one line per chapter (context, regime, structure, participation, liquidity, price action), the level that would change it and the nearest price levels above and below. Compact: trend, structure, zone, momentum, the nearest channels and the nearest inversion gap. Full adds WaveTrend, Supertrend, ATR and the New York window.", display = display.none)
@@ -125,28 +128,28 @@ htf      = input.timeframe("60", "Higher timeframe for structure", group = G_TAB
 tabPos   = input.string("Bottom right", "Position", options = ["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], group = G_TAB, display = display.none)
 tabSize  = input.string("Tiny", "Text size", options = ["Tiny", "Small", "Normal"], group = G_TAB, display = display.none)
 tabBg    = input.color(color.new(#000000, 0), "Background", group = G_TAB, display = display.none)
-tabName  = input.color(color.new(GREY, 0), "Labels", group = G_TAB, display = display.none)
-tabText  = input.color(#B8B8B8, "Values", group = G_TAB, display = display.none)
+tabName  = input.color(#FFFFFF, "Labels", group = G_TAB, display = display.none)
+tabText  = input.color(#FFFFFF, "Values", group = G_TAB, display = display.none)
 
 G_FIB = "Fibonacci levels"
-fibCol    = input.color(#D1D4DC, "Colour (both levels)", group = G_FIB, display = display.none)
+fibCol    = input.color(#000000, "Colour (both levels)", group = G_FIB, display = display.none)
 fib618W   = input.int(1, "Line width (both levels)", minval = 1, maxval = 4, group = G_FIB, display = display.none)
 fibTags   = input.bool(false, "Price tags (filled labels)", group = G_FIB, tooltip = "Off prints bold text beside the line", display = display.none)
-fibTagSz  = input.string("Tiny", "Number size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FIB, display = display.none)
+fibTagSz  = input.string("Small", "Number size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FIB, display = display.none)
 
 G_FVG = "Fair value gap style"
 fvgSz    = input.string("Small", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_FVG, display = display.none)
 fvgW     = input.int(0, "Border width", minval = 0, maxval = 4, group = G_FVG, tooltip = "0 hides the border", display = display.none)
 fvgStyle = input.string("Dashed", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_FVG, display = display.none)
-fvgBullLn = input.color(TEXT, "Bullish border and title", group = G_FVG, display = display.none)
-fvgBearLn = input.color(TEXT, "Bearish border and title", group = G_FVG, display = display.none)
+fvgBullLn = input.color(#000000, "Bullish border and title", group = G_FVG, display = display.none)
+fvgBearLn = input.color(#000000, "Bearish border and title", group = G_FVG, display = display.none)
 
 G_OB = "Order block style"
 obSz     = input.string("Tiny", "Title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_OB, display = display.none)
 obW      = input.int(0, "Border width", minval = 0, maxval = 4, group = G_OB, tooltip = "0 hides the border", display = display.none)
 obStyle  = input.string("Solid", "Border style", options = ["Solid", "Dashed", "Dotted"], group = G_OB, display = display.none)
-obBullLn = input.color(TEXT, "Bullish border and title", group = G_OB, display = display.none)
-obBearLn = input.color(TEXT, "Bearish border and title", group = G_OB, display = display.none)
+obBullLn = input.color(#000000, "Bullish border and title", group = G_OB, display = display.none)
+obBearLn = input.color(#000000, "Bearish border and title", group = G_OB, display = display.none)
 
 G_MK = "BOS, CHoCH, equal highs and lows, previous day: size and width"
 bosSz    = input.string("Small", "BOS title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
@@ -159,14 +162,14 @@ eqStyle  = input.string("Solid", "EQH and EQL line style", options = ["Solid", "
 pdSz     = input.string("Small", "PDH and PDL title size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
 pdW      = input.int(2, "PDH and PDL line width", minval = 1, maxval = 4, group = G_MK, display = display.none)
 srLblSz  = input.string("Small", "Channel price label size", options = ["Tiny", "Small", "Normal", "Large", "Huge"], group = G_MK, display = display.none)
-boldText = input.bool(false, "Bold titles everywhere", group = G_MK, display = display.none)
+boldText = input.bool(true, "Bold titles everywhere", group = G_MK, display = display.none)
 
 htfAuto  = input.bool(true, "Pick the higher timeframe automatically", group = G_TAB, tooltip = "The next timeframe up from the chart: 1h below 1h, 4h on 1h, daily on 4h, weekly on daily, monthly on weekly. When off, the timeframe set above is used, unless it is not higher than the chart's.", display = display.none)
 keepHist = input.bool(false, "Keep spent gaps and order blocks, faded", group = G_ZONE, tooltip = "Without this, a gap or order block disappears once it is spent, so the chart's history shows only the zones that held.", display = display.none)
 histKeep = input.int(20, "Faded zones kept", minval = 1, maxval = 60, group = G_ZONE, display = display.none)
 G_INT = "Momentum, displacement and conditions"
 dispMult = input.float(1.5, "Displacement: body at least (x ATR 14)", minval = 0.5, step = 0.1, group = G_INT, display = display.none)
-showDisp = input.bool(false, "Mark displacement candles", group = G_INT, display = display.none)
+showDisp = input.bool(true, "Mark displacement candles", group = G_INT, display = display.none)
 
 G_STY = "Story on the chart"
 stCol      = input.color(color.new(SILVER, 35), "Colour of the story's levels and marks", group = G_STY, display = display.none)
@@ -175,6 +178,7 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
+showDay    = input.bool(true, "Today's reach: where price is likely to get to before the day ends", group = G_STY, tooltip = "The side of today's range still likely to break, from today's high (or low) to where 8 in 10 such days stopped, ending at the day's close. The title is the chance of a new high (low) today; the line inside is where half of breakouts stopped. Tested on hourly gold and bitcoin it never saw (research/DESK_DAYMAP.md).", display = display.none)
 
 G_FLOW = "Flow thickness: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Flow thickness on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -183,8 +187,8 @@ flowLen   = input.int(8, "Volume pressure over about N candles", minval = 2, max
 flowMomL  = input.int(2, "Momentum: fast EMA length (the slow one is 3 times it)", minval = 1, maxval = 20, group = G_FLOW, display = display.none)
 flowSm    = input.int(3, "Smoothing (candles)", minval = 1, maxval = 20, group = G_FLOW, tooltip = "Tuned together on hourly gold 2016-19 and checked on gold 2020-26, Ether 2023-26 and 15-minute gold: fast EMA 2 (slow 6), volume over 8, 85% momentum to 15% volume, smoothing 3 and dead zone 0.25 was the most accurate design whose flips undo themselves within 5 candles no more than about 1 time in 5. On gold 2020-26 it was on the right side of the real up and down legs 72% of the time and turned about 4 candles into a new leg.", display = display.none)
 flowDead  = input.float(0.25, "Flip only past (dead zone)", minval = 0, maxval = 0.5, step = 0.05, group = G_FLOW, tooltip = "The flow keeps its side until the reading clears this level on the other side, so brief crossings that undo themselves do not flip it. 0 flips at every crossing; higher is steadier but slower.", display = display.none)
-flowBull  = input.color(BLUE, "Buyers", group = G_FLOW, inline = "fc", display = display.none)
-flowBear  = input.color(RED, "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
+flowBull  = input.color(color.new(#2962FF, 100), "Buyers", group = G_FLOW, inline = "fc", display = display.none)
+flowBear  = input.color(color.new(#F23645, 100), "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
@@ -366,7 +370,7 @@ var obBull = array.new_box()
 var obBear = array.new_box()
 addOb(array<box> list, int at, bool bull) =>
     int back = bar_index - at
-    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = obBorder and obW > 0 ? (bull ? obBullLn : obBearLn) : CLEAR, border_width = math.max(obW, 1), border_style = lineStyle(obStyle), bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? obBullLn : obBearLn, text_size = textSize(obSz), text_halign = text.align_left, text_formatting = TFMT))
+    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = obBorder and obW > 0 ? (bull ? obBullLn : obBearLn) : CLEAR, border_width = math.max(obW, 1), border_style = lineStyle(obStyle), bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? obBullLn : obBearLn, text_size = textSize(obSz), text_halign = text.align_right, text_formatting = TFMT))
     if array.size(list) > keepOb
         box.delete(array.shift(list))
 // an order block is spent once a candle closes through its far side
@@ -837,6 +841,28 @@ if timeframe.isintraday
         sesHi := math.max(nz(sesHi, high), high)
         sesLo := math.min(nz(sesLo, low), low)
 
+// ---------------------------------------------------------------- today's reach (worked out on the last candle only)
+// Today's map. For each sixth of the trading day, the range used so far (in quarters of the 14-day
+// average daily range, ADR, capped at 5) and where price sits in today's range (thirds): the share
+// of days whose high and whose low were already in, and the 80th percentile of how much further
+// each went (in ADR). From hourly gold 2008-2026 and bitcoin, 108 groups of at least 30 days each
+// (research/desk_daymap.py, research/DESK_DAYMAP.md). Scored on the last 30 percent of the data it
+// never saw: the chance the high is already in had a Brier score of 0.14 (gold) and 0.15 (bitcoin)
+// against 0.25 for one flat rate, matched what happened to within about 3 points, and the 80 percent
+// room held 82-86 percent of the time.
+var DM_PUP = array.from(0.193, 0.131, 0.054, 0.383, 0.262, 0.093, 0.534, 0.395, 0.141, 0.691, 0.384, 0.078, 0.618, 0.491, 0.191, 0.717, 0.686, 0.277, 0.308, 0.202, 0.088, 0.467, 0.303, 0.107, 0.615, 0.386, 0.129, 0.772, 0.456, 0.155, 0.783, 0.702, 0.139, 0.828, 0.694, 0.284, 0.407, 0.253, 0.102, 0.554, 0.356, 0.141, 0.707, 0.451, 0.161, 0.840, 0.597, 0.202, 0.861, 0.660, 0.194, 0.927, 0.768, 0.296, 0.516, 0.363, 0.167, 0.673, 0.489, 0.214, 0.781, 0.585, 0.243, 0.900, 0.704, 0.297, 0.938, 0.719, 0.286, 0.968, 0.873, 0.334, 0.913, 0.657, 0.406, 0.894, 0.766, 0.425, 0.945, 0.848, 0.487, 0.980, 0.911, 0.517, 0.990, 0.940, 0.504, 0.997, 0.951, 0.518, 1.000, 0.935, 0.750, 0.991, 0.959, 0.757, 0.994, 0.978, 0.832, 0.999, 0.985, 0.842, 1.000, 0.996, 0.833, 1.000, 0.997, 0.831)
+var DM_PDN = array.from(0.055, 0.132, 0.209, 0.097, 0.244, 0.402, 0.155, 0.362, 0.571, 0.152, 0.493, 0.787, 0.200, 0.509, 0.618, 0.304, 0.514, 0.754, 0.078, 0.208, 0.352, 0.109, 0.268, 0.473, 0.160, 0.441, 0.682, 0.193, 0.521, 0.743, 0.190, 0.460, 0.771, 0.301, 0.605, 0.839, 0.096, 0.291, 0.434, 0.136, 0.333, 0.536, 0.166, 0.478, 0.740, 0.202, 0.544, 0.825, 0.285, 0.560, 0.879, 0.305, 0.701, 0.896, 0.149, 0.442, 0.605, 0.188, 0.442, 0.657, 0.248, 0.595, 0.807, 0.272, 0.680, 0.885, 0.326, 0.798, 0.929, 0.358, 0.771, 0.938, 0.370, 0.613, 0.768, 0.460, 0.733, 0.900, 0.483, 0.853, 0.949, 0.538, 0.887, 0.975, 0.562, 0.899, 0.982, 0.564, 0.920, 0.987, 0.462, 0.922, 0.950, 0.760, 0.925, 0.977, 0.828, 0.980, 0.994, 0.854, 0.987, 0.999, 0.856, 0.987, 1.000, 0.861, 0.990, 0.999)
+var DM_U80 = array.from(0.616, 0.639, 0.694, 0.478, 0.626, 0.689, 0.396, 0.598, 0.828, 0.252, 0.625, 1.023, 0.376, 0.542, 1.223, 0.152, 0.525, 1.286, 0.447, 0.521, 0.612, 0.381, 0.515, 0.637, 0.288, 0.468, 0.640, 0.073, 0.519, 0.839, 0.052, 0.178, 0.842, 0.000, 0.419, 1.009, 0.360, 0.421, 0.507, 0.288, 0.409, 0.542, 0.160, 0.388, 0.555, 0.000, 0.322, 0.589, 0.000, 0.323, 0.666, 0.000, 0.153, 0.971, 0.196, 0.327, 0.313, 0.150, 0.270, 0.411, 0.028, 0.241, 0.423, 0.000, 0.125, 0.393, 0.000, 0.145, 0.492, 0.000, 0.000, 0.589, 0.000, 0.095, 0.135, 0.000, 0.039, 0.182, 0.000, 0.000, 0.156, 0.000, 0.000, 0.162, 0.000, 0.000, 0.197, 0.000, 0.000, 0.258, 0.000, 0.000, 0.005, 0.000, 0.000, 0.020, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
+var DM_D80 = array.from(0.691, 0.652, 0.627, 0.739, 0.659, 0.491, 0.860, 0.671, 0.367, 0.931, 0.449, 0.078, 0.645, 0.465, 0.352, 1.304, 0.926, 0.637, 0.628, 0.555, 0.435, 0.681, 0.548, 0.388, 0.717, 0.523, 0.206, 0.729, 0.408, 0.136, 0.632, 0.533, 0.075, 1.304, 0.801, 0.000, 0.514, 0.416, 0.307, 0.574, 0.471, 0.295, 0.618, 0.392, 0.089, 0.620, 0.408, 0.000, 0.704, 0.459, 0.000, 1.126, 0.420, 0.000, 0.304, 0.283, 0.135, 0.457, 0.312, 0.180, 0.447, 0.247, 0.000, 0.487, 0.198, 0.000, 0.461, 0.006, 0.000, 0.679, 0.125, 0.000, 0.079, 0.130, 0.041, 0.186, 0.078, 0.000, 0.192, 0.000, 0.000, 0.171, 0.000, 0.000, 0.186, 0.000, 0.000, 0.227, 0.000, 0.000, 0.040, 0.000, 0.000, 0.038, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000)
+// where price most typically stops once today's high (low) breaks: the median of the further
+// move among the days whose high (low) was not yet in, in ADR (research/desk_daymap.py,
+// median_stop; held out, 49% of breakout highs and 51% of lows stopped short of it)
+var DM_U50 = array.from(0.325, 0.318, 0.326, 0.312, 0.352, 0.361, 0.343, 0.359, 0.415, 0.322, 0.378, 0.475, 0.654, 0.380, 0.529, 0.478, 0.548, 0.565, 0.267, 0.284, 0.285, 0.275, 0.303, 0.320, 0.296, 0.319, 0.342, 0.290, 0.375, 0.417, 0.531, 0.380, 0.436, 0.584, 0.583, 0.482, 0.231, 0.240, 0.253, 0.252, 0.250, 0.271, 0.261, 0.277, 0.283, 0.265, 0.322, 0.287, 0.378, 0.405, 0.380, 0.102, 0.727, 0.429, 0.159, 0.186, 0.163, 0.206, 0.201, 0.224, 0.216, 0.228, 0.217, 0.270, 0.216, 0.223, 0.342, 0.294, 0.268, 0.152, 0.398, 0.351, 0.212, 0.107, 0.052, 0.140, 0.132, 0.115, 0.184, 0.159, 0.118, 0.224, 0.160, 0.119, 0.276, 0.191, 0.145, 0.337, 0.188, 0.195, 0.270, 0.054, 0.041, 0.085, 0.084, 0.074, 0.064, 0.136, 0.078, 0.064, 0.135, 0.063, 0.270, 0.275, 0.065, 0.270, 0.079, 0.123)
+var DM_D50 = array.from(0.328, 0.322, 0.334, 0.366, 0.355, 0.331, 0.418, 0.405, 0.351, 0.546, 0.363, 0.291, 0.358, 0.455, 0.353, 0.468, 0.701, 1.068, 0.294, 0.290, 0.266, 0.362, 0.310, 0.282, 0.356, 0.330, 0.310, 0.430, 0.317, 0.319, 0.339, 0.444, 0.350, 0.918, 0.872, 0.647, 0.230, 0.219, 0.206, 0.294, 0.283, 0.243, 0.319, 0.314, 0.252, 0.335, 0.317, 0.265, 0.397, 0.350, 0.291, 0.574, 0.568, 0.409, 0.161, 0.196, 0.141, 0.224, 0.210, 0.215, 0.245, 0.244, 0.235, 0.279, 0.280, 0.223, 0.255, 0.262, 0.233, 0.403, 0.489, 0.315, 0.040, 0.133, 0.297, 0.139, 0.156, 0.192, 0.143, 0.170, 0.180, 0.143, 0.203, 0.166, 0.158, 0.228, 0.540, 0.202, 0.283, 0.489, 0.030, 0.075, 0.153, 0.103, 0.122, 0.081, 0.082, 0.134, 0.115, 0.076, 0.144, 0.352, 0.084, 0.140, 0.290, 0.129, 0.406, 0.489)
+var int sesStartT = na
+if newSes
+    sesStartT := time
+
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
 [wOpen, pwh, pwl] = request.security(syminfo.tickerid, "W", [open, high[1], low[1]], lookahead = barmerge.lookahead_on)
@@ -1101,6 +1127,7 @@ storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> l
         array.push(right, t)
 var stLines  = array.new_line()
 var stLabels = array.new_label()
+var dayBoxes = array.new_box()
 
 // does any zone in the list overlap the range from lo to hi?
 touches(array<box> bs, float hi, float lo) =>
@@ -1272,6 +1299,41 @@ if barstate.islast
     if dir != 0 and sL < close and (na(lqDnP) or sL > lqDnP)
         lqDnN := "Structure low"
         lqDnP := sL
+
+    // today's reach: the side of today's range still likely to break, drawn like a fair value gap
+    // from the next candle to the day's close: a solid edge at today's high (low), a thin line where
+    // half of breakouts stopped, a dotted edge where 8 in 10 stopped, and the chance as the title.
+    // Only the last candle's reading is used, so nothing is worked out on earlier candles.
+    for b in dayBoxes
+        box.delete(b)
+    array.clear(dayBoxes)
+    if showDay and timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi) and sesHi > sesLo
+        float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
+        float pos = (close - sesLo) / (sesHi - sesLo)
+        int ix = math.min(int(fr * 6), 5) * 18 + math.min(int((sesHi - sesLo) / adr * 4), 5) * 3 + math.min(int(math.max(pos, 0.0) * 3), 2)
+        float pUp = 1 - array.get(DM_PUP, ix)
+        float pDn = 1 - array.get(DM_PDN, ix)
+        bool  up  = pUp >= pDn
+        float p   = up ? pUp : pDn
+        if p >= 0.5
+            float edge = up ? sesHi : sesLo
+            float mid  = up ? sesHi + array.get(DM_U50, ix) * adr : sesLo - array.get(DM_D50, ix) * adr
+            float cap  = up ? sesHi + array.get(DM_U80, ix) * adr : sesLo - array.get(DM_D80, ix) * adr
+            // kept inside the recent price window so the chart never has to zoom out
+            float wTop = hi300 + 0.25 * (hi300 - lo300)
+            float wBot = lo300 - 0.25 * (hi300 - lo300)
+            cap := up ? math.min(cap, wTop) : math.max(cap, wBot)
+            int   tf  = timeframe.in_seconds() * 1000
+            int   t1  = time + tf
+            int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), t1 + tf)
+            color c   = up ? bullCol : bearCol
+            // 70% see-through at a 50% chance, down to 50% at 90% or more
+            float tr  = 70 - 20 * math.max(0.0, math.min(1.0, (p - 0.5) / 0.4))
+            array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr), text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+            array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2))
+            if up ? (mid < cap) : (mid > cap)
+                array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
+            array.push(stLines, line.new(t1, cap, t2, cap, xloc = xloc.bar_time, color = color.new(c, 35), style = line.style_dotted))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
