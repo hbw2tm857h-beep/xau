@@ -3,7 +3,8 @@ datafeed, no account). Each finished day's minute file is cached under .cache/du
 so a rerun only downloads what is missing; the joined candles go to data/m1/<market>.csv.gz
 (both are kept out of Git: they are large and can be rebuilt from this script).
 
-Usage: python research/engine_fetch_m1.py [YYYY-MM-DD start] [YYYY-MM-DD end]
+Usage: python research/engine_fetch_m1.py [YYYY-MM-DD start] [YYYY-MM-DD end] [MARKET,...]
+       python research/engine_fetch_m1.py join [folder]   (stitch CI chunk files)
 """
 import os
 import sys
@@ -61,11 +62,29 @@ def fetch(name, start, end, workers=int(os.environ.get("FETCH_WORKERS") or 2)):
         print(name, "days still missing after a retry (not filled in):", ", ".join(missing), flush=True)
     df = pd.DataFrame([(t, *rows[t]) for t in sorted(rows)], columns=["t", "open", "high", "low", "close"])
     os.makedirs(OUT, exist_ok=True)
-    df.to_csv(os.path.join(OUT, f"{name.lower()}.csv.gz"), index=False)
+    # a chunked download (CI splits the span across jobs) writes <market>_<start>.csv.gz;
+    # join_chunks() below stitches the parts into <market>.csv.gz
+    suffix = f"_{start:%Y%m%d}" if os.environ.get("FETCH_CHUNKED") else ""
+    df.to_csv(os.path.join(OUT, f"{name.lower()}{suffix}.csv.gz"), index=False)
     return df
 
 
+def join_chunks(folder=OUT):
+    """Stitch chunk files (<market>_<YYYYMMDD>.csv.gz) into one <market>.csv.gz per market."""
+    import glob
+    for name in MARKETS:
+        parts = sorted(glob.glob(os.path.join(folder, f"{name.lower()}_*.csv.gz")))
+        if not parts:
+            continue
+        df = pd.concat([pd.read_csv(p) for p in parts]).drop_duplicates("t").sort_values("t")
+        df.to_csv(os.path.join(folder, f"{name.lower()}.csv.gz"), index=False)
+        print(name, len(parts), "chunks", len(df), "candles", df.t.iloc[0], df.t.iloc[-1], flush=True)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "join":
+        join_chunks(sys.argv[2] if len(sys.argv) > 2 else OUT)
+        sys.exit(0)
     start = datetime.fromisoformat(sys.argv[1]).replace(tzinfo=UTC) if len(sys.argv) > 1 else datetime(2024, 12, 1, tzinfo=UTC)
     end = datetime.fromisoformat(sys.argv[2]).replace(tzinfo=UTC) if len(sys.argv) > 2 else datetime(2026, 12, 8, tzinfo=UTC)
     for name in (sys.argv[3].split(",") if len(sys.argv) > 3 else MARKETS):
