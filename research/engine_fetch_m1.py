@@ -37,13 +37,28 @@ def fetch(name, start, end, workers=int(os.environ.get("FETCH_WORKERS") or 2)):
         d += timedelta(days=1)
 
     def one(t):
-        raw = feed._get(f"{sym}/{t.year}/{t.month - 1:02d}/{t.day:02d}/BID_candles_min_1.bi5", CACHE, True)
-        return feed._candles(raw, t, factor)
+        try:
+            raw = feed._get(f"{sym}/{t.year}/{t.month - 1:02d}/{t.day:02d}/BID_candles_min_1.bi5", CACHE, True)
+        except Exception as e:   # a day that keeps failing is retried once more at the end
+            return t, None, e
+        return t, feed._candles(raw, t, factor), None
 
-    rows = {}
+    rows, failed = {}, []
     with ThreadPoolExecutor(workers) as ex:
-        for part in ex.map(one, days):
+        for t, part, err in ex.map(one, days):
+            if err is None:
+                rows.update(part)
+            else:
+                failed.append(t)
+    missing = []
+    for t in failed:
+        _, part, err = one(t)
+        if err is None:
             rows.update(part)
+        else:
+            missing.append(t.date().isoformat())
+    if missing:
+        print(name, "days still missing after a retry (not filled in):", ", ".join(missing), flush=True)
     df = pd.DataFrame([(t, *rows[t]) for t in sorted(rows)], columns=["t", "open", "high", "low", "close"])
     os.makedirs(OUT, exist_ok=True)
     df.to_csv(os.path.join(OUT, f"{name.lower()}.csv.gz"), index=False)
