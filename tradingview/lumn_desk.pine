@@ -1532,12 +1532,16 @@ if barstate.islast
         array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr), text = title, text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
         array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2, style = broke ? line.style_dashed : line.style_solid))
         string why = "From " + RM_NAME + "'s own history: on days like today at the moment of the call, " + pct + " went on to make a new " + (up ? "high" : "low") + ". Of those that did, half stopped by the thin line and 8 in 10 by the dotted edge. Checked on years the table never saw."
-        array.push(stLabels, label.new(t2, edge, (up ? "today's high at the call" : "today's low at the call") + (broke ? " · broken" : ""), xloc = xloc.bar_time, style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 20), size = size.tiny, text_formatting = TFMT, tooltip = why))
         if up ? (mid < cap) : (mid > cap)
             array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
-            array.push(stLabels, label.new(t2, mid, "half stop here", xloc = xloc.bar_time, style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 20), size = size.tiny, text_formatting = TFMT, tooltip = why))
+            label lm = label.new(bar_index + 3, mid, "   half stop", style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 20), size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
+            array.push(stLabels, lm)
+            array.push(rightStory, lm)
         array.push(stLines, line.new(t1, cap, t2, cap, xloc = xloc.bar_time, color = color.new(c, 35), style = line.style_dotted))
-        array.push(stLabels, label.new(t2, cap, "8 in 10 stop by here", xloc = xloc.bar_time, style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 35), size = size.tiny, text_formatting = TFMT, tooltip = why))
+        // the line titles sit with the other titles on the right, so the layout keeps them apart
+        label lc = label.new(bar_index + 3, cap, "   8 in 10 stop", style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 35), size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
+        array.push(stLabels, lc)
+        array.push(rightStory, lc)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
