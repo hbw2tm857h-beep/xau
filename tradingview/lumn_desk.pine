@@ -1372,7 +1372,8 @@ storyRow(int r, string chapter, string chip, color c, string sentence, string ti
     cellAt(2, r, sentence, tabText, bg, text.align_left, tip)
 
 if barstate.islast
-    // channel price labels (an addition; off by default)
+    // channel price labels: far out on the right, inside each channel's own band, clear of the
+    // titles beside price (a single price when the channel is one line)
     while array.size(srLabels_) > 0
         label.delete(array.pop(srLabels_))
     if srLabels and shown > 0
@@ -1380,7 +1381,7 @@ if barstate.islast
             float t = array.get(chTop, x)
             float b = array.get(chBot, x)
             color c = t > close and b > close ? srResCol : t < close and b < close ? srSupCol : srInCol
-            array.push(srLabels_, label.new(bar_index + 3, (t + b) / 2, fmt(b) + " – " + fmt(t), style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 0), size = textSize(srLblSz), text_formatting = TFMT))
+            array.push(srLabels_, label.new(bar_index + 45, (t + b) / 2, t - b < syminfo.mintick ? fmt(t) : fmt(b) + " – " + fmt(t), style = label.style_label_right, color = CLEAR, textcolor = color.new(c, 0), size = textSize(srLblSz), text_formatting = TFMT))
 
     // the current structure and its 61.8% and 50% levels
     line.delete(hiLine)
@@ -1523,8 +1524,6 @@ if barstate.islast
         array.push(rightL, pdhT)
     if not na(pdlT)
         array.push(rightL, pdlT)
-    for l in srLabels_
-        array.push(rightL, l)
     // the story's titles go last, so they step aside for the existing ones
     for l in rightStory
         array.push(rightL, l)
