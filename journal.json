@@ -1689,5 +1689,41 @@
     "r": -1.135,
     "sig_time": "2026-12-08T10:00:00+00:00",
     "strategy": "gbpusd_orb"
+  },
+  {
+    "dir": 1,
+    "entry": 3769.08,
+    "entry_time": "2026-12-08T14:00:00+00:00",
+    "exit": 3781.22,
+    "exit_time": "2026-12-08T14:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.942,
+    "sig_time": "2026-12-08T14:00:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 3783.01,
+    "entry_time": "2026-12-08T15:10:00+00:00",
+    "exit": 3772.98,
+    "exit_time": "2026-12-08T15:20:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.035,
+    "sig_time": "2026-12-08T15:10:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 3774.26,
+    "entry_time": "2026-12-08T18:25:00+00:00",
+    "exit": 3769.12,
+    "exit_time": "2026-12-08T18:35:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.068,
+    "sig_time": "2026-12-08T18:25:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
