@@ -1533,5 +1533,17 @@
     "r": -1.048,
     "sig_time": "2026-12-07T23:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3767.99,
+    "entry_time": "2026-12-07T10:00:00+00:00",
+    "exit": 3788.8,
+    "exit_time": "2026-12-08T00:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.735,
+    "sig_time": "2026-12-07T10:00:00+00:00",
+    "strategy": "gold_orb"
   }
 ]
