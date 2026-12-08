@@ -1,0 +1,8 @@
+{
+  "_note": "One profile per market. broker_symbol is filled from symbols.json by engine.data.mt5_bridge.resolve_symbols (candidates are tried in order, then any symbol whose name starts with a candidate, such as XAUUSD.pro). Spread limits are in price units and are starting points to be replaced by each broker's measured spreads.",
+  "XAUUSD": {"candidates": ["XAUUSD", "GOLD", "XAU/USD"], "max_spread": 0.60, "stale_after_s": 30, "weekends": false},
+  "BTCUSD": {"candidates": ["BTCUSD", "BITCOIN", "BTC/USD"], "max_spread": 60.0, "stale_after_s": 30, "weekends": true},
+  "NAS100": {"candidates": ["NAS100", "US100", "USTEC", "NDX100", "NAS100USD", "USATECHIDXUSD"], "max_spread": 3.0, "stale_after_s": 30, "weekends": false},
+  "US30": {"candidates": ["US30", "DJ30", "WS30", "US30USD", "USA30IDXUSD"], "max_spread": 6.0, "stale_after_s": 30, "weekends": false},
+  "EURUSD": {"candidates": ["EURUSD", "EUR/USD"], "max_spread": 0.00030, "stale_after_s": 30, "weekends": false}
+}
