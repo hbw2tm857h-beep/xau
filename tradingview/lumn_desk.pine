@@ -1338,14 +1338,14 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
                     // a level already reached keeps only its tick; the others get a short tag
                     if not hit
                         string meet = ladderMeets(y, ldAdr)
-                        label t = label.new(xB + 2, y, meet == "" ? pct : pct + " · " + meet, style = label.style_label_left, color = color.new(c, p >= 0.3 ? 10 : 45), textcolor = color.white, size = size.small, text_formatting = TFMT, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". " + (meet == "" ? "" : "This level also lines up with " + (meet == "PDH" ? "the previous day's high" : meet == "PDL" ? "the previous day's low" : "a support/resistance channel") + ". ") + "The darker the bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
+                        label t = label.new(xB + 2, y, meet == "" ? pct : pct + " · " + meet, style = label.style_label_left, color = color.new(c, p >= 0.3 ? 0 : 20), textcolor = color.white, size = size.normal, text_formatting = TFMT, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". " + (meet == "" ? "" : "This level also lines up with " + (meet == "PDH" ? "the previous day's high" : meet == "PDL" ? "the previous day's low" : "a support/resistance channel") + ". ") + "The darker the bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
                         array.push(lbs, t)
                         array.push(right, t)
                         if na(capY) or y > capY
                             capY := y
         // one plain caption above the top tag says what the percentages mean
         if not na(capY)
-            label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = stCol, size = size.small, text_formatting = TFMT)
+            label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = chart.fg_color, size = size.normal, text_formatting = TFMT)
             array.push(lbs, h)
             array.push(right, h)
 ladderAlert()
@@ -1433,8 +1433,7 @@ storyRow(int r, string chapter, string chip, color c, string sentence, string ti
     cellAt(2, r, sentence, tabText, bg, text.align_left, tip)
 
 if barstate.islast
-    // channel price labels: far out on the right, inside each channel's own band, clear of the
-    // titles beside price (a single price when the channel is one line)
+    // channel price labels (an addition; off by default)
     while array.size(srLabels_) > 0
         label.delete(array.pop(srLabels_))
     if srLabels and shown > 0
@@ -1442,7 +1441,7 @@ if barstate.islast
             float t = array.get(chTop, x)
             float b = array.get(chBot, x)
             color c = t > close and b > close ? srResCol : t < close and b < close ? srSupCol : srInCol
-            array.push(srLabels_, label.new(bar_index + 45, (t + b) / 2, t - b < syminfo.mintick ? fmt(t) : fmt(b) + " – " + fmt(t), style = label.style_label_right, color = CLEAR, textcolor = color.new(c, 0), size = size.tiny, text_formatting = TFMT))
+            array.push(srLabels_, label.new(bar_index + 3, (t + b) / 2, fmt(b) + " – " + fmt(t), style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 0), size = textSize(srLblSz), text_formatting = TFMT))
 
     // the current structure and its 61.8% and 50% levels
     line.delete(hiLine)
@@ -1585,6 +1584,8 @@ if barstate.islast
         array.push(rightL, pdhT)
     if not na(pdlT)
         array.push(rightL, pdlT)
+    for l in srLabels_
+        array.push(rightL, l)
     // the story's titles go last, so they step aside for the existing ones
     for l in rightStory
         array.push(rightL, l)
