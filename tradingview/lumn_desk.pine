@@ -1248,7 +1248,9 @@ TS = textSize(tabSize)
 
 fmt(float x) => str.tostring(x, format.mintick)
 // draws the ladder (kept out of the main body, which Pine limits in length)
-drawLadder(array<line> lns, array<label> lbs) =>
+drawLadder(array<line> lns, array<label> lbs, array<box> bxs) =>
+    while array.size(bxs) > 0
+        box.delete(array.pop(bxs))
     while array.size(lns) > 0
         line.delete(array.pop(lns))
     while array.size(lbs) > 0
@@ -1257,8 +1259,8 @@ drawLadder(array<line> lns, array<label> lbs) =>
     if showDay and timeframe.isintraday and not reachOk
         table.cell(reachTab, 0, 0, "Today's reach: no tested table for " + syminfo.ticker, text_color = stCol, text_size = size.small, text_halign = text.align_right, bgcolor = CLEAR, tooltip = "Today's reach uses a table built from each market's own history and checked on years it never saw: gold, silver, EURUSD, GBPUSD, USDJPY, AUDUSD, bitcoin, ether, Nasdaq 100, US30, S&P 500, DAX and WTI oil (CFD or futures symbols). Nothing is drawn on other symbols rather than borrowing another market's numbers.", text_formatting = TFMT)
     if showDay and reachOk and timeframe.isintraday and not na(ldIx)
-        int xR = bar_index + 80
-        int xL = bar_index + 30
+        int xR = bar_index + 30
+        int xL = bar_index + 2
         for k = 0 to 3
             for side = 0 to 1
                 bool  up = side == 0
@@ -1266,12 +1268,14 @@ drawLadder(array<line> lns, array<label> lbs) =>
                 float y  = up ? ldHi + array.get(LD_STEP, k) * ldAdr : ldLo - array.get(LD_STEP, k) * ldAdr
                 if p >= 0.05
                     color c  = up ? bullCol : bearCol
-                    int   tr = int(math.round(55 - 55 * math.min(p, 1.0)))
+                    int   tr = p >= 0.3 ? 0 : 30
                     int   w  = p >= 0.6 ? 4 : p >= 0.3 ? 3 : 2
                     bool  hit = up ? sesHi >= y : sesLo <= y
-                    string what = k == 0 ? (up ? "today's high" : "today's low") : (up ? "+" : "−") + (k == 1 ? "¼" : k == 2 ? "½" : "¾") + " day"
+                    // the band from this level to the next one out, shaded by the chance of getting into it
+                    float yN = up ? y + 0.25 * ldAdr : y - 0.25 * ldAdr
+                    array.push(bxs, box.new(xL, math.max(y, yN), xR, math.min(y, yN), border_color = CLEAR, bgcolor = color.new(c, 90 - int(math.round(40 * math.min(p, 1.0))))))
                     array.push(lns, line.new(xL, y, xR, y, color = color.new(c, tr), width = w, style = hit ? line.style_dashed : line.style_solid))
-                    array.push(lbs, label.new(xR, y, (hit ? "reached · " : str.tostring(math.round(p * 100)) + "% · ") + what, style = label.style_label_lower_right, color = CLEAR, textcolor = color.new(c, math.min(tr, 25)), size = size.small, text_formatting = TFMT, tooltip = "From " + RM_NAME + "'s own history: on days like today at this sixth of the day, " + str.tostring(math.round(p * 100)) + "% traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + " (" + fmt(y) + ") before the day ended. Read every sixth of the day; checked on years the table never saw."))
+                    array.push(lbs, label.new(xR, y, hit ? "Reached today" : str.tostring(math.round(p * 100)) + "% chance " + (k == 0 ? "of a new " + (up ? "high" : "low") + " today" : "price reaches here today"), style = label.style_label_lower_right, color = CLEAR, textcolor = color.new(c, math.min(tr, 25)), size = size.small, text_formatting = TFMT, tooltip = "From " + RM_NAME + "'s own history: on days like today at this sixth of the day, " + str.tostring(math.round(p * 100)) + "% traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + " (" + fmt(y) + ") before the day ended. Read every sixth of the day; checked on years the table never saw."))
 
 tfName(string tf) =>
     float m = str.tonumber(tf)
@@ -1492,10 +1496,10 @@ if barstate.islast
         lqDnN := "Structure low"
         lqDnP := sL
 
-    // today's reach: a ladder far to the right of price, short lines reaching in from the right
+    // today's reach: a ladder just right of price, lines with shaded bands between them
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
-    drawLadder(ldLines, ldLabels)
+    drawLadder(ldLines, ldLabels, dayBoxes)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
