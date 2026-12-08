@@ -1,6 +1,6 @@
 # Lumn Autonomous Trading Engine
 
-Status: **Phase 1 (audit) done, Phase 2 not started. Research round 1 (strong high / strong
+Status: **Phase 1 (audit) done; Phase 2 started: live OANDA demo prices via the v20 API (8 Dec). Research round 1 (strong high / strong
 low scalping) pre-registered and running.** Nothing here places orders. Live trading is
 not built and stays off until Bradley turns it on by hand.
 
@@ -29,7 +29,9 @@ It is updated at the end of every phase.
 Not found: any Python-MT5 bridge (`MetaTrader5` package), any local web dashboard (the
 Aurum dashboard is a static file), any SQLite database, any account or broker config.
 
-**Missing information** (needed before Phases 2 and 6): which broker the MT5 demo account is
+**Update 8 Dec 2026.** Broker: OANDA (UK). MT5 on the Mac could not reach OANDA's UK demo server (neither the generic terminal nor OANDA Corporation's lists OANDA_UK-Demo-1), so live prices come from OANDA's free v20 API on the practice account (`engine/data/oanda_v20.py`, token in the macOS Keychain). First reading: XAU_USD, NAS100_USD, US30_USD and EUR_USD stream; BTC_USD is not offered on the UK account. Spreads seen: gold 0.46, NAS100 2.8, US30 3.5, EURUSD 0.00006. MT5 (bridge in `mt5/LumnBridge.mq5`) stays the planned execution gateway once its server problem is solved.
+
+**Originally missing information** (needed before Phases 2 and 6): which broker the MT5 demo account is
 with, and the exact symbol names it uses for the five markets; whether the MT5 terminal runs
 on this Mac (under Wine, as MetaEditor already does) or on a Windows machine. The
 `MetaTrader5` Python package only runs on Windows, so on a Mac the bridge has to go through
