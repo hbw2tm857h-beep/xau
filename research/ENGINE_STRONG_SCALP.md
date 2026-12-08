@@ -73,3 +73,14 @@ least 100 hold-out trades, a positive average R in discovery and in hold-out, a 
 average in both halves of the hold-out, and a one-sided t-test p < 0.05 / 60 on the
 hold-out. A pass goes to Bradley as a proposal for the engine's shadow mode, not to live
 trading.
+
+## Results (run 8 Dec 2026 on Dukascopy 1-minute candles, 1 Dec 2024 - 7 Dec 2026)
+
+**0 of 60 cells pass.** Every cell loses after costs in discovery and in the hold-out
+(`research/engine_strong_scalp_results.json`). Before costs the three entries are close to zero
+(hold-out gross mostly -0.1R to +0.05R), so there is no edge for the spread to eat; the spread
+then costs 0.05-0.6R per trade on the 1-minute and 5-minute charts because the stop beyond the
+strong level is small. P2 (reclaim) on 5-minute charts comes closest (-0.01R to -0.11R in the
+hold-out). A handful of EURUSD and BTCUSD averages are distorted by trades whose stop sat a
+fraction of a pip from entry (a tiny risk makes the spread a huge R); the gross figures, which
+are unaffected, say the same thing.
