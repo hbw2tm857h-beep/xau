@@ -1257,8 +1257,8 @@ drawLadder(array<line> lns, array<label> lbs) =>
     if showDay and timeframe.isintraday and not reachOk
         table.cell(reachTab, 0, 0, "Today's reach: no tested table for " + syminfo.ticker, text_color = stCol, text_size = size.small, text_halign = text.align_right, bgcolor = CLEAR, tooltip = "Today's reach uses a table built from each market's own history and checked on years it never saw: gold, silver, EURUSD, GBPUSD, USDJPY, AUDUSD, bitcoin, ether, Nasdaq 100, US30, S&P 500, DAX and WTI oil (CFD or futures symbols). Nothing is drawn on other symbols rather than borrowing another market's numbers.", text_formatting = TFMT)
     if showDay and reachOk and timeframe.isintraday and not na(ldIx)
-        int xR = bar_index + 75
-        int xL = bar_index + 45
+        int xR = bar_index + 80
+        int xL = bar_index + 30
         for k = 0 to 3
             for side = 0 to 1
                 bool  up = side == 0
@@ -1266,12 +1266,12 @@ drawLadder(array<line> lns, array<label> lbs) =>
                 float y  = up ? ldHi + array.get(LD_STEP, k) * ldAdr : ldLo - array.get(LD_STEP, k) * ldAdr
                 if p >= 0.05
                     color c  = up ? bullCol : bearCol
-                    int   tr = int(math.round(75 - 75 * math.min(p, 1.0)))
-                    int   w  = p >= 0.6 ? 3 : p >= 0.3 ? 2 : 1
+                    int   tr = int(math.round(55 - 55 * math.min(p, 1.0)))
+                    int   w  = p >= 0.6 ? 4 : p >= 0.3 ? 3 : 2
                     bool  hit = up ? sesHi >= y : sesLo <= y
                     string what = k == 0 ? (up ? "today's high" : "today's low") : (up ? "+" : "−") + (k == 1 ? "¼" : k == 2 ? "½" : "¾") + " day"
                     array.push(lns, line.new(xL, y, xR, y, color = color.new(c, tr), width = w, style = hit ? line.style_dashed : line.style_solid))
-                    array.push(lbs, label.new(xR, y, (hit ? "reached · " : str.tostring(math.round(p * 100)) + "% · ") + what, style = label.style_label_lower_right, color = CLEAR, textcolor = color.new(c, math.min(tr, 45)), size = size.tiny, text_formatting = TFMT, tooltip = "From " + RM_NAME + "'s own history: on days like today at this sixth of the day, " + str.tostring(math.round(p * 100)) + "% traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + " (" + fmt(y) + ") before the day ended. Read every sixth of the day; checked on years the table never saw."))
+                    array.push(lbs, label.new(xR, y, (hit ? "reached · " : str.tostring(math.round(p * 100)) + "% · ") + what, style = label.style_label_lower_right, color = CLEAR, textcolor = color.new(c, math.min(tr, 25)), size = size.small, text_formatting = TFMT, tooltip = "From " + RM_NAME + "'s own history: on days like today at this sixth of the day, " + str.tostring(math.round(p * 100)) + "% traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + " (" + fmt(y) + ") before the day ended. Read every sixth of the day; checked on years the table never saw."))
 
 tfName(string tf) =>
     float m = str.tonumber(tf)
