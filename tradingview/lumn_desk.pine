@@ -185,7 +185,7 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showDay    = input.bool(true, "Today's reach: where price is likely to get to before the day ends", group = G_STY, tooltip = "One call per day, made once one side of today's range is clearly the likelier to break (checked every sixth of the day), then frozen until the day ends: it never changes side. From today's high (or low) at the moment of the call to where 8 in 10 such days stopped. The title gives the chance today's high (low) breaks; the thin line is where half of breakouts stopped, the dotted edge where 8 in 10 had; the edge turns dashed once broken. No box means no clear call yet. Each tested market uses a table from its own history, checked on years it never saw (research/desk_reach_markets.py); untested markets say so and draw nothing.", display = display.none)
+showDay    = input.bool(true, "Today's reach: where price is likely to get to before the day ends", group = G_STY, tooltip = "One call per day, made once one side of today's range is clearly the likelier to break (checked every sixth of the day), then frozen until the day ends: it never changes side. From today's high (or low) at the moment of the call to where 8 in 10 such days stopped. The line in the bottom corner gives the chance today's high (low) breaks and the prices; the thin line is where half of breakouts stopped, the dotted edge where 8 in 10 had; the edge turns dashed once broken. No box means no clear call yet. Each tested market uses a table from its own history, checked on years it never saw (research/desk_reach_markets.py); untested markets say so and draw nothing.", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -1269,6 +1269,8 @@ layoutRight(array<label> ls) =>
             array.push(py, y)
             array.push(pw, w)
 var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#1C1C1C, 0), frame_width = 1, border_width = 0)
+// one quiet line for today's reach, in the bottom corner the panel does not use
+var table reachTab = table.new(tabPos == "Bottom right" and tabMode != "Off" ? position.bottom_left : position.bottom_right, 1, 1)
 TS = textSize(tabSize)
 
 fmt(float x) => str.tostring(x, format.mintick)
@@ -1492,21 +1494,22 @@ if barstate.islast
     // today's reach: the day's one call (made and frozen above), drawn like a fair value gap from
     // the candle the call was made on to the day's close: a solid edge at today's high (low) at that
     // moment, dashed once price has broken it, a thin line where half of breakouts stopped, a dotted
-    // edge where 8 in 10 stopped, and the chance as the title. No call yet: nothing is drawn.
+    // edge where 8 in 10 stopped; the words go in the corner readout. No call yet: nothing is drawn.
     for b in dayBoxes
         box.delete(b)
     array.clear(dayBoxes)
-    // no call yet: one quiet title beside price saying so, and when the next read is (New York time)
+    // all of the reach's words go in one quiet line in the corner, never on the chart, so they
+    // cannot collide with the other titles; the zone itself is drawn without text
+    string rTxt = ""
+    string rTip = ""
+    color  rCol = stCol
     if showDay and timeframe.isintraday and not reachOk
-        label nl = label.new(bar_index + 3, close, "   Reach: no tested table for " + syminfo.ticker, style = label.style_label_left, color = CLEAR, textcolor = stCol, size = size.tiny, text_formatting = TFMT, tooltip = "Today's reach uses a table built from each market's own history and checked on years it never saw. Tested markets: gold, silver, EURUSD, USDJPY, AUDUSD, bitcoin, ether and WTI oil. Cable, the US indices and the DAX failed the check, so nothing is drawn rather than borrowing another market's numbers.")
-        array.push(stLabels, nl)
-        array.push(rightStory, nl)
+        rTxt := "Today's reach: no tested table for " + syminfo.ticker
+        rTip := "Today's reach uses a table built from each market's own history and checked on years it never saw. Tested markets: gold, silver, EURUSD, USDJPY, AUDUSD, bitcoin, ether and WTI oil. Cable, the US indices and the DAX failed the check, so nothing is drawn rather than borrowing another market's numbers."
     if showDay and reachOk and timeframe.isintraday and dcSide == 0 and not na(sesStartT)
         int   sixNow = math.min(int(math.max((time - sesStartT) / 86400000.0, 0.0) * 6), 5)
-        string waitT = sixNow >= 5 ? "Reach: no clear side today" : "Reach: no clear side yet · next read " + str.format_time(sesStartT + (sixNow + 1) * 14400000, "HH:mm", "America/New_York") + " New York"
-        label wl = label.new(bar_index + 3, close, "   " + waitT, style = label.style_label_left, color = CLEAR, textcolor = stCol, size = size.tiny, text_formatting = TFMT, tooltip = "Today's reach makes one call a day, read every sixth of the day, once one side of today's range is clearly the likelier to break. Until then nothing is drawn.")
-        array.push(stLabels, wl)
-        array.push(rightStory, wl)
+        rTxt := sixNow >= 5 ? "Today's reach: no clear side today" : "Today's reach: no clear side yet · next read " + str.format_time(sesStartT + (sixNow + 1) * 14400000, "HH:mm", "America/New_York") + " New York"
+        rTip := "Today's reach makes one call a day, read every sixth of the day, once one side of today's range is clearly the likelier to break. Until then nothing is drawn."
     if showDay and timeframe.isintraday and dcSide != 0 and not na(sesStartT)
         bool  up   = dcSide == 1
         float edge = dcEdge
@@ -1521,31 +1524,26 @@ if barstate.islast
         // no further back than the drawings' 990-candle reach (a call made early in the day can be
         // more than that on the 1-minute chart)
         int   t1  = math.max(dcT, time[math.min(990, bar_index)])
-        int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), time + tf)
+        // to the day's end, and at least 8 candles wide so it reads as a zone on higher timeframes
+        int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), time + 8 * tf)
         color c   = up ? bullCol : bearCol
         // 70% see-through at a 50% chance, down to 50% at 90% or more
         float tr  = 70 - 20 * math.max(0.0, math.min(1.0, (dcP - 0.5) / 0.4))
-        // the title says what the box is: before the break, the chance today's high (low) breaks;
-        // after it, that it has, and the box becomes the map of where the move usually stops
-        string pct   = str.tostring(math.round(dcP * 100)) + "%"
-        string title = broke ? (up ? "▲ New high made · " : "▼ New low made · ") + pct + " call" : (up ? "▲ " + pct + " chance of a new high today" : "▼ " + pct + " chance of a new low today")
+        string pct = str.tostring(math.round(dcP * 100)) + "%"
         array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr)))
         array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2, style = broke ? line.style_dashed : line.style_solid))
-        string why = "From " + RM_NAME + "'s own history: on days like today at the moment of the call, " + pct + " went on to make a new " + (up ? "high" : "low") + ". Of those that did, half stopped by the thin line and 8 in 10 by the dotted edge. Checked on years the table never saw."
-        // the zone's title sits beside price at its edge, with the other titles, so the layout keeps it clear
-        label lt = label.new(bar_index + 3, edge, "   " + title, style = label.style_label_left, color = CLEAR, textcolor = up ? fvgBullLn : fvgBearLn, size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
-        array.push(stLabels, lt)
-        array.push(rightStory, lt)
-        if up ? (mid < cap) : (mid > cap)
+        bool hasMid = up ? (mid < cap) : (mid > cap)
+        if hasMid
             array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
-            label lm = label.new(bar_index + 3, mid, "   half stop", style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 20), size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
-            array.push(stLabels, lm)
-            array.push(rightStory, lm)
         array.push(stLines, line.new(t1, cap, t2, cap, xloc = xloc.bar_time, color = color.new(c, 35), style = line.style_dotted))
-        // the line titles sit with the other titles on the right, so the layout keeps them apart
-        label lc = label.new(bar_index + 3, cap, "   8 in 10 stop", style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 35), size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
-        array.push(stLabels, lc)
-        array.push(rightStory, lc)
+        // before the break: the chance of a new high (low); after it: that it came, and where
+        // such moves usually stop
+        rTxt := "Today " + (up ? "▲ " : "▼ ") + (broke ? (up ? "new high made (" : "new low made (") + pct + " call)" : pct + " chance of a new " + (up ? "high" : "low")) + (hasMid ? " · half stop " + fmt(mid) : "") + " · 8 in 10 stop by " + fmt(cap)
+        rTip := "From " + RM_NAME + "'s own history: on days like today at the moment of the call, " + pct + " went on to make a new " + (up ? "high" : "low") + ". Of those that did, half stopped by the thin line and 8 in 10 by the dotted edge of the shaded zone. Checked on years the table never saw."
+        rCol := up ? fvgBullLn : fvgBearLn
+    table.clear(reachTab, 0, 0)
+    if rTxt != ""
+        table.cell(reachTab, 0, 0, rTxt, text_color = rCol, text_size = size.small, text_halign = text.align_right, bgcolor = CLEAR, tooltip = rTip, text_formatting = TFMT)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
