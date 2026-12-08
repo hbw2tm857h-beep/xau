@@ -1248,7 +1248,7 @@ TS = textSize(tabSize)
 
 fmt(float x) => str.tostring(x, format.mintick)
 // draws the ladder (kept out of the main body, which Pine limits in length)
-drawLadder(array<line> lns, array<label> lbs, array<box> bxs) =>
+drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right) =>
     while array.size(bxs) > 0
         box.delete(array.pop(bxs))
     while array.size(lns) > 0
@@ -1259,23 +1259,35 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs) =>
     if showDay and timeframe.isintraday and not reachOk
         table.cell(reachTab, 0, 0, "Today's reach: no tested table for " + syminfo.ticker, text_color = stCol, text_size = size.small, text_halign = text.align_right, bgcolor = CLEAR, tooltip = "Today's reach uses a table built from each market's own history and checked on years it never saw: gold, silver, EURUSD, GBPUSD, USDJPY, AUDUSD, bitcoin, ether, Nasdaq 100, US30, S&P 500, DAX and WTI oil (CFD or futures symbols). Nothing is drawn on other symbols rather than borrowing another market's numbers.", text_formatting = TFMT)
     if showDay and reachOk and timeframe.isintraday and not na(ldIx)
-        int xR = bar_index + 30
-        int xL = bar_index + 2
+        // a slim heat bar just right of the last candle: each quarter of a day's range beyond today's
+        // high (low) is shaded by the chance price gets there today; a tick and a small price tag
+        // mark each level, and the tags go through the same layout as the other titles
+        int xB = bar_index + 1
+        float capY = na
         for k = 0 to 3
             for side = 0 to 1
                 bool  up = side == 0
                 float p  = array.get(up ? (k == 0 ? LD_U0 : k == 1 ? LD_U1 : k == 2 ? LD_U2 : LD_U3) : (k == 0 ? LD_D0 : k == 1 ? LD_D1 : k == 2 ? LD_D2 : LD_D3), ldIx)
                 float y  = up ? ldHi + array.get(LD_STEP, k) * ldAdr : ldLo - array.get(LD_STEP, k) * ldAdr
                 if p >= 0.05
-                    color c  = up ? bullCol : bearCol
-                    int   tr = p >= 0.3 ? 0 : 30
-                    int   w  = p >= 0.6 ? 4 : p >= 0.3 ? 3 : 2
+                    color c   = up ? bullCol : bearCol
                     bool  hit = up ? sesHi >= y : sesLo <= y
-                    // the band from this level to the next one out, shaded by the chance of getting into it
-                    float yN = up ? y + 0.25 * ldAdr : y - 0.25 * ldAdr
-                    array.push(bxs, box.new(xL, math.max(y, yN), xR, math.min(y, yN), border_color = CLEAR, bgcolor = color.new(c, 90 - int(math.round(40 * math.min(p, 1.0))))))
-                    array.push(lns, line.new(xL, y, xR, y, color = color.new(c, tr), width = w, style = hit ? line.style_dashed : line.style_solid))
-                    array.push(lbs, label.new(xR, y, hit ? "Reached today" : str.tostring(math.round(p * 100)) + "% chance " + (k == 0 ? "of a new " + (up ? "high" : "low") + " today" : "price reaches here today"), style = label.style_label_lower_right, color = CLEAR, textcolor = color.new(c, math.min(tr, 25)), size = size.small, text_formatting = TFMT, tooltip = "From " + RM_NAME + "'s own history: on days like today at this sixth of the day, " + str.tostring(math.round(p * 100)) + "% traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + " (" + fmt(y) + ") before the day ended. Read every sixth of the day; checked on years the table never saw."))
+                    float yN  = up ? y + 0.25 * ldAdr : y - 0.25 * ldAdr
+                    array.push(lns, line.new(xB, y, xB, yN, color = color.new(c, int(math.round(80 - 70 * math.min(p, 1.0)))), width = 6))
+                    array.push(lns, line.new(xB - 1, y, xB + 2, y, color = c, width = 2))
+                    string pct = str.tostring(math.round(p * 100)) + "%"
+                    // a level already reached keeps only its tick; the others get a short tag
+                    if not hit
+                        label t = label.new(xB + 2, y, pct, style = label.style_label_left, color = color.new(c, p >= 0.3 ? 10 : 45), textcolor = color.white, size = size.small, text_formatting = TFMT, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". The darker the bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
+                        array.push(lbs, t)
+                        array.push(right, t)
+                        if na(capY) or y > capY
+                            capY := y
+        // one plain caption above the top tag says what the percentages mean
+        if not na(capY)
+            label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = stCol, size = size.small, text_formatting = TFMT)
+            array.push(lbs, h)
+            array.push(right, h)
 
 tfName(string tf) =>
     float m = str.tonumber(tf)
@@ -1499,7 +1511,7 @@ if barstate.islast
     // today's reach: a ladder just right of price, lines with shaded bands between them
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
-    drawLadder(ldLines, ldLabels, dayBoxes)
+    drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
