@@ -15,8 +15,11 @@
 //|                           the last tick time of each symbol      |
 //|   ticks_<SYM>_<YYYYMMDD>.csv  every tick (time_msc, bid, ask,     |
 //|                           last, volume, flags), appended          |
-//| Attach it to any one chart; it follows every symbol in InpSymbols|
-//| (the broker's own names; engine/config/markets.json maps them).  |
+//| Attach it to any one chart. It follows the symbols listed in     |
+//| lumn\watch.txt (written by engine/data/mt5_bridge.py from the    |
+//| broker's symbol list and engine/config/markets.json), falling    |
+//| back to InpSymbols. Account and symbol files are rewritten once  |
+//| the terminal is connected and whenever the login changes.        |
 //+------------------------------------------------------------------+
 #property copyright "Lumn"
 #property version   "1.00"
@@ -27,6 +30,9 @@ input string InpFolder  = "lumn";                              // Folder under C
 input int    InpPollMs  = 250;                                 // How often new ticks are collected (ms)
 
 string   g_syms[];
+string   g_watch = "";
+long     g_login_written = -1;
+uint     g_last_watch_check = 0;
 long     g_last_msc[];
 datetime g_last_beat = 0;
 
@@ -67,14 +73,18 @@ void WriteAccount()
 
 void WriteSymbols()
   {
+   // streamed one symbol per line: brokers list thousands of symbols, and building one
+   // string first took minutes, during which the bridge did nothing else
+   string tmp = InpFolder + "\\symbols.json.tmp";
+   int h = FileOpen(tmp, FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(h == INVALID_HANDLE)
+      return;
    int n = SymbolsTotal(false);
-   string j = "[";
+   FileWriteString(h, "[");
    for(int i = 0; i < n; i++)
      {
       string s = SymbolName(i, false);
-      if(i > 0)
-         j += ",\n";
-      j += "{\"name\":\"" + JsonEscape(s) + "\"";
+      string j = (i > 0 ? ",\n" : "") + "{\"name\":\"" + JsonEscape(s) + "\"";
       j += ",\"description\":\"" + JsonEscape(SymbolInfoString(s, SYMBOL_DESCRIPTION)) + "\"";
       j += ",\"path\":\"" + JsonEscape(SymbolInfoString(s, SYMBOL_PATH)) + "\"";
       j += ",\"digits\":" + IntegerToString(SymbolInfoInteger(s, SYMBOL_DIGITS));
@@ -90,11 +100,12 @@ void WriteSymbols()
       j += ",\"trade_mode\":" + IntegerToString(SymbolInfoInteger(s, SYMBOL_TRADE_MODE));
       j += ",\"currency_profit\":\"" + SymbolInfoString(s, SYMBOL_CURRENCY_PROFIT) + "\"";
       j += ",\"currency_margin\":\"" + SymbolInfoString(s, SYMBOL_CURRENCY_MARGIN) + "\"";
-      j += ",\"spread_floating\":" + (SymbolInfoInteger(s, SYMBOL_SPREAD_FLOAT) ? "true" : "false");
-      j += "}";
+      j += ",\"spread_floating\":" + (SymbolInfoInteger(s, SYMBOL_SPREAD_FLOAT) ? "true" : "false") + "}";
+      FileWriteString(h, j);
      }
-   j += "]";
-   WriteText("symbols.json", j);
+   FileWriteString(h, "]");
+   FileClose(h);
+   FileMove(tmp, FILE_COMMON, InpFolder + "\\symbols.json", FILE_COMMON | FILE_REWRITE);
   }
 
 void WriteHeartbeat()
@@ -152,10 +163,10 @@ void CollectTicks(int k)
       FileClose(h);
   }
 
-int OnInit()
+void Follow(string list)
   {
    string parts[];
-   int n = StringSplit(InpSymbols, ',', parts);
+   int n = StringSplit(list, ',', parts);
    ArrayResize(g_syms, 0);
    for(int i = 0; i < n; i++)
      {
@@ -166,7 +177,7 @@ int OnInit()
          continue;
       if(!SymbolSelect(s, true))
         {
-         PrintFormat("LumnBridge: the broker has no symbol named %s; check engine/config/markets.json and symbols.json", s);
+         PrintFormat("LumnBridge: the broker has no symbol named %s", s);
          continue;
         }
       int k = ArraySize(g_syms);
@@ -175,10 +186,29 @@ int OnInit()
      }
    ArrayResize(g_last_msc, ArraySize(g_syms));
    ArrayInitialize(g_last_msc, 0);
+   g_watch = list;
+   PrintFormat("LumnBridge: following %d symbols: %s", ArraySize(g_syms), list);
+  }
+
+string ReadWatch()
+  {
+   int h = FileOpen(InpFolder + "\\watch.txt", FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI | FILE_SHARE_READ);
+   if(h == INVALID_HANDLE)
+      return "";
+   string list = FileReadString(h);
+   FileClose(h);
+   StringTrimLeft(list);
+   StringTrimRight(list);
+   return list;
+  }
+
+int OnInit()
+  {
    FolderCreate(InpFolder, FILE_COMMON);
+   string w = ReadWatch();
+   Follow(w != "" ? w : InpSymbols);
    WriteAccount();
-   WriteSymbols();
-   PrintFormat("LumnBridge: observation only, following %d symbols, writing to Common\\Files\\%s", ArraySize(g_syms), InpFolder);
+   Print("LumnBridge: observation only, writing to Common\\Files\\", InpFolder);
    EventSetMillisecondTimer(MathMax(InpPollMs, 50));
    return INIT_SUCCEEDED;
   }
@@ -190,13 +220,32 @@ void OnDeinit(const int reason)
 
 void OnTimer()
   {
-   for(int k = 0; k < ArraySize(g_syms); k++)
-      CollectTicks(k);
+   // the heartbeat goes first, so a stalled feed can never hide a live terminal
    datetime now = TimeLocal();
    if(now != g_last_beat)
      {
       g_last_beat = now;
       WriteHeartbeat();
      }
+   bool connected = TerminalInfoInteger(TERMINAL_CONNECTED) != 0;
+   // once connected (and after any change of login) the account and symbol list are real
+   if(connected && AccountInfoInteger(ACCOUNT_LOGIN) != g_login_written && AccountInfoString(ACCOUNT_CURRENCY) != "")
+     {
+      g_login_written = AccountInfoInteger(ACCOUNT_LOGIN);
+      WriteAccount();
+      WriteSymbols();
+      Follow(g_watch);
+     }
+   if(GetTickCount() - g_last_watch_check > 5000)
+     {
+      g_last_watch_check = GetTickCount();
+      string w = ReadWatch();
+      if(w != "" && w != g_watch)
+         Follow(w);
+     }
+   // ticks are only read while connected: CopyTicks waits for data that cannot arrive otherwise
+   if(connected)
+      for(int k = 0; k < ArraySize(g_syms); k++)
+         CollectTicks(k);
   }
 //+------------------------------------------------------------------+

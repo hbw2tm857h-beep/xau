@@ -152,3 +152,14 @@ def check(folder: str | None = None, now_ms: int | None = None, markets: dict | 
 if __name__ == "__main__":
     h = check()
     print(json.dumps({"ok": h.ok, "problems": h.problems, "detail": h.detail}, indent=1, default=str))
+
+
+def write_watch(folder: str | None = None, markets: dict | None = None) -> dict:
+    """Write lumn/watch.txt, the broker symbols LumnBridge follows, from the broker's own
+    symbol list and the canonical market profiles. Returns the mapping used."""
+    folder = bridge_dir(folder)
+    mapping = resolve_symbols(read_json(folder, "symbols.json") or [], markets or load_markets())
+    names = [s for s in mapping.values() if s]
+    with open(os.path.join(folder, "watch.txt"), "w") as f:
+        f.write(",".join(names))
+    return mapping
