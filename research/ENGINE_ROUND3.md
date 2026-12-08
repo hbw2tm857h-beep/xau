@@ -79,3 +79,30 @@ first 4h candle after each 22:00 UTC roll), one trade at a time.
 
 Every rule is reported, pass or fail. A pass becomes a proposal for shadow mode and nothing
 trades live without Bradley's switch.
+
+## Results (run 8 Dec 2026, after the rules above were committed)
+
+**0 of 8 rules passed.** Hold-out = 2023-01-01 to 13 Nov 2026; R after costs.
+
+| Rule | 2008-22 avg | Hold-out n | Hold-out avg | t | 2023-24 | 2025-26 | 1.5x cost | Control | Why it fails |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 BTC trend | +0.239 | 569 | +0.095 | 1.20 | +0.105 | +0.084 | +0.083 | | p too high |
+| 2 ETH trend | +0.085 | 569 | +0.072 | 0.98 | +0.085 | +0.057 | +0.051 | | p too high |
+| 3 Displacement continuation | +0.040 | 1,267 | +0.062 | 1.66 | +0.018 | +0.115 | +0.052 | | p too high |
+| 4 WTI inventory candle | +0.147 | 77 | -0.251 | -1.60 | -0.383 | -0.044 | -0.283 | | loses |
+| 5 VIX spike, buy indices | +0.031 | 226 | +0.130 | 2.92 | +0.129 | +0.131 | +0.129 | +0.098 (Welch p 0.27) | no better than buying any day |
+| 6 Calm-VIX breakouts | -0.017 | 2,905 | -0.058 | -2.20 | -0.062 | -0.052 | -0.073 | | loses |
+| 7 Variance premium, buy indices | +0.015 | 1,317 | +0.005 | 0.26 | -0.010 | +0.016 | +0.000 | +0.022 (Welch p 0.80) | flat |
+| 8 VIX spike, buy gold | +0.047 | 57 | +0.196 | 1.90 | +0.075 | +0.313 | +0.193 | +0.136 (Welch p 0.30) | p too high; no better than control |
+
+Reading:
+
+* Rule 5 clears the p-value bar on its own (p 0.002 < 0.00625) but not the control: buying the
+  indices on any day made +0.098R in the same years. The VIX-spike entries were somewhat better
+  (+0.130R) and that difference is not significant. In 2008-2022 the spike entries made only
+  +0.031R. The VIX on its own did not time the indices beyond the bull market's drift.
+* Crypto trend-following (rules 1-2) and displacement continuation (rule 3) were positive in both
+  hold-out halves and at 1.5x costs, but too weak to separate from luck over four years. They are
+  the ones worth running forward in shadow mode.
+* A calm VIX does not help breakouts (rule 6 loses), and the variance premium does not time the
+  indices (rule 7).
