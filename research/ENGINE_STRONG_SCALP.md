@@ -33,12 +33,29 @@ these timeframes). One open trade per market, setup and exit at a time.
   low - 0.1 ATR.
 * **P3 Strong low lost.** A candle closes below the strong low while structure is still
   bullish (the leg's defended low gave way before a CHoCH printed): sell at that close.
-  Stop: the highest high of the last 3 candles + 0.1 ATR.
+  Stop: the highest high of the last 3 candles + 0.1 ATR. One P3 trade per structure (the
+  close below the strong low can repeat on every candle until the next break; only the first
+  counts). Clarified before any data was loaded.
 
 Exits: P1 and P2 take profit either at the weak high as it stood at entry, or at 1.5R; P3 at
 1.5R or 3R. Every trade is closed at the close of the 60th candle if neither level is hit.
-When a candle touches both stop and target, the stop is assumed (conservative); a limit
-filled on a candle that also touches the stop is a loss.
+Orders and trades are managed on 1-minute candles (for the 5-minute tests too, from the
+1-minute candles after the signal candle closes). When a 1-minute candle touches both stop
+and target, the order inside it is unknown: the trade is booked at the expected exit price,
+with the chance that the stop came first taken from a random walk starting at the candle's
+open (the target's distance over the sum of both distances). On the minute a limit fills,
+only the stop counts (it lies beyond the limit, so it was reached after the fill), and a
+limit whose fill price would be at or beyond the stop is not traded.
+
+*Changed before any market data was loaded*, after checks on synthetic random walks (where
+any rule must show no edge): assuming the stop always came first produced -0.18R a trade for
+P1; taking the level nearer the open, -0.08R; letting the fill minute hit either level and
+filling beyond the stop, +0.15 to +0.29R. On three tick-built random walks the rules above
+show no edge for P2, P3 and P1 with the weak-high exit; P1 with the 1.5R exit still shows
+about -0.1R on 1-minute candles (-0.03 to -0.07R on 5-minute), because a target touched on
+the fill minute after the fill is not counted. P1 is therefore also run with fill-minute
+targets counted (an optimistic bound, reported beside it); a P1 pass needs the pessimistic
+version to pass.
 
 ## Data and costs
 

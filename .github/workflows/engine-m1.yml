@@ -14,6 +14,9 @@ on:
       end:
         description: "Day after the last (YYYY-MM-DD)"
         default: "2026-12-08"
+      markets:
+        description: "Markets, as a JSON list"
+        default: '["XAUUSD", "BTCUSD", "NAS100", "US30", "EURUSD"]'
 
 permissions:
   contents: read
@@ -25,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        market: [XAUUSD, BTCUSD, NAS100, US30, EURUSD]
+        market: ${{ fromJSON(inputs.markets) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
