@@ -874,8 +874,8 @@ plot(showSt ? stLine : na, "Supertrend", stDir < 0 ? color.new(bullCol, 20) : co
 // and the daily structure with its range, from the last completed day (for the stack row)
 dayPack() =>
     [d, sh, sl] = structureState(k)
-    [high[1], low[1], close[1], ta.sma(high - low, 14)[1], d[1], sh[1], sl[1]]
-[pdh0, pdl0, pdc0, adr, dDir, dSH, dSL] = request.security(syminfo.tickerid, "D", dayPack(), lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
+    [high[1], low[1], close[1], ta.sma(high - low, 14)[1], d[1], sh[1], sl[1], ta.ema(close, 50)[1], ta.percentile_nearest_rank(high - low, 100, 50)[1]]
+[pdh0, pdl0, pdc0, adr, dDir, dSH, dSL, dEma50, dRngMed] = request.security(syminfo.tickerid, "D", dayPack(), lookahead = barmerge.lookahead_on, calc_bars_count = 1000)
 // the previous day's levels only mean something on charts of a day or less; on weekly and
 // monthly charts a daily request returns a day inside the candle, so they are left out there
 bool  pdOk = timeframe.in_seconds() <= 86400
@@ -987,6 +987,33 @@ var LD_D2 = reachTable(RMI, lds_D2())
 var LD_D3 = reachTable(RMI, lds_D3())
 LD_STEP = array.from(0.0, 0.25, 0.5, 0.75)
 bool reachOk = array.size(LD_U0) == 108
+// Round 2 (research/desk_reach_ladder2.py): per market and level, adjustments to the chance's
+// log-odds for the daily trend, a quiet or busy stretch and Mondays/Fridays (x100; all zero where
+// they did not help on held-out days).
+ldCoefs() => "10 7 26 -11 -50 1 7 7 39 -12 -55 10 6 6 43 -20 -55 15 8 11 47 -28 -68 13 16 -6 -14 -3 -49 -19 14 1 -7 -10 -39 -12 12 2 1 -7 -41 -12 12 -2 24 -22 -50 -5 12 8 25 -16 -44 1 8 6 32 -14 -43 8 6 8 40 -22 -36 13 9 6 39 -39 -40 16 18 -6 -10 -20 -48 -1 17 -6 -3 -28 -32 -8 18 -5 -9 -34 -36 -3 14 -4 6 -30 -32 -3 11 -8 6 -7 -39 -17 9 -3 9 -12 -35 -7 9 1 12 -20 -47 3 10 4 25 -24 -76 5 8 -1 -8 7 -36 -2 9 -2 2 -1 -49 2 7 1 7 0 -62 10 2 -1 15 7 -78 19 6 -4 16 5 -39 -13 8 -5 18 -7 -33 -14 6 -4 23 -10 -36 -9 7 -7 35 -8 -56 -17 6 -4 -11 7 -30 3 5 0 -14 2 -27 13 9 4 -7 -9 -46 12 16 2 -16 -16 -69 3 18 2 -9 -19 -44 -7 14 -2 9 -14 -56 -10 13 -2 15 -15 -60 -13 7 0 23 -10 -67 -3 7 -3 1 -6 -31 6 6 -4 12 -13 -39 12 7 -6 16 -19 -44 8 1 -12 21 -14 -35 14 4 1 7 4 -21 -12 7 3 14 -3 -36 -7 12 -2 17 -11 -62 -7 18 -4 24 -37 -94 -9 7 4 5 7 -39 -9 7 1 5 5 -43 -5 8 2 6 -1 -57 1 10 6 5 -1 -76 1 0 3 -1 2 -3 -3 -2 14 3 -1 9 -4 -1 25 -2 -13 26 -4 -8 26 15 -14 27 6 4 -1 2 -7 -3 -8 1 -6 0 -9 18 0 -3 -5 13 -10 22 -2 -7 -8 21 -3 16 -5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 23 -14 12 -20 -32 -22 33 -18 16 -30 -45 -34 28 -22 22 -37 -26 -21 35 -24 20 -48 -41 -26 9 3 -2 -4 -42 16 11 7 3 -14 -37 18 12 7 -5 -10 -26 3 7 -1 1 -9 -19 -5 17 -17 -3 -10 -24 -3 13 -24 19 -14 -26 8 9 -25 38 -12 -31 6 8 -34 48 -20 -31 13 22 7 -1 -23 -48 -1 27 15 5 -37 -41 -2 28 23 16 -37 -51 -2 29 22 20 -40 -51 -17 20 -19 -3 -9 -30 0 26 -23 9 -24 -40 -2 30 -30 10 -29 -49 -3 34 -36 10 -43 -62 12 17 12 13 -12 -49 2 21 13 1 -25 -43 10 26 17 5 -27 -43 -8 22 18 23 -16 -58 -23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+ldSlice(string all, int mi, int n) =>
+    array<float> a = array.new_float()
+    if mi >= 0
+        array<string> xs = str.split(all, " ")
+        for i = mi * n to mi * n + n - 1
+            array.push(a, str.tonumber(array.get(xs, i)))
+    a
+var LD_CO = ldSlice(ldCoefs(), RMI, 48)
+// what the day looks like before it starts: the daily trend, how busy the last 14 days were
+// against the last 100, and the weekday of the trading day (Pine: 2 = Monday, 6 = Friday)
+int ldTrend = na(dEma50) or na(pdc0) ? 0 : pdc0 > dEma50 ? 1 : pdc0 < dEma50 ? -1 : 0
+float ldVr  = na(dRngMed) or dRngMed <= 0 ? na : adr / dRngMed
+int ldWd    = dayofweek(time_tradingday, "UTC")
+// the chance for level k above (up) or below today's range, with the round-2 adjustments
+ladderP(int ix, int k, bool up) =>
+    float p = array.get(up ? (k == 0 ? LD_U0 : k == 1 ? LD_U1 : k == 2 ? LD_U2 : LD_U3) : (k == 0 ? LD_D0 : k == 1 ? LD_D1 : k == 2 ? LD_D2 : LD_D3), ix)
+    if array.size(LD_CO) == 48
+        int   o  = ((up ? 0 : 4) + k) * 6
+        float pc = math.min(math.max(p, 0.005), 0.995)
+        float w  = ldTrend == (up ? 1 : -1) ? 1.0 : ldTrend == (up ? -1 : 1) ? -1.0 : 0.0
+        float e  = math.log(pc / (1 - pc)) + (array.get(LD_CO, o) + array.get(LD_CO, o + 1) * w + array.get(LD_CO, o + 2) * (not na(ldVr) and ldVr < 0.85 ? 1 : 0) + array.get(LD_CO, o + 3) * (not na(ldVr) and ldVr > 1.15 ? 1 : 0) + array.get(LD_CO, o + 4) * (ldWd == 2 ? 1 : 0) + array.get(LD_CO, o + 5) * (ldWd == 6 ? 1 : 0)) / 100
+        p := 1 / (1 + math.exp(-e))
+    p
 var int sesStartT = na
 if newSes
     sesStartT := time
@@ -997,9 +1024,11 @@ var float ldHi  = na
 var float ldLo  = na
 var float ldAdr = na
 var int   ldIx  = na
+var int   ldT   = na
 // reads the ladder on the first candle of each sixth (kept out of the main body, which Pine limits)
-readLadder(int ix0, float hi0, float lo0, float adr0) =>
+readLadder(int ix0, float hi0, float lo0, float adr0, int t0) =>
     int   ix = newSes ? na : ix0
+    int   tt = t0
     float h  = hi0
     float l  = lo0
     float ad = adr0
@@ -1010,12 +1039,14 @@ readLadder(int ix0, float hi0, float lo0, float adr0) =>
             h  := sesHi
             l  := sesLo
             ad := adr
-    [ix, h, l, ad]
-[ldIx1, ldHi1, ldLo1, ldAdr1] = readLadder(ldIx, ldHi, ldLo, ldAdr)
+            tt := time
+    [ix, h, l, ad, tt]
+[ldIx1, ldHi1, ldLo1, ldAdr1, ldT1] = readLadder(ldIx, ldHi, ldLo, ldAdr, ldT)
 ldIx  := ldIx1
 ldHi  := ldHi1
 ldLo  := ldLo1
 ldAdr := ldAdr1
+ldT   := ldT1
 
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
@@ -1248,6 +1279,34 @@ TS = textSize(tabSize)
 
 fmt(float x) => str.tostring(x, format.mintick)
 // draws the ladder (kept out of the main body, which Pine limits in length)
+// what a ladder level lines up with (an S/R channel, the previous day's high or low), within a
+// tenth of an average day's range; "" when nothing does
+ladderMeets(float y, float a) =>
+    string m = ""
+    float tol = 0.1 * a
+    if not na(pdh) and math.abs(y - pdh) <= tol
+        m := "PDH"
+    else if not na(pdl) and math.abs(y - pdl) <= tol
+        m := "PDL"
+    else if showSr and array.size(chTop) > 0
+        for i = 0 to array.size(chTop) - 1
+            if y <= array.get(chTop, i) + tol and y >= array.get(chBot, i) - tol
+                m := "S/R"
+                break
+    m
+// an alert when price first reaches a ladder level that had a 30% chance or better today
+// (create an alert on "Any alert() function call" to receive it)
+ladderAlert() =>
+    if showDay and reachOk and timeframe.isintraday and not na(ldIx) and barstate.isrealtime
+        for k = 0 to 3
+            for side = 0 to 1
+                bool  up = side == 0
+                float p  = ladderP(ldIx, k, up)
+                float y  = up ? ldHi + array.get(LD_STEP, k) * ldAdr : ldLo - array.get(LD_STEP, k) * ldAdr
+                bool  now = up ? high >= y : low <= y
+                bool  before = up ? nz(sesHi[1]) >= y and not newSes : nz(sesLo[1], 1e12) <= y and not newSes
+                if p >= 0.3 and now and not before
+                    alert(syminfo.ticker + " reached " + fmt(y) + " (" + str.tostring(math.round(p * 100)) + "% chance level " + (up ? "above" : "below") + " today's range)", alert.freq_once_per_bar)
 drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right) =>
     while array.size(bxs) > 0
         box.delete(array.pop(bxs))
@@ -1267,7 +1326,7 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
         for k = 0 to 3
             for side = 0 to 1
                 bool  up = side == 0
-                float p  = array.get(up ? (k == 0 ? LD_U0 : k == 1 ? LD_U1 : k == 2 ? LD_U2 : LD_U3) : (k == 0 ? LD_D0 : k == 1 ? LD_D1 : k == 2 ? LD_D2 : LD_D3), ldIx)
+                float p  = ladderP(ldIx, k, up)
                 float y  = up ? ldHi + array.get(LD_STEP, k) * ldAdr : ldLo - array.get(LD_STEP, k) * ldAdr
                 if p >= 0.05
                     color c   = up ? bullCol : bearCol
@@ -1278,7 +1337,8 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
                     string pct = str.tostring(math.round(p * 100)) + "%"
                     // a level already reached keeps only its tick; the others get a short tag
                     if not hit
-                        label t = label.new(xB + 2, y, pct, style = label.style_label_left, color = color.new(c, p >= 0.3 ? 10 : 45), textcolor = color.white, size = size.small, text_formatting = TFMT, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". The darker the bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
+                        string meet = ladderMeets(y, ldAdr)
+                        label t = label.new(xB + 2, y, meet == "" ? pct : pct + " · " + meet, style = label.style_label_left, color = color.new(c, p >= 0.3 ? 10 : 45), textcolor = color.white, size = size.small, text_formatting = TFMT, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". " + (meet == "" ? "" : "This level also lines up with " + (meet == "PDH" ? "the previous day's high" : meet == "PDL" ? "the previous day's low" : "a support/resistance channel") + ". ") + "The darker the bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
                         array.push(lbs, t)
                         array.push(right, t)
                         if na(capY) or y > capY
@@ -1288,6 +1348,7 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
             label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = stCol, size = size.small, text_formatting = TFMT)
             array.push(lbs, h)
             array.push(right, h)
+ladderAlert()
 
 tfName(string tf) =>
     float m = str.tonumber(tf)
@@ -1381,7 +1442,7 @@ if barstate.islast
             float t = array.get(chTop, x)
             float b = array.get(chBot, x)
             color c = t > close and b > close ? srResCol : t < close and b < close ? srSupCol : srInCol
-            array.push(srLabels_, label.new(bar_index + 45, (t + b) / 2, t - b < syminfo.mintick ? fmt(t) : fmt(b) + " – " + fmt(t), style = label.style_label_right, color = CLEAR, textcolor = color.new(c, 0), size = textSize(srLblSz), text_formatting = TFMT))
+            array.push(srLabels_, label.new(bar_index + 45, (t + b) / 2, t - b < syminfo.mintick ? fmt(t) : fmt(b) + " – " + fmt(t), style = label.style_label_right, color = CLEAR, textcolor = color.new(c, 0), size = size.tiny, text_formatting = TFMT))
 
     // the current structure and its 61.8% and 50% levels
     line.delete(hiLine)
