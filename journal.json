@@ -1545,5 +1545,17 @@
     "r": -0.735,
     "sig_time": "2026-12-07T10:00:00+00:00",
     "strategy": "gold_orb"
+  },
+  {
+    "dir": 1,
+    "entry": 3785.28,
+    "entry_time": "2026-12-07T15:00:00+00:00",
+    "exit": 3781.03,
+    "exit_time": "2026-12-08T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.044,
+    "sig_time": "2026-12-07T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
