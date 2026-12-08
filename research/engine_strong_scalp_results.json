@@ -1,0 +1,1802 @@
+[
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 20561,
+   "avg": -1.024,
+   "t": -3.42,
+   "p": 0.9996855264808762
+  },
+  "hold": {
+   "n": 13719,
+   "avg": -0.656,
+   "t": -7.0,
+   "p": 0.9999999999987466
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.9136,
+   "hold_avg": -0.5695
+  },
+  "hold_gross_avg": 0.0335,
+  "disc_gross_avg": 0.4206,
+  "hold_halves": [
+   -0.6591,
+   -0.653
+  ],
+  "median_risk": 0.935732142857205,
+  "cost_in_r": 0.321,
+  "win_rate_hold": 0.235,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 24797,
+   "avg": -1.3914,
+   "t": -9.41,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 16475,
+   "avg": -0.7354,
+   "t": -9.9,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.0368,
+   "hold_avg": -0.461
+  },
+  "hold_gross_avg": -0.1041,
+  "disc_gross_avg": -0.0881,
+  "hold_halves": [
+   -0.7253,
+   -0.7456
+  ],
+  "median_risk": 0.9652392857142331,
+  "cost_in_r": 0.311,
+  "win_rate_hold": 0.354,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 12310,
+   "avg": -0.2,
+   "t": -20.22,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 8356,
+   "avg": -0.1072,
+   "t": -9.1,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0015,
+  "disc_gross_avg": 0.0094,
+  "hold_halves": [
+   -0.0908,
+   -0.1238
+  ],
+  "median_risk": 2.36821428571443,
+  "cost_in_r": 0.127,
+  "win_rate_hold": 0.496,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 10766,
+   "avg": -0.1713,
+   "t": -14.5,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 7214,
+   "avg": -0.0837,
+   "t": -5.86,
+   "p": 0.999999997667596
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0235,
+  "disc_gross_avg": 0.0341,
+  "hold_halves": [
+   -0.0716,
+   -0.0962
+  ],
+  "median_risk": 2.3930357142858156,
+  "cost_in_r": 0.125,
+  "win_rate_hold": 0.414,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 1780,
+   "avg": -0.1666,
+   "t": -5.83,
+   "p": 0.9999999972227269
+  },
+  "hold": {
+   "n": 1135,
+   "avg": -0.0834,
+   "t": -2.26,
+   "p": 0.9880254043537037
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0026,
+  "disc_gross_avg": -0.0049,
+  "hold_halves": [
+   -0.1032,
+   -0.0635
+  ],
+  "median_risk": 2.9821571428574316,
+  "cost_in_r": 0.101,
+  "win_rate_hold": 0.412,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 1737,
+   "avg": -0.1987,
+   "t": -5.33,
+   "p": 0.9999999511467569
+  },
+  "hold": {
+   "n": 1111,
+   "avg": -0.0752,
+   "t": -1.54,
+   "p": 0.9379587789143943
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0108,
+  "disc_gross_avg": -0.036,
+  "hold_halves": [
+   -0.0515,
+   -0.099
+  ],
+  "median_risk": 2.975742857142677,
+  "cost_in_r": 0.101,
+  "win_rate_hold": 0.309,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 4432,
+   "avg": -0.816,
+   "t": -6.02,
+   "p": 0.9999999991357468
+  },
+  "hold": {
+   "n": 2896,
+   "avg": -0.195,
+   "t": -3.16,
+   "p": 0.9992049430234289
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.809,
+   "hold_avg": -0.1802
+  },
+  "hold_gross_avg": 0.0452,
+  "disc_gross_avg": -0.1042,
+  "hold_halves": [
+   -0.1215,
+   -0.2712
+  ],
+  "median_risk": 2.100371428571407,
+  "cost_in_r": 0.143,
+  "win_rate_hold": 0.228,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 5467,
+   "avg": -0.7313,
+   "t": -6.75,
+   "p": 0.9999999999928426
+  },
+  "hold": {
+   "n": 3567,
+   "avg": -0.2847,
+   "t": -10.29,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.6775,
+   "hold_avg": -0.2222
+  },
+  "hold_gross_avg": -0.0666,
+  "disc_gross_avg": -0.1032,
+  "hold_halves": [
+   -0.2745,
+   -0.295
+  ],
+  "median_risk": 2.1401999999998225,
+  "cost_in_r": 0.14,
+  "win_rate_hold": 0.374,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 2471,
+   "avg": -0.0724,
+   "t": -3.3,
+   "p": 0.9995202522559118
+  },
+  "hold": {
+   "n": 1658,
+   "avg": -0.0492,
+   "t": -1.9,
+   "p": 0.97147998097885
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0039,
+  "disc_gross_avg": 0.0149,
+  "hold_halves": [
+   -0.033,
+   -0.0651
+  ],
+  "median_risk": 5.681950000000143,
+  "cost_in_r": 0.053,
+  "win_rate_hold": 0.526,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 2156,
+   "avg": -0.0689,
+   "t": -2.64,
+   "p": 0.9958854255391388
+  },
+  "hold": {
+   "n": 1417,
+   "avg": -0.0461,
+   "t": -1.45,
+   "p": 0.9269942848509223
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0017,
+  "disc_gross_avg": 0.0185,
+  "hold_halves": [
+   -0.0292,
+   -0.0628
+  ],
+  "median_risk": 5.709214285714552,
+  "cost_in_r": 0.053,
+  "win_rate_hold": 0.408,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 357,
+   "avg": -0.0452,
+   "t": -0.7,
+   "p": 0.7592803858976138
+  },
+  "hold": {
+   "n": 239,
+   "avg": -0.0588,
+   "t": -0.76,
+   "p": 0.776156206454578
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.022,
+  "disc_gross_avg": 0.0262,
+  "hold_halves": [
+   -0.0326,
+   -0.0911
+  ],
+  "median_risk": 6.651296428571413,
+  "cost_in_r": 0.045,
+  "win_rate_hold": 0.393,
+  "pass": false
+ },
+ {
+  "market": "XAUUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 351,
+   "avg": -0.0675,
+   "t": -0.79,
+   "p": 0.7846965346321597
+  },
+  "hold": {
+   "n": 235,
+   "avg": -0.1493,
+   "t": -1.47,
+   "p": 0.9289954067750432
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.1126,
+  "disc_gross_avg": 0.0043,
+  "hold_halves": [
+   -0.0121,
+   -0.3134
+  ],
+  "median_risk": 6.651296428571413,
+  "cost_in_r": 0.045,
+  "win_rate_hold": 0.281,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 29997,
+   "avg": -1.4219,
+   "t": -10.72,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 22153,
+   "avg": -1.7129,
+   "t": -5.0,
+   "p": 0.9999997111297594
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.3064,
+   "hold_avg": -1.5882
+  },
+  "hold_gross_avg": 0.5486,
+  "disc_gross_avg": 0.1106,
+  "hold_halves": [
+   -1.0685,
+   -2.343
+  ],
+  "median_risk": 33.66821428571711,
+  "cost_in_r": 0.594,
+  "win_rate_hold": 0.258,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 35905,
+   "avg": -1.9507,
+   "t": -4.81,
+   "p": 0.999999259527451
+  },
+  "hold": {
+   "n": 27788,
+   "avg": -2.0494,
+   "t": -9.07,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.5544,
+   "hold_avg": -1.6547
+  },
+  "hold_gross_avg": 0.0143,
+  "disc_gross_avg": -0.1259,
+  "hold_halves": [
+   -1.7296,
+   -2.3474
+  ],
+  "median_risk": 34.32928571428056,
+  "cost_in_r": 0.583,
+  "win_rate_hold": 0.357,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 18056,
+   "avg": -0.2727,
+   "t": -33.94,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 14145,
+   "avg": -0.3801,
+   "t": -40.39,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0591,
+  "disc_gross_avg": -0.0086,
+  "hold_halves": [
+   -0.352,
+   -0.4071
+  ],
+  "median_risk": 84.48785714285623,
+  "cost_in_r": 0.237,
+  "win_rate_hold": 0.408,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 15475,
+   "avg": -0.2662,
+   "t": -27.19,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 11723,
+   "avg": -0.3947,
+   "t": -34.21,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0798,
+  "disc_gross_avg": -0.01,
+  "hold_halves": [
+   -0.3808,
+   -0.4085
+  ],
+  "median_risk": 86.92535714285259,
+  "cost_in_r": 0.23,
+  "win_rate_hold": 0.38,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 3073,
+   "avg": -0.2277,
+   "t": -10.53,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 1942,
+   "avg": -0.4399,
+   "t": -15.41,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.1533,
+  "disc_gross_avg": -0.017,
+  "hold_halves": [
+   -0.3408,
+   -0.5365
+  ],
+  "median_risk": 103.82428571429045,
+  "cost_in_r": 0.193,
+  "win_rate_hold": 0.353,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 2975,
+   "avg": -0.206,
+   "t": -7.11,
+   "p": 0.9999999999994071
+  },
+  "hold": {
+   "n": 1887,
+   "avg": -0.4574,
+   "t": -12.71,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.1708,
+  "disc_gross_avg": 0.0048,
+  "hold_halves": [
+   -0.3576,
+   -0.5552
+  ],
+  "median_risk": 103.72714285715483,
+  "cost_in_r": 0.193,
+  "win_rate_hold": 0.26,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 6355,
+   "avg": -1.1049,
+   "t": -3.63,
+   "p": 0.9998558893150938
+  },
+  "hold": {
+   "n": 4463,
+   "avg": -1.6007,
+   "t": -3.08,
+   "p": 0.9989567224847657
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.0908,
+   "hold_avg": -1.5809
+  },
+  "hold_gross_avg": -0.0117,
+  "disc_gross_avg": -0.0028,
+  "hold_halves": [
+   -2.079,
+   -1.1597
+  ],
+  "median_risk": 75.99928571428609,
+  "cost_in_r": 0.263,
+  "win_rate_hold": 0.234,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 7925,
+   "avg": -1.0097,
+   "t": -4.16,
+   "p": 0.99998402537488
+  },
+  "hold": {
+   "n": 5976,
+   "avg": -1.3365,
+   "t": -3.44,
+   "p": 0.9997133618934001
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.9422,
+   "hold_avg": -1.2636
+  },
+  "hold_gross_avg": 0.0461,
+  "disc_gross_avg": -0.0628,
+  "hold_halves": [
+   -1.722,
+   -0.9973
+  ],
+  "median_risk": 75.57857142856665,
+  "cost_in_r": 0.265,
+  "win_rate_hold": 0.404,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 3675,
+   "avg": -0.16,
+   "t": -9.18,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 2651,
+   "avg": -0.1575,
+   "t": -7.45,
+   "p": 0.999999999999953
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0146,
+  "disc_gross_avg": -0.0529,
+  "hold_halves": [
+   -0.1114,
+   -0.2023
+  ],
+  "median_risk": 199.6746428571496,
+  "cost_in_r": 0.1,
+  "win_rate_hold": 0.487,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 3142,
+   "avg": -0.1625,
+   "t": -7.66,
+   "p": 0.9999999999999907
+  },
+  "hold": {
+   "n": 2202,
+   "avg": -0.177,
+   "t": -6.94,
+   "p": 0.9999999999980828
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0402,
+  "disc_gross_avg": -0.0566,
+  "hold_halves": [
+   -0.1425,
+   -0.211
+  ],
+  "median_risk": 204.69678571428813,
+  "cost_in_r": 0.098,
+  "win_rate_hold": 0.396,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 553,
+   "avg": -0.049,
+   "t": -0.96,
+   "p": 0.8316699609998183
+  },
+  "hold": {
+   "n": 303,
+   "avg": -0.1583,
+   "t": -2.31,
+   "p": 0.9896682692646712
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0386,
+  "disc_gross_avg": 0.036,
+  "hold_halves": [
+   -0.252,
+   -0.0778
+  ],
+  "median_risk": 246.1149999999907,
+  "cost_in_r": 0.081,
+  "win_rate_hold": 0.396,
+  "pass": false
+ },
+ {
+  "market": "BTCUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 537,
+   "avg": -0.0619,
+   "t": -0.92,
+   "p": 0.8222092731423001
+  },
+  "hold": {
+   "n": 301,
+   "avg": -0.1234,
+   "t": -1.37,
+   "p": 0.9149287977325434
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0037,
+  "disc_gross_avg": 0.0225,
+  "hold_halves": [
+   -0.2059,
+   -0.0536
+  ],
+  "median_risk": 246.1149999999907,
+  "cost_in_r": 0.081,
+  "win_rate_hold": 0.316,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 20059,
+   "avg": -1.6995,
+   "t": -4.44,
+   "p": 0.9999955423101283
+  },
+  "hold": {
+   "n": 13230,
+   "avg": -0.632,
+   "t": -10.67,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.5954,
+   "hold_avg": -0.5361
+  },
+  "hold_gross_avg": -0.0351,
+  "disc_gross_avg": 0.037,
+  "hold_halves": [
+   -0.6756,
+   -0.5901
+  ],
+  "median_risk": 4.882592857142299,
+  "cost_in_r": 0.307,
+  "win_rate_hold": 0.228,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 24040,
+   "avg": -1.6677,
+   "t": -5.27,
+   "p": 0.999999932690861
+  },
+  "hold": {
+   "n": 15789,
+   "avg": -0.6733,
+   "t": -14.69,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.3202,
+   "hold_avg": -0.3957
+  },
+  "hold_gross_avg": -0.1291,
+  "disc_gross_avg": -0.1216,
+  "hold_halves": [
+   -0.7132,
+   -0.635
+  ],
+  "median_risk": 4.99762142857071,
+  "cost_in_r": 0.3,
+  "win_rate_hold": 0.346,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 11879,
+   "avg": -0.2192,
+   "t": -21.73,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 7932,
+   "avg": -0.1048,
+   "t": -8.52,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.002,
+  "disc_gross_avg": -0.0224,
+  "hold_halves": [
+   -0.1201,
+   -0.0904
+  ],
+  "median_risk": 12.691571428571478,
+  "cost_in_r": 0.118,
+  "win_rate_hold": 0.506,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 10335,
+   "avg": -0.2148,
+   "t": -17.81,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 6809,
+   "avg": -0.0882,
+   "t": -5.94,
+   "p": 0.999999998536742
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0169,
+  "disc_gross_avg": -0.0202,
+  "hold_halves": [
+   -0.1004,
+   -0.0766
+  ],
+  "median_risk": 12.858157142854907,
+  "cost_in_r": 0.117,
+  "win_rate_hold": 0.414,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 1707,
+   "avg": -0.1716,
+   "t": -5.87,
+   "p": 0.9999999977627014
+  },
+  "hold": {
+   "n": 1094,
+   "avg": -0.1073,
+   "t": -2.94,
+   "p": 0.9983801091706914
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0222,
+  "disc_gross_avg": -0.0116,
+  "hold_halves": [
+   -0.0895,
+   -0.1237
+  ],
+  "median_risk": 15.199492857147561,
+  "cost_in_r": 0.099,
+  "win_rate_hold": 0.398,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 1669,
+   "avg": -0.1402,
+   "t": -3.56,
+   "p": 0.999814713935521
+  },
+  "hold": {
+   "n": 1074,
+   "avg": -0.0726,
+   "t": -1.48,
+   "p": 0.9307509923466245
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0128,
+  "disc_gross_avg": 0.0205,
+  "hold_halves": [
+   -0.0897,
+   -0.0566
+  ],
+  "median_risk": 15.199492857147561,
+  "cost_in_r": 0.099,
+  "win_rate_hold": 0.308,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 4312,
+   "avg": -0.3669,
+   "t": -1.61,
+   "p": 0.9459502643904664
+  },
+  "hold": {
+   "n": 2857,
+   "avg": -0.277,
+   "t": -6.01,
+   "p": 0.9999999990609697
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.3526,
+   "hold_avg": -0.2564
+  },
+  "hold_gross_avg": -0.0594,
+  "disc_gross_avg": 0.1814,
+  "hold_halves": [
+   -0.3028,
+   -0.2503
+  ],
+  "median_risk": 11.153664285713603,
+  "cost_in_r": 0.134,
+  "win_rate_hold": 0.232,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 5285,
+   "avg": -0.6017,
+   "t": -8.88,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 3423,
+   "avg": -0.2804,
+   "t": -9.45,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.5336,
+   "hold_avg": -0.2066
+  },
+  "hold_gross_avg": -0.0812,
+  "disc_gross_avg": -0.0919,
+  "hold_halves": [
+   -0.309,
+   -0.2509
+  ],
+  "median_risk": 11.303046428571179,
+  "cost_in_r": 0.133,
+  "win_rate_hold": 0.37,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 2566,
+   "avg": -0.1338,
+   "t": -6.24,
+   "p": 0.9999999997798448
+  },
+  "hold": {
+   "n": 1704,
+   "avg": -0.0098,
+   "t": -0.37,
+   "p": 0.6457852535553404
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0348,
+  "disc_gross_avg": -0.0524,
+  "hold_halves": [
+   -0.0396,
+   0.0188
+  ],
+  "median_risk": 30.231767857141676,
+  "cost_in_r": 0.05,
+  "win_rate_hold": 0.552,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 2200,
+   "avg": -0.0916,
+   "t": -3.46,
+   "p": 0.9997258154798231
+  },
+  "hold": {
+   "n": 1450,
+   "avg": -0.0177,
+   "t": -0.55,
+   "p": 0.7085294562124874
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0264,
+  "disc_gross_avg": -0.011,
+  "hold_halves": [
+   -0.0508,
+   0.0145
+  ],
+  "median_risk": 30.658696428568874,
+  "cost_in_r": 0.049,
+  "win_rate_hold": 0.424,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 341,
+   "avg": -0.0804,
+   "t": -1.26,
+   "p": 0.8962858174690564
+  },
+  "hold": {
+   "n": 207,
+   "avg": -0.0637,
+   "t": -0.77,
+   "p": 0.7793050232978065
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0292,
+  "disc_gross_avg": -0.0155,
+  "hold_halves": [
+   -0.1704,
+   0.0287
+  ],
+  "median_risk": 35.424271428571956,
+  "cost_in_r": 0.042,
+  "win_rate_hold": 0.396,
+  "pass": false
+ },
+ {
+  "market": "NAS100",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 332,
+   "avg": 0.0077,
+   "t": 0.09,
+   "p": 0.46546003806563624
+  },
+  "hold": {
+   "n": 200,
+   "avg": -0.0149,
+   "t": -0.13,
+   "p": 0.5515012060014413
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0188,
+  "disc_gross_avg": 0.0724,
+  "hold_halves": [
+   -0.0554,
+   0.0224
+  ],
+  "median_risk": 35.7664249999998,
+  "cost_in_r": 0.042,
+  "win_rate_hold": 0.33,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 19562,
+   "avg": -1.6381,
+   "t": -5.25,
+   "p": 0.9999999252483127
+  },
+  "hold": {
+   "n": 13052,
+   "avg": -0.5915,
+   "t": -0.42,
+   "p": 0.6643318145184264
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.5437,
+   "hold_avg": -0.52
+  },
+  "hold_gross_avg": 1.7509,
+  "disc_gross_avg": 0.2966,
+  "hold_halves": [
+   -1.4538,
+   0.2441
+  ],
+  "median_risk": 6.00975714285596,
+  "cost_in_r": 0.499,
+  "win_rate_hold": 0.235,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 23394,
+   "avg": -1.8887,
+   "t": -9.27,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 15570,
+   "avg": -2.1871,
+   "t": -4.22,
+   "p": 0.9999875874398445
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.5683,
+   "hold_avg": -1.7872
+  },
+  "hold_gross_avg": -0.1198,
+  "disc_gross_avg": -0.1223,
+  "hold_halves": [
+   -1.5087,
+   -2.8497
+  ],
+  "median_risk": 6.1957142857136205,
+  "cost_in_r": 0.484,
+  "win_rate_hold": 0.336,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 11447,
+   "avg": -0.3049,
+   "t": -26.88,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 7771,
+   "avg": -0.2279,
+   "t": -17.9,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0121,
+  "disc_gross_avg": -0.0188,
+  "hold_halves": [
+   -0.2263,
+   -0.2295
+  ],
+  "median_risk": 15.685714285715221,
+  "cost_in_r": 0.191,
+  "win_rate_hold": 0.458,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 10047,
+   "avg": -0.3075,
+   "t": -23.15,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 6808,
+   "avg": -0.2186,
+   "t": -14.23,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0044,
+  "disc_gross_avg": -0.0251,
+  "hold_halves": [
+   -0.2204,
+   -0.2167
+  ],
+  "median_risk": 15.817428571426717,
+  "cost_in_r": 0.19,
+  "win_rate_hold": 0.409,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 1716,
+   "avg": -0.2008,
+   "t": -6.76,
+   "p": 0.9999999999933283
+  },
+  "hold": {
+   "n": 1122,
+   "avg": -0.1893,
+   "t": -5.05,
+   "p": 0.9999997833184288
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0169,
+  "disc_gross_avg": 0.0307,
+  "hold_halves": [
+   -0.1808,
+   -0.1977
+  ],
+  "median_risk": 19.20100000000093,
+  "cost_in_r": 0.156,
+  "win_rate_hold": 0.406,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 1668,
+   "avg": -0.1952,
+   "t": -4.91,
+   "p": 0.999999538703418
+  },
+  "hold": {
+   "n": 1087,
+   "avg": -0.1299,
+   "t": -2.55,
+   "p": 0.9946695060068425
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.042,
+  "disc_gross_avg": 0.0373,
+  "hold_halves": [
+   -0.1187,
+   -0.1412
+  ],
+  "median_risk": 19.190914285718463,
+  "cost_in_r": 0.156,
+  "win_rate_hold": 0.31,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 4239,
+   "avg": -0.4715,
+   "t": -3.75,
+   "p": 0.9999101055238658
+  },
+  "hold": {
+   "n": 2835,
+   "avg": -1.1223,
+   "t": -2.22,
+   "p": 0.9867559365114231
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.4537,
+   "hold_avg": -1.1012
+  },
+  "hold_gross_avg": 0.0021,
+  "disc_gross_avg": 0.217,
+  "hold_halves": [
+   -1.0019,
+   -1.2368
+  ],
+  "median_risk": 13.912500000002183,
+  "cost_in_r": 0.216,
+  "win_rate_hold": 0.228,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 5220,
+   "avg": -0.6661,
+   "t": -12.69,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 3483,
+   "avg": -1.0316,
+   "t": -2.53,
+   "p": 0.9942915117580704
+  },
+  "p1_optimistic": {
+   "disc_avg": -0.6754,
+   "hold_avg": -0.9491
+  },
+  "hold_gross_avg": -0.0757,
+  "disc_gross_avg": -0.0493,
+  "hold_halves": [
+   -0.9862,
+   -1.0752
+  ],
+  "median_risk": 14.327371428567858,
+  "cost_in_r": 0.209,
+  "win_rate_hold": 0.372,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 2539,
+   "avg": -0.0919,
+   "t": -4.28,
+   "p": 0.999990827617168
+  },
+  "hold": {
+   "n": 1712,
+   "avg": -0.1087,
+   "t": -4.27,
+   "p": 0.9999903780291166
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0214,
+  "disc_gross_avg": 0.0212,
+  "hold_halves": [
+   -0.1061,
+   -0.1111
+  ],
+  "median_risk": 38.338857142858615,
+  "cost_in_r": 0.078,
+  "win_rate_hold": 0.506,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 2172,
+   "avg": -0.0758,
+   "t": -2.93,
+   "p": 0.9982959148056658
+  },
+  "hold": {
+   "n": 1504,
+   "avg": -0.0965,
+   "t": -3.13,
+   "p": 0.9991327127806744
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.01,
+  "disc_gross_avg": 0.0356,
+  "hold_halves": [
+   -0.1181,
+   -0.0758
+  ],
+  "median_risk": 38.55572857142761,
+  "cost_in_r": 0.078,
+  "win_rate_hold": 0.408,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 312,
+   "avg": -0.1501,
+   "t": -2.25,
+   "p": 0.9877467863099015
+  },
+  "hold": {
+   "n": 200,
+   "avg": -0.2923,
+   "t": -3.49,
+   "p": 0.9997592140109104
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.2199,
+  "disc_gross_avg": -0.0601,
+  "hold_halves": [
+   -0.2613,
+   -0.3193
+  ],
+  "median_risk": 46.21964285714057,
+  "cost_in_r": 0.065,
+  "win_rate_hold": 0.33,
+  "pass": false
+ },
+ {
+  "market": "US30",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 311,
+   "avg": -0.1875,
+   "t": -2.21,
+   "p": 0.9863346329982685
+  },
+  "hold": {
+   "n": 197,
+   "avg": -0.244,
+   "t": -2.2,
+   "p": 0.9859196169882356
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.1712,
+  "disc_gross_avg": -0.0974,
+  "hold_halves": [
+   -0.3583,
+   -0.1479
+  ],
+  "median_risk": 46.18167142857419,
+  "cost_in_r": 0.065,
+  "win_rate_hold": 0.259,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 22185,
+   "avg": -73080727.7063,
+   "t": -1.73,
+   "p": 0.9583746991843357
+  },
+  "hold": {
+   "n": 15190,
+   "avg": -4.0767,
+   "t": -15.1,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -47257082.3723,
+   "hold_avg": -3.9998
+  },
+  "hold_gross_avg": 0.2129,
+  "disc_gross_avg": 0.201,
+  "hold_halves": [
+   -4.0915,
+   -4.0621
+  ],
+  "median_risk": 8.135714285706364e-05,
+  "cost_in_r": 1.475,
+  "win_rate_hold": 0.2,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 26424,
+   "avg": -61356946.7065,
+   "t": -1.73,
+   "p": 0.9583735856801067
+  },
+  "hold": {
+   "n": 18140,
+   "avg": -4.0978,
+   "t": -18.16,
+   "p": 1.0
+  },
+  "p1_optimistic": {
+   "disc_avg": -35366272.0916,
+   "hold_avg": -3.7714
+  },
+  "hold_gross_avg": -0.1061,
+  "disc_gross_avg": -0.1252,
+  "hold_halves": [
+   -4.2001,
+   -3.9974
+  ],
+  "median_risk": 8.357142857140509e-05,
+  "cost_in_r": 1.436,
+  "win_rate_hold": 0.164,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 13100,
+   "avg": -0.6429,
+   "t": -61.29,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 8963,
+   "avg": -0.8198,
+   "t": -63.49,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.002,
+  "disc_gross_avg": 0.0094,
+  "hold_halves": [
+   -0.7305,
+   -0.9093
+  ],
+  "median_risk": 0.00020771428571420003,
+  "cost_in_r": 0.578,
+  "win_rate_hold": 0.265,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 11429,
+   "avg": -0.636,
+   "t": -52.36,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 7768,
+   "avg": -0.7978,
+   "t": -52.23,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": 0.0007,
+  "disc_gross_avg": -0.0076,
+  "hold_halves": [
+   -0.7172,
+   -0.8783
+  ],
+  "median_risk": 0.0002142142857142204,
+  "cost_in_r": 0.56,
+  "win_rate_hold": 0.357,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 2170,
+   "avg": -0.5476,
+   "t": -19.5,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 1443,
+   "avg": -0.6792,
+   "t": -19.04,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0205,
+  "disc_gross_avg": -0.039,
+  "hold_halves": [
+   -0.6364,
+   -0.7237
+  ],
+  "median_risk": 0.0002626428571428363,
+  "cost_in_r": 0.457,
+  "win_rate_hold": 0.376,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M1",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 2106,
+   "avg": -0.5491,
+   "t": -15.05,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 1403,
+   "avg": -0.6842,
+   "t": -14.42,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0185,
+  "disc_gross_avg": -0.0356,
+  "hold_halves": [
+   -0.638,
+   -0.7325
+  ],
+  "median_risk": 0.0002624285714283303,
+  "cost_in_r": 0.457,
+  "win_rate_hold": 0.287,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "weak",
+  "disc": {
+   "n": 4573,
+   "avg": -2.0147,
+   "t": -4.62,
+   "p": 0.9999980715155351
+  },
+  "hold": {
+   "n": 3086,
+   "avg": -2.5408,
+   "t": -3.94,
+   "p": 0.9999594438372487
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.9962,
+   "hold_avg": -2.5147
+  },
+  "hold_gross_avg": 0.1249,
+  "disc_gross_avg": 0.0476,
+  "hold_halves": [
+   -2.7271,
+   -2.3562
+  ],
+  "median_risk": 0.00019464285714287932,
+  "cost_in_r": 0.617,
+  "win_rate_hold": 0.223,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P1",
+  "exit": "1.5R",
+  "disc": {
+   "n": 5695,
+   "avg": -1.8939,
+   "t": -5.43,
+   "p": 0.9999999722104985
+  },
+  "hold": {
+   "n": 3863,
+   "avg": -2.4242,
+   "t": -4.74,
+   "p": 0.9999989562794237
+  },
+  "p1_optimistic": {
+   "disc_avg": -1.8288,
+   "hold_avg": -2.3401
+  },
+  "hold_gross_avg": -0.0524,
+  "disc_gross_avg": -0.0403,
+  "hold_halves": [
+   -2.4766,
+   -2.3732
+  ],
+  "median_risk": 0.00019807142857142246,
+  "cost_in_r": 0.606,
+  "win_rate_hold": 0.329,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "weak",
+  "disc": {
+   "n": 2715,
+   "avg": -0.2575,
+   "t": -12.17,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 1796,
+   "avg": -0.3501,
+   "t": -13.56,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0296,
+  "disc_gross_avg": -0.0003,
+  "hold_halves": [
+   -0.3107,
+   -0.3914
+  ],
+  "median_risk": 0.0005055714285715496,
+  "cost_in_r": 0.237,
+  "win_rate_hold": 0.413,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P2",
+  "exit": "1.5R",
+  "disc": {
+   "n": 2275,
+   "avg": -0.2935,
+   "t": -11.51,
+   "p": 1.0
+  },
+  "hold": {
+   "n": 1546,
+   "avg": -0.3411,
+   "t": -10.75,
+   "p": 1.0
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0198,
+  "disc_gross_avg": -0.0409,
+  "hold_halves": [
+   -0.2938,
+   -0.3886
+  ],
+  "median_risk": 0.0005097857142855045,
+  "cost_in_r": 0.235,
+  "win_rate_hold": 0.396,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "1.5R",
+  "disc": {
+   "n": 336,
+   "avg": -0.1463,
+   "t": -2.22,
+   "p": 0.9866537853272774
+  },
+  "hold": {
+   "n": 276,
+   "avg": -0.3081,
+   "t": -3.91,
+   "p": 0.9999536973849783
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.0349,
+  "disc_gross_avg": 0.0623,
+  "hold_halves": [
+   -0.3174,
+   -0.2995
+  ],
+  "median_risk": 0.0005988214285713722,
+  "cost_in_r": 0.2,
+  "win_rate_hold": 0.406,
+  "pass": false
+ },
+ {
+  "market": "EURUSD",
+  "tf": "M5",
+  "setup": "P3",
+  "exit": "3R",
+  "disc": {
+   "n": 334,
+   "avg": -0.1606,
+   "t": -1.84,
+   "p": 0.9671255564066106
+  },
+  "hold": {
+   "n": 268,
+   "avg": -0.37,
+   "t": -3.67,
+   "p": 0.9998790819874418
+  },
+  "p1_optimistic": null,
+  "hold_gross_avg": -0.1,
+  "disc_gross_avg": 0.0476,
+  "hold_halves": [
+   -0.4392,
+   -0.3059
+  ],
+  "median_risk": 0.0006051071428571086,
+  "cost_in_r": 0.198,
+  "win_rate_hold": 0.269,
+  "pass": false
+ }
+]

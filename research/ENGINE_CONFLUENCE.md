@@ -68,3 +68,21 @@ hold-out = last 40%, used once.
 
 Every cell is reported, pass or fail. A pass goes to Bradley as a proposal for shadow mode;
 nothing trades live without his switch.
+
+## Results for the scalp and intraday cells (run 8 Dec 2026, 1-minute data)
+
+**H2, H3 and H4 fail in every cell; no trading rule passes.** Full numbers:
+`research/engine_confluence_results.json`.
+
+* **H1 passes in 10 of the 40 scalp/intraday cells**: on the 1-minute and 5-minute charts of
+  gold, bitcoin, US30 and EURUSD (and gold and bitcoin 15-minute break-with-trend), trades
+  taken with more of the desk's readings agreeing did better in the hold-out (Spearman
+  0.05-0.27, p < 0.001). So the desk's agreement does carry some information on the fast charts.
+* It is not enough to pay the spread. The desk's top grade (desk7 >= 6) lost or was flat almost
+  everywhere, and the extended count (ext13 >= 10) was positive in the hold-out only on gold
+  15-minute (+0.41R, 57 trades, p 0.012) and bitcoin 15-minute (+0.39R, 71 trades, p 0.005),
+  both above the p < 0.001 bar and both negative or flat in discovery.
+* H4: the learned weighting did not beat the plain vote count on any horizon (scalp -0.115R vs
+  -0.107R; intraday -0.175R vs +0.031R).
+* Before costs, scalp entries make about 0 to +0.05R; after the spread every 1-minute cell
+  loses (-0.06R to -0.68R).
