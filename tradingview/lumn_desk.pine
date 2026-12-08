@@ -35,6 +35,11 @@
 // the daily), which keeps every timeframe inside the free plan's calculation time limit
 indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 3000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
 
+// Drawings placed by candle number cannot start more than max_bars_back (1,000) candles back; on
+// the 1-minute chart a week's open or an old swing can be further than that, which stopped the
+// script with a runtime error. Their left ends are pulled in to the furthest candle allowed.
+bx(int x) => na(x) ? x : math.max(x, bar_index - 990)
+
 // ---------------------------------------------------------------- colours (Bradley's chart)
 BLUE   = #2962FF
 RED    = #F23645
@@ -375,7 +380,7 @@ if array.size(gapBoxes) > 0
             bool inverted = d == 1 ? close < box.get_bottom(g) : close > box.get_top(g)
             if gone and inverted and showIfvg
                 int nd = -d
-                array.push(ifvgBoxes, box.new(box.get_left(g), box.get_top(g), bar_index, box.get_bottom(g), border_color = fvgW == 0 ? CLEAR : nd == 1 ? fvgBullLn : fvgBearLn, border_width = math.max(fvgW, 1), border_style = lineStyle(fvgStyle), bgcolor = nd == 1 ? ifvgBull : ifvgBear, text = gapText ? "IFVG" : "", text_color = nd == 1 ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_right, text_formatting = TFMT))
+                array.push(ifvgBoxes, box.new(bx(box.get_left(g)), box.get_top(g), bar_index, box.get_bottom(g), border_color = fvgW == 0 ? CLEAR : nd == 1 ? fvgBullLn : fvgBearLn, border_width = math.max(fvgW, 1), border_style = lineStyle(fvgStyle), bgcolor = nd == 1 ? ifvgBull : ifvgBear, text = gapText ? "IFVG" : "", text_color = nd == 1 ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_right, text_formatting = TFMT))
                 array.push(ifvgDir, nd)
                 array.push(ifvgTouch, false)
                 ifvgMade := true
@@ -422,8 +427,8 @@ if showGaps and bar_index >= 2 and not na(atr14)
 var obBull = array.new_box()
 var obBear = array.new_box()
 addOb(array<box> list, int at, bool bull) =>
-    int back = bar_index - at
-    array.push(list, box.new(at, high[back], bar_index, low[back], border_color = obBorder and obW > 0 ? (bull ? obBullLn : obBearLn) : CLEAR, border_width = math.max(obW, 1), border_style = lineStyle(obStyle), bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? obBullLn : obBearLn, text_size = textSize(obSz), text_halign = text.align_right, text_formatting = TFMT))
+    int back = bar_index - bx(at)
+    array.push(list, box.new(bx(at), high[back], bar_index, low[back], border_color = obBorder and obW > 0 ? (bull ? obBullLn : obBearLn) : CLEAR, border_width = math.max(obW, 1), border_style = lineStyle(obStyle), bgcolor = bull ? obBullCol : obBearCol, text = "OB", text_color = bull ? obBullLn : obBearLn, text_size = textSize(obSz), text_halign = text.align_right, text_formatting = TFMT))
     if array.size(list) > keepOb
         box.delete(array.shift(list))
 // an order block is spent once a candle closes through its far side
@@ -480,8 +485,8 @@ if not na(eqlP) and low < eqlP
 
 addEq(int x1, float p1, int x2, float p2, string txt) =>
     if showEq
-        array.push(eqLines, line.new(x1, p1, x2, p2, color = eqCol, width = eqW, style = lineStyle(eqStyle)))
-        array.push(eqLabels, label.new(math.round((x1 + x2) / 2.0), freeY(math.round((x1 + x2) / 2.0), p2, txt == "EQH"), txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = textSize(eqSz), text_formatting = TFMT))
+        array.push(eqLines, line.new(bx(x1), p1, bx(x2), p2, color = eqCol, width = eqW, style = lineStyle(eqStyle)))
+        array.push(eqLabels, label.new(bx(math.round((x1 + x2) / 2.0)), freeY(bx(math.round((x1 + x2) / 2.0)), p2, txt == "EQH"), txt, style = txt == "EQH" ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = eqCol, size = textSize(eqSz), text_formatting = TFMT))
         if array.size(eqLines) > 6
             line.delete(array.shift(eqLines))
             label.delete(array.shift(eqLabels))
@@ -510,8 +515,8 @@ addBreak(int x1, float price, string kind, bool up) =>
     if showSmc
         bool ch = kind == "CHoCH"
         color c = ch ? (chochByDir ? (up ? bullCol : bearCol) : chochCol) : bosCol
-        array.push(breakLines, line.new(x1, price, bar_index, price, color = c, width = ch ? chochW : bosW, style = lineStyle(ch ? chochStyle : bosStyle)))
-        array.push(breakLabels, label.new(math.round((x1 + bar_index) / 2.0), freeY(math.round((x1 + bar_index) / 2.0), price, up), kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(ch ? chochSz : bosSz), text_formatting = TFMT))
+        array.push(breakLines, line.new(bx(x1), price, bar_index, price, color = c, width = ch ? chochW : bosW, style = lineStyle(ch ? chochStyle : bosStyle)))
+        array.push(breakLabels, label.new(bx(math.round((x1 + bar_index) / 2.0)), freeY(bx(math.round((x1 + bar_index) / 2.0)), price, up), kind, style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = textSize(ch ? chochSz : bosSz), text_formatting = TFMT))
         if array.size(breakLines) > history
             line.delete(array.shift(breakLines))
             label.delete(array.shift(breakLabels))
@@ -1211,7 +1216,7 @@ cellAt(int c, int r, string t, color fg, color bg = na, string align = text.alig
 // price is in its hover note, so the titles stay small)
 storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> lb, array<label> right) =>
     if not na(y)
-        array.push(ls, line.new(x1, y, bar_index, y, color = c, style = line.style_dotted))
+        array.push(ls, line.new(bx(x1), y, bar_index, y, color = c, style = line.style_dotted))
         label t = label.new(bar_index + 3, y, "   " + name, style = label.style_label_left, color = CLEAR, textcolor = c, size = textSize(pdSz), text_formatting = TFMT, tooltip = name + " " + str.tostring(y, "#,##0.00"))
         array.push(lb, t)
         array.push(right, t)
@@ -1281,14 +1286,14 @@ if barstate.islast
     f50L := na
     if dir != 0
         if showRange
-            hiLine := line.new(hs, sH, bar_index, sH, color = rangeCol, width = rangeW)
-            loLine := line.new(ls, sL, bar_index, sL, color = rangeCol, width = rangeW)
+            hiLine := line.new(bx(hs), sH, bar_index, sH, color = rangeCol, width = rangeW)
+            loLine := line.new(bx(ls), sL, bar_index, sL, color = rangeCol, width = rangeW)
             // the extreme that made the last break is protected (strong); the other one is the
             // leg's target (weak), where resting stops are most likely to be taken next
             label.delete(hiT)
             label.delete(loT)
-            hiT := label.new(hs, sH, dir == 2 ? "Weak high" : "Strong high", style = label.style_label_lower_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 2 ? "The leg's target: the high a bullish structure is expected to take out" : "Protected: a close above it changes the structure")
-            loT := label.new(ls, sL, dir == 1 ? "Weak low" : "Strong low", style = label.style_label_upper_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 1 ? "The leg's target: the low a bearish structure is expected to take out" : "Protected: a close below it changes the structure")
+            hiT := label.new(bx(hs), sH, dir == 2 ? "Weak high" : "Strong high", style = label.style_label_lower_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 2 ? "The leg's target: the high a bullish structure is expected to take out" : "Protected: a close above it changes the structure")
+            loT := label.new(bx(ls), sL, dir == 1 ? "Weak low" : "Strong low", style = label.style_label_upper_left, color = CLEAR, textcolor = rangeCol, size = size.tiny, text_formatting = TFMT, tooltip = dir == 1 ? "The leg's target: the low a bearish structure is expected to take out" : "Protected: a close below it changes the structure")
         float rng = math.abs(sH - sL)
         int fromBar = dir == 1 ? hs : ls
         float p618 = dir == 1 ? sH - (rng - rng * 0.618) : sL + (rng - rng * 0.618)
@@ -1297,11 +1302,11 @@ if barstate.islast
         // for both tags to fit, the 50% tag moves further right so neither covers the other
         bool tight = not na(atr14) and math.abs(p618 - p50) < 0.6 * atr14
         if showFib618
-            f618 := line.new(fromBar, p618, bar_index + 2, p618, color = fibCol, width = fib618W, style = lineStyle(fibStyle))
+            f618 := line.new(bx(fromBar), p618, bar_index + 2, p618, color = fibCol, width = fib618W, style = lineStyle(fibStyle))
             f618L := label.new(bar_index + 2, p618, "61.8%   " + str.tostring(p618, "#,##0.00"), style = label.style_label_left, color = fibTags ? fibCol : CLEAR, textcolor = fibTags ? PANEL : fibCol, size = textSize(fibTagSz), text_formatting = text.format_bold)
         if showFib50
             int x50 = showFib618 and tight ? bar_index + 22 : bar_index + 2
-            f50 := line.new(fromBar, p50, x50, p50, color = fibCol, width = fib618W, style = lineStyle(fibStyle))
+            f50 := line.new(bx(fromBar), p50, x50, p50, color = fibCol, width = fib618W, style = lineStyle(fibStyle))
             f50L := label.new(x50, p50, "50%   " + str.tostring(p50, "#,##0.00"), style = label.style_label_left, color = fibTags ? fibCol : CLEAR, textcolor = fibTags ? PANEL : fibCol, size = textSize(fibTagSz), text_formatting = text.format_bold)
 
     // previous day high and low
@@ -1343,7 +1348,7 @@ if barstate.islast
         storyLevel(wx, pwl, "PWL", stCol, stLines, stLabels, rightStory)
         if withMo
             if shareT
-                array.push(stLines, line.new(nz(mAt, wx), mOpen, bar_index, mOpen, color = stCol, style = line.style_dotted))
+                array.push(stLines, line.new(bx(nz(mAt, wx)), mOpen, bar_index, mOpen, color = stCol, style = line.style_dotted))
             else
                 storyLevel(nz(mAt, wx), mOpen, "MO", stCol, stLines, stLabels, rightStory)
     // the measured move: the next leg equal to the last one, from the pullback's extreme
@@ -1356,7 +1361,7 @@ if barstate.islast
         if not na(cx) and bar_index - cx < 990
             array.push(stLabels, label.new(cx, dir == 2 ? high[bar_index - cx] : low[bar_index - cx], (dir == 2 ? "H" : "L") + str.tostring(cntNow), style = dir == 2 ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = stCol, size = size.tiny))
     if showSweep and swTxt != "" and bar_index - swAt <= 50
-        array.push(stLabels, label.new(swAt, swPx, swShort, style = swHigh ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = stCol, size = size.tiny))
+        array.push(stLabels, label.new(bx(swAt), swPx, swShort, style = swHigh ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = stCol, size = size.tiny))
     // RSI divergence at the latest confirmed swing highs and lows
     if not na(prevHp) and not na(swHp) and bar_index - prevHi < 990
         float r1 = rsiV[bar_index - prevHi]
@@ -1368,11 +1373,11 @@ if barstate.islast
         dvL := swLp < prevLp and r2 > r1 ? "Bullish divergence" : swLp > prevLp and r2 < r1 ? "Hidden bullish divergence" : ""
     if showDiv
         if dvH != ""
-            array.push(stLines, line.new(prevHi, prevHp, swHi, swHp, color = color.new(bearCol, 35), style = line.style_dotted))
-            array.push(stLabels, label.new(swHi, swHp, str.contains(dvH, "Hidden") ? "hidden div" : "div", style = label.style_label_down, color = CLEAR, textcolor = color.new(bearCol, 20), size = size.tiny))
+            array.push(stLines, line.new(bx(prevHi), prevHp, bx(swHi), swHp, color = color.new(bearCol, 35), style = line.style_dotted))
+            array.push(stLabels, label.new(bx(swHi), swHp, str.contains(dvH, "Hidden") ? "hidden div" : "div", style = label.style_label_down, color = CLEAR, textcolor = color.new(bearCol, 20), size = size.tiny))
         if dvL != ""
-            array.push(stLines, line.new(prevLi, prevLp, swLi, swLp, color = color.new(bullCol, 35), style = line.style_dotted))
-            array.push(stLabels, label.new(swLi, swLp, str.contains(dvL, "Hidden") ? "hidden div" : "div", style = label.style_label_up, color = CLEAR, textcolor = color.new(bullCol, 20), size = size.tiny))
+            array.push(stLines, line.new(bx(prevLi), prevLp, bx(swLi), swLp, color = color.new(bullCol, 35), style = line.style_dotted))
+            array.push(stLabels, label.new(bx(swLi), swLp, str.contains(dvL, "Hidden") ? "hidden div" : "div", style = label.style_label_up, color = CLEAR, textcolor = color.new(bullCol, 20), size = size.tiny))
 
     // the nearest untaken pools of stops above and below, for the liquidity row
     bool pdhOpen = not na(pdh) and (not timeframe.isintraday or nz(sesHi) < pdh)
@@ -1414,7 +1419,9 @@ if barstate.islast
         cap := up ? math.min(cap, wTop) : math.max(cap, wBot)
         bool  broke = up ? sesHi > edge : sesLo < edge
         int   tf  = timeframe.in_seconds() * 1000
-        int   t1  = dcT
+        // no further back than the drawings' 990-candle reach (a call made early in the day can be
+        // more than that on the 1-minute chart)
+        int   t1  = math.max(dcT, time[math.min(990, bar_index)])
         int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), time + tf)
         color c   = up ? bullCol : bearCol
         // 70% see-through at a 50% chance, down to 50% at 90% or more
