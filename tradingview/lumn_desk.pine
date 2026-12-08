@@ -1528,10 +1528,14 @@ if barstate.islast
         // the title says what the box is: before the break, the chance today's high (low) breaks;
         // after it, that it has, and the box becomes the map of where the move usually stops
         string pct   = str.tostring(math.round(dcP * 100)) + "%"
-        string title = broke ? (up ? "▲ New high made · " : "▼ New low made · ") + pct + " call" : (up ? "▲ " + pct + " chance today's high breaks" : "▼ " + pct + " chance today's low breaks")
-        array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr), text = title, text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+        string title = broke ? (up ? "▲ New high made · " : "▼ New low made · ") + pct + " call" : (up ? "▲ " + pct + " chance of a new high today" : "▼ " + pct + " chance of a new low today")
+        array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr)))
         array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2, style = broke ? line.style_dashed : line.style_solid))
         string why = "From " + RM_NAME + "'s own history: on days like today at the moment of the call, " + pct + " went on to make a new " + (up ? "high" : "low") + ". Of those that did, half stopped by the thin line and 8 in 10 by the dotted edge. Checked on years the table never saw."
+        // the zone's title sits beside price at its edge, with the other titles, so the layout keeps it clear
+        label lt = label.new(bar_index + 3, edge, "   " + title, style = label.style_label_left, color = CLEAR, textcolor = up ? fvgBullLn : fvgBearLn, size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
+        array.push(stLabels, lt)
+        array.push(rightStory, lt)
         if up ? (mid < cap) : (mid > cap)
             array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
             label lm = label.new(bar_index + 3, mid, "   half stop", style = label.style_label_left, color = CLEAR, textcolor = color.new(c, 20), size = textSize(pdSz), text_formatting = TFMT, tooltip = why)
