@@ -25,7 +25,7 @@
 //     describes the chart; it is not a trade signal.
 //   * The stack: the daily direction and side of the daily range, the 4-hour direction and the
 //     chart's own, in one panel row; the structure's protected (strong) and target (weak) extremes.
-//   * Today's reach: the side of today's range still likely to break before the day ends, and how far
+//   * Today's reach: one call a day, frozen once made: the side of today's range likely to break, and how far
 //     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
 //     on the last candle only, to stay inside the free plan's time limit.
 // Colours follow Bradley's own TradingView settings.
@@ -180,7 +180,7 @@ showMm     = input.bool(true, "Measured move (MM)", group = G_STY, display = dis
 showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)", group = G_STY, display = display.none)
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
-showDay    = input.bool(true, "Today's reach: where price is likely to get to before the day ends", group = G_STY, tooltip = "The side of today's range still likely to break, from today's high (or low) to where 8 in 10 such days stopped, ending at the day's close. The title is the chance of a new high (low) today; the line inside is where half of breakouts stopped. Tested on hourly gold and bitcoin it never saw (research/DESK_DAYMAP.md).", display = display.none)
+showDay    = input.bool(true, "Today's reach: where price is likely to get to before the day ends", group = G_STY, tooltip = "One call per day, made once one side of today's range is clearly the likelier to break (checked every sixth of the day), then frozen until the day ends: it never changes side. From today's high (or low) at the moment of the call to where 8 in 10 such days stopped. The title is the chance of a new high (low); the line inside is where half of breakouts stopped; the edge turns dashed once broken. No box means no clear call yet. Tested on hourly gold and bitcoin it never saw (research/desk_reach_lock.py).", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(true, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -920,6 +920,37 @@ var int sesStartT = na
 if newSes
     sesStartT := time
 
+// One call per day, held until the day ends. The table is read only on the first candle of each
+// sixth of the day, from the second sixth on; the first time one side's chance of a new high (low)
+// is at least 60% and at least 40 points ahead of the other side's, the side, today's high (low) at
+// that moment, the median stop and the 80% cap are frozen. Re-reading on every candle changed the
+// side about 3 times a day; frozen, it never changes. Held out (research/desk_reach_lock.py): a
+// call on about 80% of days, the called side broke 87% (gold) and 83% (bitcoin) of the time against
+// 81% stated, and the other side broke on only about 35% of called days.
+var int   dcSide = 0
+var float dcP    = na
+var float dcEdge = na
+var float dcMid  = na
+var float dcCap  = na
+var int   dcT    = na
+if newSes
+    dcSide := 0
+if showDay and timeframe.isintraday and dcSide == 0 and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi) and sesHi > sesLo
+    int six = math.min(int(math.max((time - sesStartT) / 86400000.0, 0.0) * 6), 5)
+    if six >= 1 and six != math.min(int(math.max((nz(time[1], time) - sesStartT) / 86400000.0, 0.0) * 6), 5)
+        int   ix  = six * 18 + math.min(int((sesHi - sesLo) / adr * 4), 5) * 3 + math.min(int(math.max((close - sesLo) / (sesHi - sesLo), 0.0) * 3), 2)
+        float pUp = 1 - array.get(DM_PUP, ix)
+        float pDn = 1 - array.get(DM_PDN, ix)
+        bool  up  = pUp >= pDn
+        float p   = up ? pUp : pDn
+        if p >= 0.6 and p - (up ? pDn : pUp) >= 0.4
+            dcSide := up ? 1 : -1
+            dcP    := p
+            dcEdge := up ? sesHi : sesLo
+            dcMid  := up ? sesHi + array.get(DM_U50, ix) * adr : sesLo - array.get(DM_D50, ix) * adr
+            dcCap  := up ? sesHi + array.get(DM_U80, ix) * adr : sesLo - array.get(DM_D80, ix) * adr
+            dcT    := time
+
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
 [wOpen, pwh, pwl] = request.security(syminfo.tickerid, "W", [open, high[1], low[1]], lookahead = barmerge.lookahead_on)
@@ -1365,40 +1396,34 @@ if barstate.islast
         lqDnN := "Structure low"
         lqDnP := sL
 
-    // today's reach: the side of today's range still likely to break, drawn like a fair value gap
-    // from the next candle to the day's close: a solid edge at today's high (low), a thin line where
-    // half of breakouts stopped, a dotted edge where 8 in 10 stopped, and the chance as the title.
-    // Only the last candle's reading is used, so nothing is worked out on earlier candles.
+    // today's reach: the day's one call (made and frozen above), drawn like a fair value gap from
+    // the candle the call was made on to the day's close: a solid edge at today's high (low) at that
+    // moment, dashed once price has broken it, a thin line where half of breakouts stopped, a dotted
+    // edge where 8 in 10 stopped, and the chance as the title. No call yet: nothing is drawn.
     for b in dayBoxes
         box.delete(b)
     array.clear(dayBoxes)
-    if showDay and timeframe.isintraday and not na(sesStartT) and not na(adr) and adr > 0 and not na(sesHi) and sesHi > sesLo
-        float fr = math.min(math.max((time - sesStartT) / 86400000.0, 0.0), 0.999)
-        float pos = (close - sesLo) / (sesHi - sesLo)
-        int ix = math.min(int(fr * 6), 5) * 18 + math.min(int((sesHi - sesLo) / adr * 4), 5) * 3 + math.min(int(math.max(pos, 0.0) * 3), 2)
-        float pUp = 1 - array.get(DM_PUP, ix)
-        float pDn = 1 - array.get(DM_PDN, ix)
-        bool  up  = pUp >= pDn
-        float p   = up ? pUp : pDn
-        if p >= 0.5
-            float edge = up ? sesHi : sesLo
-            float mid  = up ? sesHi + array.get(DM_U50, ix) * adr : sesLo - array.get(DM_D50, ix) * adr
-            float cap  = up ? sesHi + array.get(DM_U80, ix) * adr : sesLo - array.get(DM_D80, ix) * adr
-            // kept inside the recent price window so the chart never has to zoom out
-            float wTop = hi300 + 0.25 * (hi300 - lo300)
-            float wBot = lo300 - 0.25 * (hi300 - lo300)
-            cap := up ? math.min(cap, wTop) : math.max(cap, wBot)
-            int   tf  = timeframe.in_seconds() * 1000
-            int   t1  = time + tf
-            int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), t1 + tf)
-            color c   = up ? bullCol : bearCol
-            // 70% see-through at a 50% chance, down to 50% at 90% or more
-            float tr  = 70 - 20 * math.max(0.0, math.min(1.0, (p - 0.5) / 0.4))
-            array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr), text = (up ? "▲ " : "▼ ") + str.tostring(math.round(p * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
-            array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2))
-            if up ? (mid < cap) : (mid > cap)
-                array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
-            array.push(stLines, line.new(t1, cap, t2, cap, xloc = xloc.bar_time, color = color.new(c, 35), style = line.style_dotted))
+    if showDay and timeframe.isintraday and dcSide != 0 and not na(sesStartT)
+        bool  up   = dcSide == 1
+        float edge = dcEdge
+        float mid  = dcMid
+        float cap  = dcCap
+        // kept inside the recent price window so the chart never has to zoom out
+        float wTop = hi300 + 0.25 * (hi300 - lo300)
+        float wBot = lo300 - 0.25 * (hi300 - lo300)
+        cap := up ? math.min(cap, wTop) : math.max(cap, wBot)
+        bool  broke = up ? sesHi > edge : sesLo < edge
+        int   tf  = timeframe.in_seconds() * 1000
+        int   t1  = dcT
+        int   t2  = math.max(nz(time_close("D"), sesStartT + 86400000), time + tf)
+        color c   = up ? bullCol : bearCol
+        // 70% see-through at a 50% chance, down to 50% at 90% or more
+        float tr  = 70 - 20 * math.max(0.0, math.min(1.0, (dcP - 0.5) / 0.4))
+        array.push(dayBoxes, box.new(t1, math.max(edge, cap), t2, math.min(edge, cap), xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(up ? gapBull : gapBear, tr), text = (up ? "▲ " : "▼ ") + str.tostring(math.round(dcP * 100)) + "%", text_color = up ? fvgBullLn : fvgBearLn, text_size = textSize(fvgSz), text_halign = text.align_left, text_valign = text.align_center, text_formatting = TFMT))
+        array.push(stLines, line.new(t1, edge, t2, edge, xloc = xloc.bar_time, color = c, width = 2, style = broke ? line.style_dashed : line.style_solid))
+        if up ? (mid < cap) : (mid > cap)
+            array.push(stLines, line.new(t1, mid, t2, mid, xloc = xloc.bar_time, color = color.new(c, 10)))
+        array.push(stLines, line.new(t1, cap, t2, cap, xloc = xloc.bar_time, color = color.new(c, 35), style = line.style_dotted))
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
