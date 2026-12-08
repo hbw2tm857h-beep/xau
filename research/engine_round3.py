@@ -23,11 +23,13 @@ NON_CRYPTO = [m for m in H.MARKETS if m not in ("BTCUSD", "ETHUSD")]
 
 
 # ---------------------------------------------------------------- VIX
-def vix() -> pd.DataFrame:
-    """Daily VIX family indexed by the time each close may be used: 22:00 UTC on its date."""
+def vix(raw: dict | None = None) -> pd.DataFrame:
+    """Daily VIX family indexed by the time each close may be used: 22:00 UTC on its date.
+    raw: optional {"VIX": DataFrame, "VIX3M": DataFrame} in Cboe's CSV layout (live feed);
+    otherwise the copies in data/vix/."""
     out = None
     for name in ("VIX", "VIX3M"):
-        d = pd.read_csv(os.path.join(ROOT, "data", "vix", f"{name}.csv"))
+        d = raw[name].copy() if raw else pd.read_csv(os.path.join(ROOT, "data", "vix", f"{name}.csv"))
         d["date"] = pd.to_datetime(d["DATE"], format="%m/%d/%Y")
         s = d.set_index("date")["CLOSE"].rename(name.lower())
         out = s.to_frame() if out is None else out.join(s, how="left")

@@ -15,3 +15,6 @@ data/ict_td/
 bot/.dev.vars
 data/m1/
 .cache/
+
+# shadow-mode paper results (local, regenerated every run)
+data/shadow/

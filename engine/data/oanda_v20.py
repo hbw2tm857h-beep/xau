@@ -9,7 +9,7 @@ Credentials never live in the repo: the token is read from the macOS Keychain
 (service "Lumn OANDA v20 token") or the OANDA_V20_TOKEN environment variable. Only the
 practice host is used unless OANDA_V20_LIVE=1 is set explicitly.
 
-Read-only: this module lists accounts and instruments and streams prices. It has no
+Read-only: this module lists accounts and instruments, reads candles and streams prices. It has no
 order functions.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import time
+import urllib.error
 import urllib.request
 
 PRACTICE = ("https://api-fxpractice.oanda.com", "https://stream-fxpractice.oanda.com")
@@ -62,6 +63,24 @@ def resolve(account_id: str) -> dict:
     """Canonical market -> OANDA instrument, or None when the account cannot trade it."""
     have = instruments(account_id)
     return {m: (i if i in have else None) for m, i in INSTRUMENTS.items()}
+
+
+def candles(name: str, granularity: str = "H1", count: int = 5000, price: str = "B") -> list[dict]:
+    """Completed candles, oldest first: time (unix seconds), open, high, low, close.
+    price "B" = bid, matching the Dukascopy bid history the research used."""
+    key = {"B": "bid", "M": "mid", "A": "ask"}[price]
+    for attempt in range(4):                 # the practice API returns the odd 504; retry
+        try:
+            with _get(f"/v3/instruments/{name}/candles?granularity={granularity}&count={count}&price={price}",
+                      timeout=60) as r:
+                rows = json.load(r)["candles"]
+            break
+        except (urllib.error.URLError, TimeoutError) as e:
+            if (isinstance(e, urllib.error.HTTPError) and e.code < 500) or attempt == 3:
+                raise
+            time.sleep(2 * (attempt + 1))
+    return [{"time": float(c["time"]), **{k: float(c[key][k[0]]) for k in ("open", "high", "low", "close")}}
+            for c in rows if c.get("complete")]
 
 
 def stream(account_id: str, names: list[str]):
