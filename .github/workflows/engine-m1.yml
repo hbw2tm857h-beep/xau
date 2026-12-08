@@ -1,0 +1,43 @@
+name: Engine 1-minute history
+
+# Research data only, for the engine's first round (research/ENGINE_STRONG_SCALP.md).
+# Downloads Dukascopy 1-minute bid candles for the five engine markets, one job per market
+# so each runs from its own runner, two requests at a time (Dukascopy refuses bursts from
+# home connections). The candles are uploaded as a workflow artifact, not committed:
+# they are large and can always be fetched again.
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First day (YYYY-MM-DD)"
+        default: "2024-12-01"
+      end:
+        description: "Day after the last (YYYY-MM-DD)"
+        default: "2026-12-08"
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [XAUUSD, BTCUSD, NAS100, US30, EURUSD]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas
+      - name: Download
+        env:
+          FETCH_WORKERS: "2"
+        run: python research/engine_fetch_m1.py "${{ inputs.start }}" "${{ inputs.end }}" "${{ matrix.market }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m1-${{ matrix.market }}
+          path: data/m1/*.csv.gz
+          retention-days: 30
