@@ -83,15 +83,19 @@ def build(market: str, tf: str) -> pd.DataFrame:
     path = os.path.join(CACHE, f"{market}_{tf}.pkl")
     if os.path.exists(path):
         return pd.read_pickle(path)
-    h1 = _read(FILES[market])
+    out = frame(_read(FILES[market]), tf)
+    out.to_pickle(path)
+    return out
+
+
+def frame(h1: pd.DataFrame, tf: str) -> pd.DataFrame:
+    """OHLC + desk readings + votes + extras from any hourly candles (files or a live feed)."""
     day = resample(h1, "1D", offset="22h")
     sig = h1 if tf == "1h" else resample(h1, tf)
     R = desk(sig, tf, day)
     V = confluence(R).add_prefix("v_")
     out = pd.concat([sig, R, V, _extras(sig, R, day)], axis=1)
-    out = out.loc[:, ~out.columns.duplicated()]
-    out.to_pickle(path)
-    return out
+    return out.loc[:, ~out.columns.duplicated()]
 
 
 def load(market: str, tf: str = "1h") -> pd.DataFrame:
@@ -117,7 +121,8 @@ def simulate(df: pd.DataFrame, side: np.ndarray, market: str, stop_atr: float = 
     target_r x risk (None = no target, exit by time). Exit at the close of the max_bars-th
     candle otherwise. Optional: move the stop to entry once price reaches trail_be_at_r x risk.
     Stop/target touched in the same candle: expected exit from a random walk from the open
-    (no edge on random walks). Costs: one round trip of COST[market] per trade."""
+    (no edge on random walks). Costs: one round trip of COST[market] per trade. A trade still
+    running at the last candle is marked status "open", valued at that candle's close."""
     o, h, l, c = (df[x].to_numpy(float) for x in ("open", "high", "low", "close"))
     atr = df["atr"].to_numpy(float)
     cost = COST[market]
@@ -149,12 +154,15 @@ def simulate(df: pd.DataFrame, side: np.ndarray, market: str, stop_atr: float = 
                 break
             if trail_be_at_r is not None and not moved and ((h[j] - e) * s if s == 1 else (e - l[j])) >= trail_be_at_r * risk:
                 st, moved = e, True
+        status = "closed"
         if px is None:
             j = min(i + max_bars, n - 1)
             px = c[j]
-        rows.append({"t": df.index[i], "side": s, "r": ((px - e) * s - cost) / risk, "r_gross": (px - e) * s / risk})
+            status = "open" if i + max_bars > n - 1 else "closed"
+        rows.append({"t": df.index[i], "side": s, "r": ((px - e) * s - cost) / risk, "r_gross": (px - e) * s / risk,
+                     "entry": e, "stop": e - s * risk, "t_exit": df.index[j], "exit": px, "status": status})
         i = j + 1
-    return pd.DataFrame(rows, columns=["t", "side", "r", "r_gross"])
+    return pd.DataFrame(rows, columns=["t", "side", "r", "r_gross", "entry", "stop", "t_exit", "exit", "status"])
 
 
 def stats(T: pd.DataFrame) -> dict:
