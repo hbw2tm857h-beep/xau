@@ -1353,5 +1353,17 @@
     "r": 0.783,
     "sig_time": "2026-12-07T20:45:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 46428.48,
+    "entry_time": "2026-12-07T00:00:00+00:00",
+    "exit": 47428.06,
+    "exit_time": "2026-12-08T00:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.256,
+    "sig_time": "2026-12-07T00:00:00+00:00",
+    "strategy": "btc_monday"
   }
 ]
