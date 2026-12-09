@@ -198,8 +198,8 @@ flowBull  = input.color(color.new(#2962FF, 100), "Buyers", group = G_FLOW, inlin
 flowBear  = input.color(color.new(#F23645, 100), "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
 
 G_LIQ = "Liquidity ladder: where resting orders likely sit"
-showLiq  = input.bool(true, "Show the liquidity ladder", group = G_LIQ, tooltip = "A sideways profile over the latest candles, like a volume profile, of where orders are likely still resting: buy stops in the three quarters of an ATR above each swing high (sell stops below each swing low), and the range of every rejection wick of at least 0.45 ATR. A pool shrinks as price trades into it and is gone once traded through; its weight halves every 300 candles. The longer and darker the row, the more is likely resting there. The biggest row at least 0.3 ATR above price is the sell wall, the biggest below the buy wall. Checked on 13 markets, 2008-2022 (research/desk_liquidity.py): walls are not barriers. Price that reached a wall broke through it slightly more often than through any level at the same distance, so read a wall as a target that is likely to be run, not as a floor or ceiling.", display = display.none)
-liqWide  = input.int(30, "Ladder width (candles)", minval = 10, maxval = 120, group = G_LIQ, display = display.none)
+showLiq  = input.bool(true, "Show the liquidity ladder", group = G_LIQ, tooltip = "A sideways profile just right of price, like a volume profile, of where orders are likely still resting: buy stops in the three quarters of an ATR above each swing high (sell stops below each swing low), and the range of every rejection wick of at least 0.45 ATR. A pool shrinks as price trades into it and is gone once traded through; its weight halves every 300 candles. The longer and darker the row, the more is likely resting there. The biggest row at least 0.3 ATR above price is the sell wall, the biggest below the buy wall. Checked on 13 markets, 2008-2022 (research/desk_liquidity.py): walls are not barriers. Price that reached a wall broke through it slightly more often than through any level at the same distance, so read a wall as a target that is likely to be run, not as a floor or ceiling.", display = display.none)
+liqWide  = input.int(12, "Ladder width (candles)", minval = 4, maxval = 60, group = G_LIQ, display = display.none)
 liqLight = input.color(color.new(#B2B5BE, 80), "Thin rows", group = G_LIQ, inline = "lq", display = display.none)
 liqDark  = input.color(color.new(#4A4D57, 45), "Thick rows", group = G_LIQ, inline = "lq", tooltip = "Rows are shaded between these two by how much is resting there.", display = display.none)
 
@@ -1352,11 +1352,12 @@ ladderAlert() =>
                 if p >= 0.3 and now and not before
                     alert(syminfo.ticker + " reached " + fmt(y) + " (" + str.tostring(math.round(p * 100)) + "% chance level " + (up ? "above" : "below") + " today's range)", alert.freq_once_per_bar)
 // the liquidity ladder: rows on a fixed price grid over the 300-candle range, each pool's
-// remaining zone spread over the rows it overlaps, smoothed once, drawn leftwards from the last
-// candle like a volume profile and shaded by size; the two walls get a darker edge and a tag
+// remaining zone spread over the rows it overlaps, smoothed once, drawn just right of
+// price past the reach bar, shaded by size; the two walls get a darker
+// edge and a tag that goes through the same title layout as the other titles on the right
 var array<box>   lqBoxes  = array.new_box()
 var array<label> lqLabels = array.new_label()
-drawLiquidity() =>
+drawLiquidity(array<label> right) =>
     while array.size(lqBoxes) > 0
         box.delete(array.pop(lqBoxes))
     while array.size(lqLabels) > 0
@@ -1411,7 +1412,7 @@ drawLiquidity() =>
                     bool  wall = r == upR or r == dnR
                     color c    = color.from_gradient(v / mx, 0.0, 1.0, liqLight, liqDark)
                     float gap  = step * 0.08
-                    array.push(lqBoxes, box.new(bar_index - len, base + (r + 1) * step - gap, bar_index, base + r * step + gap, border_color = wall ? color.new(chart.fg_color, 20) : na, border_width = 1, bgcolor = c))
+                    array.push(lqBoxes, box.new(bar_index + 4, base + (r + 1) * step - gap, bar_index + 4 + len, base + r * step + gap, border_color = wall ? color.new(chart.fg_color, 20) : na, border_width = 1, bgcolor = c))
                     if wall
                         bool   up   = r == upR
                         float  pf   = na(pUp) ? na : up ? pUp : 1 - pUp
@@ -1419,7 +1420,9 @@ drawLiquidity() =>
                         string kind = st >= 0.6 ? "stops" : st <= 0.4 ? "wicks" : "stops + wicks"
                         string txt  = (up ? "Sell wall" : "Buy wall") + (na(pf) ? "" : " · " + str.tostring(math.round(pf * 100)) + "% hit first")
                         string tip  = (up ? "Sell wall: the biggest pile of likely resting orders at least 0.3 ATR above price, " : "Buy wall: the biggest pile of likely resting orders at least 0.3 ATR below price, ") + str.tostring(math.abs((up ? upY : dnY) - close) / atr14, "#.#") + " ATR away, mostly " + kind + " (" + str.tostring(math.round(st * 100)) + "% from stops beyond swings, the rest from rejection wicks)." + (na(pf) ? "" : " Chance price reaches it before the other wall: " + str.tostring(math.round(pf * 100)) + "%, from distance alone (checked on 13 markets, 2019-2022, within 2 points; the walls' size added nothing).") + " Not a barrier: across 13 markets, 2008-2022, price that reached a wall broke through it slightly more often than through any level at the same distance (49% held against 51%), so read it as a target that is likely to be run."
-                        array.push(lqLabels, label.new(bar_index - len - 1, up ? upY : dnY, txt, style = label.style_label_right, color = CLEAR, textcolor = chart.fg_color, size = size.small, text_formatting = text.format_bold, tooltip = tip))
+                        label wl = label.new(bar_index + 5 + len, up ? upY : dnY, txt, style = label.style_label_left, color = CLEAR, textcolor = chart.fg_color, size = size.small, text_formatting = text.format_bold, tooltip = tip)
+                        array.push(lqLabels, wl)
+                        array.push(right, wl)
 drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right) =>
     while array.size(bxs) > 0
         box.delete(array.pop(bxs))
@@ -1688,7 +1691,7 @@ if barstate.islast
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
     drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
-    drawLiquidity()
+    drawLiquidity(rightStory)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
