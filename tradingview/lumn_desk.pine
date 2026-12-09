@@ -1353,11 +1353,11 @@ ladderAlert() =>
                     alert(syminfo.ticker + " reached " + fmt(y) + " (" + str.tostring(math.round(p * 100)) + "% chance level " + (up ? "above" : "below") + " today's range)", alert.freq_once_per_bar)
 // the liquidity ladder: rows on a fixed price grid over the 300-candle range, each pool's
 // remaining zone spread over the rows it overlaps, smoothed once, drawn just right of
-// price past the reach bar, shaded by size; the two walls get a darker
-// edge and a tag that goes through the same title layout as the other titles on the right
+// price past the titles on the right, shaded by size; the two walls get a darker edge and a
+// tag at the end of their row
 var array<box>   lqBoxes  = array.new_box()
 var array<label> lqLabels = array.new_label()
-drawLiquidity(array<label> right) =>
+drawLiquidity(int x0) =>
     while array.size(lqBoxes) > 0
         box.delete(array.pop(lqBoxes))
     while array.size(lqLabels) > 0
@@ -1412,7 +1412,7 @@ drawLiquidity(array<label> right) =>
                     bool  wall = r == upR or r == dnR
                     color c    = color.from_gradient(v / mx, 0.0, 1.0, liqLight, liqDark)
                     float gap  = step * 0.08
-                    array.push(lqBoxes, box.new(bar_index + 4, base + (r + 1) * step - gap, bar_index + 4 + len, base + r * step + gap, border_color = wall ? color.new(chart.fg_color, 20) : na, border_width = 1, bgcolor = c))
+                    array.push(lqBoxes, box.new(x0, base + (r + 1) * step - gap, x0 + len, base + r * step + gap, border_color = wall ? color.new(chart.fg_color, 20) : na, border_width = 1, bgcolor = c))
                     if wall
                         bool   up   = r == upR
                         float  pf   = na(pUp) ? na : up ? pUp : 1 - pUp
@@ -1420,9 +1420,8 @@ drawLiquidity(array<label> right) =>
                         string kind = st >= 0.6 ? "stops" : st <= 0.4 ? "wicks" : "stops + wicks"
                         string txt  = (up ? "Sell wall" : "Buy wall") + (na(pf) ? "" : " · " + str.tostring(math.round(pf * 100)) + "% hit first")
                         string tip  = (up ? "Sell wall: the biggest pile of likely resting orders at least 0.3 ATR above price, " : "Buy wall: the biggest pile of likely resting orders at least 0.3 ATR below price, ") + str.tostring(math.abs((up ? upY : dnY) - close) / atr14, "#.#") + " ATR away, mostly " + kind + " (" + str.tostring(math.round(st * 100)) + "% from stops beyond swings, the rest from rejection wicks)." + (na(pf) ? "" : " Chance price reaches it before the other wall: " + str.tostring(math.round(pf * 100)) + "%, from distance alone (checked on 13 markets, 2019-2022, within 2 points; the walls' size added nothing).") + " Not a barrier: across 13 markets, 2008-2022, price that reached a wall broke through it slightly more often than through any level at the same distance (49% held against 51%), so read it as a target that is likely to be run."
-                        label wl = label.new(bar_index + 5 + len, up ? upY : dnY, txt, style = label.style_label_left, color = CLEAR, textcolor = chart.fg_color, size = size.small, text_formatting = text.format_bold, tooltip = tip)
+                        label wl = label.new(x0 + len + 1, up ? upY : dnY, txt, style = label.style_label_left, color = CLEAR, textcolor = chart.fg_color, size = size.small, text_formatting = text.format_bold, tooltip = tip)
                         array.push(lqLabels, wl)
-                        array.push(right, wl)
 drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right) =>
     while array.size(bxs) > 0
         box.delete(array.pop(bxs))
@@ -1691,7 +1690,6 @@ if barstate.islast
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
     drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
-    drawLiquidity(rightStory)
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
@@ -1709,6 +1707,12 @@ if barstate.islast
     for l in rightStory
         array.push(rightL, l)
     layoutRight(rightL)
+    // the liquidity ladder starts past the right-hand titles (channel prices, PDH/PDL, story
+    // levels, reach tags) so its rows never run under their text
+    int lqX0 = bar_index + 4
+    for l in rightL
+        lqX0 := math.max(lqX0, int(math.ceil(label.get_x(l) + str.length(label.get_text(l)) * 0.8 + 2)))
+    drawLiquidity(lqX0)
 
     // the panel
     table.clear(tab, 0, 0, 2, 17)
