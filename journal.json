@@ -1917,5 +1917,29 @@
     "r": -1.077,
     "sig_time": "2026-12-08T09:00:00+00:00",
     "strategy": "gold_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 3780.19,
+    "entry_time": "2026-12-08T15:40:00+00:00",
+    "exit": 3762.84,
+    "exit_time": "2026-12-08T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.519,
+    "sig_time": "2026-12-08T15:40:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": 1,
+    "entry": 3766.03,
+    "entry_time": "2026-12-08T20:40:00+00:00",
+    "exit": 3762.84,
+    "exit_time": "2026-12-08T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.968,
+    "sig_time": "2026-12-08T20:40:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
