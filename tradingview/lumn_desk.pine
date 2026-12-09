@@ -1447,8 +1447,8 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
                     color tg  = color.from_gradient(p, 0.05, 0.6, #E6E8ED, #A3A6AF)
                     bool  hit = up ? sesHi >= y : sesLo <= y
                     float yN  = up ? y + 0.25 * ldAdr : y - 0.25 * ldAdr
-                    array.push(lns, line.new(xB, y, xB, yN, color = c, width = 6))
-                    array.push(lns, line.new(xB - 1, y, xB + 2, y, color = c, width = 2))
+                    array.push(lns, line.new(xB, y, xB, yN, color = c, width = 2))
+                    array.push(lns, line.new(xB - 1, y, xB + 2, y, color = c, width = 1))
                     string pct = str.tostring(math.round(p * 100)) + "%"
                     // a level already reached keeps only its tick; the others get a short tag
                     if not hit
