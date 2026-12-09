@@ -2097,5 +2097,24 @@
     "r": -1.307,
     "sig_time": "2026-12-09T10:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": 1,
+      "h4": 1,
+      "h4_structure": 1,
+      "tf_conflict": true
+    },
+    "dir": -1,
+    "entry": 3754.84,
+    "entry_time": "2026-12-09T00:00:00+00:00",
+    "exit": 3798.81,
+    "exit_time": "2026-12-09T16:00:00+00:00",
+    "grade": null,
+    "how": "ib_stop",
+    "r": -1.008,
+    "sig_time": "2026-12-08T22:00:00+00:00",
+    "strategy": "inside_day"
   }
 ]
