@@ -33,7 +33,7 @@
 //@version=6
 // calc_bars_count: only the latest 3,000 candles are worked out (about 2 days on 1m, 12 years on
 // the daily), which keeps every timeframe inside the free plan's calculation time limit
-indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 3000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 200)
+indicator("Lumn Desk", "Lumn", overlay = true, calc_bars_count = 3000, max_bars_back = 1000, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 260)
 
 // Drawings placed by candle number cannot start more than max_bars_back (1,000) candles back; on
 // the 1-minute chart a week's open or an old swing can be further than that, which stopped the
@@ -197,6 +197,12 @@ flowDead  = input.float(0.25, "Flip only past (dead zone)", minval = 0, maxval =
 flowBull  = input.color(color.new(#2962FF, 100), "Buyers", group = G_FLOW, inline = "fc", display = display.none)
 flowBear  = input.color(color.new(#F23645, 100), "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
 
+G_LIQ = "Liquidity ladder: where resting orders likely sit"
+showLiq  = input.bool(true, "Show the liquidity ladder", group = G_LIQ, tooltip = "A sideways profile over the latest candles, like a volume profile, of where orders are likely still resting: buy stops in the three quarters of an ATR above each swing high (sell stops below each swing low), and the range of every rejection wick of at least 0.45 ATR. A pool shrinks as price trades into it and is gone once traded through; its weight halves every 300 candles. The longer and darker the row, the more is likely resting there. The biggest row at least 0.3 ATR above price is the sell wall, the biggest below the buy wall. Checked on 13 markets, 2008-2022 (research/desk_liquidity.py): walls are not barriers. Price that reached a wall broke through it slightly more often than through any level at the same distance, so read a wall as a target that is likely to be run, not as a floor or ceiling.", display = display.none)
+liqWide  = input.int(30, "Ladder width (candles)", minval = 10, maxval = 120, group = G_LIQ, display = display.none)
+liqLight = input.color(color.new(#B2B5BE, 80), "Thin rows", group = G_LIQ, inline = "lq", display = display.none)
+liqDark  = input.color(color.new(#4A4D57, 45), "Thick rows", group = G_LIQ, inline = "lq", tooltip = "Rows are shaded between these two by how much is resting there.", display = display.none)
+
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
 tc(bool up, bool down) => up ? bullCol : down ? bearCol : neutCol
@@ -225,6 +231,44 @@ string htfUse   = htfAuto or timeframe.in_seconds(htf) <= chartSec ? autoTf : ht
 float hi300 = ta.highest(high, 300)
 float lo300 = ta.lowest(low, 300)
 float textGap = nz((hi300 - lo300) * 0.012, atr14)
+
+// ---------------------------------------------------------------- liquidity ladder (engine)
+// Pools of likely resting orders: stops just beyond each confirmed swing and the range of each
+// long rejection wick. Every candle eats into the pools price trades into; a pool traded through
+// is gone. Worked out on the latest 1,500 candles only and capped at 80 pools so the free plan's
+// time limit is not hit; the ladder itself is drawn on the last candle only.
+type LqPool
+    float lo
+    float hi
+    float eat
+    int   birth
+    int   side
+    bool  stops
+
+var array<LqPool> lqPools = array.new<LqPool>()
+float lqPh = ta.pivothigh(high, 4, 4)
+float lqPl = ta.pivotlow(low, 4, 4)
+float lqHi4 = ta.highest(high, 4)
+float lqLo4 = ta.lowest(low, 4)
+if showLiq and bar_index >= last_bar_index - 1500 and not na(atr14)
+    if array.size(lqPools) > 0
+        for j = array.size(lqPools) - 1 to 0
+            LqPool p = array.get(lqPools, j)
+            p.eat := p.side == 1 ? math.max(p.eat, high) : math.min(p.eat, low)
+            if (p.side == 1 ? p.eat >= p.hi : p.eat <= p.lo) or bar_index - p.birth > 1200
+                array.remove(lqPools, j)
+    if not na(lqPh) and lqHi4 < lqPh + 0.75 * atr14
+        array.push(lqPools, LqPool.new(lqPh, lqPh + 0.75 * atr14, math.max(lqHi4, lqPh), bar_index, 1, true))
+    if not na(lqPl) and lqLo4 > lqPl - 0.75 * atr14
+        array.push(lqPools, LqPool.new(lqPl - 0.75 * atr14, lqPl, math.min(lqLo4, lqPl), bar_index, -1, true))
+    float bodyTop = math.max(open, close)
+    float bodyBot = math.min(open, close)
+    if high - bodyTop >= 0.45 * atr14
+        array.push(lqPools, LqPool.new(bodyTop, high, bodyTop, bar_index, 1, false))
+    if bodyBot - low >= 0.45 * atr14
+        array.push(lqPools, LqPool.new(low, bodyBot, bodyBot, bar_index, -1, false))
+    while array.size(lqPools) > 80
+        array.shift(lqPools)
 
 // titles on the chart (BOS, CHoCH, EQH, EQL) stack instead of overlapping: a new title
 // that would land on a recent one nearby is moved away from the price, above for titles drawn
@@ -1307,6 +1351,75 @@ ladderAlert() =>
                 bool  before = up ? nz(sesHi[1]) >= y and not newSes : nz(sesLo[1], 1e12) <= y and not newSes
                 if p >= 0.3 and now and not before
                     alert(syminfo.ticker + " reached " + fmt(y) + " (" + str.tostring(math.round(p * 100)) + "% chance level " + (up ? "above" : "below") + " today's range)", alert.freq_once_per_bar)
+// the liquidity ladder: rows on a fixed price grid over the 300-candle range, each pool's
+// remaining zone spread over the rows it overlaps, smoothed once, drawn leftwards from the last
+// candle like a volume profile and shaded by size; the two walls get a darker edge and a tag
+var array<box>   lqBoxes  = array.new_box()
+var array<label> lqLabels = array.new_label()
+drawLiquidity() =>
+    while array.size(lqBoxes) > 0
+        box.delete(array.pop(lqBoxes))
+    while array.size(lqLabels) > 0
+        label.delete(array.pop(lqLabels))
+    if showLiq and array.size(lqPools) > 0 and not na(hi300)
+        float mg   = 0.1 * (hi300 - lo300)
+        float step = (hi300 - lo300 + 2 * mg) / 40
+        float mag  = math.pow(10, math.floor(math.log10(step)))
+        step := math.ceil(step / mag * 4) / 4 * mag
+        float base = math.floor((lo300 - mg) / step) * step
+        int   nR   = int(math.ceil((hi300 + mg - base) / step))
+        array<float> rows  = array.new_float(nR, 0.0)
+        array<float> stopW = array.new_float(nR, 0.0)
+        for p in lqPools
+            float rLo = p.side == 1 ? math.max(p.lo, p.eat) : p.lo
+            float rHi = p.side == 1 ? p.hi : math.min(p.hi, p.eat)
+            float ln  = math.max(rHi - rLo, syminfo.mintick)
+            float w   = math.pow(0.5, (bar_index - p.birth) / 300.0)
+            int   r0  = math.max(0, int(math.floor((rLo - base) / step)))
+            int   r1  = math.min(nR - 1, int(math.floor((rHi - base) / step)))
+            if r1 >= r0
+                for r = r0 to r1
+                    float ov = math.min(rHi, base + (r + 1) * step) - math.max(rLo, base + r * step)
+                    if ov > 0
+                        array.set(rows, r, array.get(rows, r) + w * ov / ln)
+                        if p.stops
+                            array.set(stopW, r, array.get(stopW, r) + w * ov / ln)
+        array<float> sm = array.new_float(nR, 0.0)
+        for r = 0 to nR - 1
+            array.set(sm, r, 0.25 * array.get(rows, math.max(r - 1, 0)) + 0.5 * array.get(rows, r) + 0.25 * array.get(rows, math.min(r + 1, nR - 1)))
+        float mx = array.max(sm)
+        if mx > 0
+            // the walls: the biggest row at least 0.3 ATR above (below) the close
+            int   upR = -1
+            int   dnR = -1
+            for r = 0 to nR - 1
+                float mid = base + (r + 0.5) * step
+                float v   = array.get(sm, r)
+                if v > 0 and mid >= close + 0.3 * atr14 and (upR < 0 or v > array.get(sm, upR))
+                    upR := r
+                if v > 0 and mid <= close - 0.3 * atr14 and (dnR < 0 or v > array.get(sm, dnR))
+                    dnR := r
+            float upY = upR >= 0 ? base + (upR + 0.5) * step : na
+            float dnY = dnR >= 0 ? base + (dnR + 0.5) * step : na
+            // which wall price reaches first, from distance alone: on 13 markets, 2019-2022, the
+            // nearer-wall share matched what happened within 2 points; wall size added nothing
+            float pUp = na(upY) or na(dnY) ? na : (close - dnY) / (upY - dnY)
+            for r = 0 to nR - 1
+                float v = array.get(sm, r)
+                if v > mx * 0.04
+                    int   len  = math.max(1, int(math.round(liqWide * v / mx)))
+                    bool  wall = r == upR or r == dnR
+                    color c    = color.from_gradient(v / mx, 0.0, 1.0, liqLight, liqDark)
+                    float gap  = step * 0.08
+                    array.push(lqBoxes, box.new(bar_index - len, base + (r + 1) * step - gap, bar_index, base + r * step + gap, border_color = wall ? color.new(chart.fg_color, 20) : na, border_width = 1, bgcolor = c))
+                    if wall
+                        bool   up   = r == upR
+                        float  pf   = na(pUp) ? na : up ? pUp : 1 - pUp
+                        float  st   = array.get(stopW, r) / math.max(array.get(rows, r), 1e-12)
+                        string kind = st >= 0.6 ? "stops" : st <= 0.4 ? "wicks" : "stops + wicks"
+                        string txt  = (up ? "Sell wall" : "Buy wall") + (na(pf) ? "" : " · " + str.tostring(math.round(pf * 100)) + "% hit first")
+                        string tip  = (up ? "Sell wall: the biggest pile of likely resting orders at least 0.3 ATR above price, " : "Buy wall: the biggest pile of likely resting orders at least 0.3 ATR below price, ") + str.tostring(math.abs((up ? upY : dnY) - close) / atr14, "#.#") + " ATR away, mostly " + kind + " (" + str.tostring(math.round(st * 100)) + "% from stops beyond swings, the rest from rejection wicks)." + (na(pf) ? "" : " Chance price reaches it before the other wall: " + str.tostring(math.round(pf * 100)) + "%, from distance alone (checked on 13 markets, 2019-2022, within 2 points; the walls' size added nothing).") + " Not a barrier: across 13 markets, 2008-2022, price that reached a wall broke through it slightly more often than through any level at the same distance (49% held against 51%), so read it as a target that is likely to be run."
+                        array.push(lqLabels, label.new(bar_index - len - 1, up ? upY : dnY, txt, style = label.style_label_right, color = CLEAR, textcolor = chart.fg_color, size = size.small, text_formatting = text.format_bold, tooltip = tip))
 drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right) =>
     while array.size(bxs) > 0
         box.delete(array.pop(bxs))
@@ -1575,6 +1688,7 @@ if barstate.islast
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
     drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
+    drawLiquidity()
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
