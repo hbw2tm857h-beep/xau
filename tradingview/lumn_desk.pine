@@ -186,6 +186,7 @@ showCount  = input.bool(true, "Brooks count on the latest push (H1, H2, L1, L2)"
 showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", group = G_STY, display = display.none)
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
 showDay    = input.bool(true, "Today's reach: how likely each level is to trade before the day ends", group = G_STY, tooltip = "A ladder far to the right of price. On each side: today's high (low), and a quarter, half and three quarters of an average day's range beyond it, each with the chance price trades there before the day ends. Bolder, more solid lines are likelier; under 5% is not drawn; a dashed line has been reached. Read every sixth of the day from the market's own history and checked on years it never saw (research/desk_reach_ladder.py).", display = display.none)
+showAsia   = input.bool(true, "Asia range and London's chance of taking it", group = G_STY, tooltip = "The Asia session's high and low (00:00-06:00 UTC) as two hairlines, dashed once taken. During London (07:00-10:00 UTC) the corner line gives the chance London trades beyond each, read from where London opened inside the Asia range (lower, middle or upper third) and how big the range is against the average day. Tables from 2008-2022 history, checked on 2019-2022 (research/desk_famous.py): calibrated within 5 points on gold, EURUSD, GBPUSD, USDJPY and AUDUSD; other markets show the range without chances. On charts of an hour or less.", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -985,6 +986,69 @@ var LD_D0 = reachTable(RMI, lds_D0())
 var LD_D1 = reachTable(RMI, lds_D1())
 var LD_D2 = reachTable(RMI, lds_D2())
 var LD_D3 = reachTable(RMI, lds_D3())
+
+// ---------------------------------------------------------------- time: Asia range and London
+// The Asia session's high and low (00:00-06:00 UTC, fixed in UTC as tested) and, on the
+// markets where it was calibrated, the chance London (07:00-10:00 UTC) trades beyond each,
+// read once at the London open from where price opened inside the range and its size in ADR.
+var array<float> AS_HI = switch RM
+    "XAUUSD" => array.from(0.329, 0.178, 0.062, 0.457, 0.369, 0.256, 0.814, 0.735, 0.671)
+    "EURUSD" => array.from(0.553, 0.335, 0.167, 0.682, 0.561, 0.418, 0.859, 0.815, 0.711)
+    "GBPUSD" => array.from(0.616, 0.42, 0.211, 0.681, 0.583, 0.427, 0.879, 0.823, 0.751)
+    "USDJPY" => array.from(0.162, 0.086, 0.038, 0.397, 0.34, 0.17, 0.77, 0.666, 0.592)
+    "AUDUSD" => array.from(0.28, 0.141, 0.012, 0.48, 0.303, 0.229, 0.794, 0.724, 0.593)
+    => array.new_float()
+var array<float> AS_LO = switch RM
+    "XAUUSD" => array.from(0.808, 0.777, 0.655, 0.579, 0.469, 0.244, 0.318, 0.204, 0.075)
+    "EURUSD" => array.from(0.871, 0.792, 0.711, 0.67, 0.566, 0.357, 0.474, 0.337, 0.168)
+    "GBPUSD" => array.from(0.91, 0.857, 0.797, 0.706, 0.642, 0.491, 0.575, 0.476, 0.249)
+    "USDJPY" => array.from(0.776, 0.719, 0.553, 0.459, 0.337, 0.221, 0.193, 0.141, 0.045)
+    "AUDUSD" => array.from(0.745, 0.685, 0.605, 0.455, 0.335, 0.222, 0.228, 0.145, 0.032)
+    => array.new_float()
+var array<float> AS_CUT = switch RM
+    "XAUUSD" => array.from(0.2654, 0.3782)
+    "EURUSD" => array.from(0.251, 0.3505)
+    "GBPUSD" => array.from(0.2299, 0.322)
+    "USDJPY" => array.from(0.3392, 0.4958)
+    "AUDUSD" => array.from(0.383, 0.5408)
+    => array.new_float()
+bool  asOn   = showAsia and timeframe.isintraday and timeframe.in_seconds() <= 3600
+int   hUtc   = hour(time, "UTC")
+bool  utcDay = ta.change(dayofmonth(time, "UTC")) != 0
+var float asHi  = na
+var float asLo  = na
+var int   asX   = na
+var float lonO  = na
+var float asPHi = na
+var float asPLo = na
+var int   asHiT = na
+var int   asLoT = na
+if asOn
+    if utcDay
+        asHi  := high
+        asLo  := low
+        asX   := bar_index
+        lonO  := na
+        asPHi := na
+        asPLo := na
+        asHiT := na
+        asLoT := na
+    else if hUtc < 6 and not na(asX)
+        asHi := math.max(asHi, high)
+        asLo := math.min(asLo, low)
+    if hUtc >= 7 and hUtc < 10 and na(lonO) and not na(asX) and asHi > asLo
+        lonO := open
+        if array.size(AS_HI) > 0 and lonO >= asLo and lonO <= asHi and adr > 0
+            float sz = (asHi - asLo) / adr
+            int   pi = math.min(int((lonO - asLo) / (asHi - asLo) * 3), 2)
+            int   si = sz < array.get(AS_CUT, 0) ? 0 : sz < array.get(AS_CUT, 1) ? 1 : 2
+            asPHi := array.get(AS_HI, pi * 3 + si)
+            asPLo := array.get(AS_LO, pi * 3 + si)
+    if hUtc >= 6 and not na(asX)
+        if na(asHiT) and high > asHi
+            asHiT := bar_index
+        if na(asLoT) and low < asLo
+            asLoT := bar_index
 LD_STEP = array.from(0.0, 0.25, 0.5, 0.75)
 bool reachOk = array.size(LD_U0) == 108
 // Round 2 (research/desk_reach_ladder2.py): per market and level, adjustments to the chance's
@@ -1274,7 +1338,7 @@ layoutRight(array<label> ls) =>
             array.push(pw, w)
 var table tab = table.new(tabPos == "Top right" ? position.top_right : tabPos == "Middle right" ? position.middle_right : tabPos == "Bottom right" ? position.bottom_right : tabPos == "Top left" ? position.top_left : position.bottom_left, 3, 18, bgcolor = tabBg, frame_color = color.new(#1C1C1C, 0), frame_width = 1, border_width = 0)
 // one quiet line for today's reach, in the bottom corner the panel does not use
-var table reachTab = table.new(tabPos == "Bottom right" and tabMode != "Off" ? position.bottom_left : position.bottom_right, 1, 1)
+var table reachTab = table.new(tabPos == "Bottom right" and tabMode != "Off" ? position.bottom_left : position.bottom_right, 1, 2)
 TS = textSize(tabSize)
 
 fmt(float x) => str.tostring(x, format.mintick)
@@ -1382,6 +1446,38 @@ cellAt(int c, int r, string t, color fg, color bg = na, string align = text.alig
     table.cell(tab, c, r, t, text_color = fg, bgcolor = bg, text_halign = align, text_size = TS, tooltip = tip, text_formatting = bold ? text.format_bold : text.format_none)
 // a story level: a dotted line from x1 to the last candle and a short title on the right (the
 // price is in its hover note, so the titles stay small)
+// the Asia range on the chart and its line in the corner
+var array<line>  asLines  = array.new_line()
+var array<label> asLabels = array.new_label()
+drawAsia() =>
+    while array.size(asLines) > 0
+        line.delete(array.pop(asLines))
+    while array.size(asLabels) > 0
+        label.delete(array.pop(asLabels))
+    table.clear(reachTab, 0, 1)
+    if asOn and not na(asX) and asHi > asLo
+        for side = 0 to 1
+            bool  up  = side == 0
+            float y   = up ? asHi : asLo
+            int   tk  = up ? asHiT : asLoT
+            array.push(asLines, line.new(bx(asX), y, bar_index + 3, y, color = stCol, width = 1, style = na(tk) ? line.style_solid : line.style_dashed))
+            array.push(asLabels, label.new(bx(asX), y, up ? "Asia H" : "Asia L", style = up ? label.style_label_lower_left : label.style_label_upper_left, color = CLEAR, textcolor = stCol, size = size.tiny, text_formatting = TFMT))
+        string txt = ""
+        string tip = "The Asia session is 00:00-06:00 UTC, London 07:00-10:00 UTC (fixed in UTC, as tested). "
+        if hUtc < 6
+            txt := "Asia session · London opens 07:00 UTC"
+        else if na(lonO)
+            txt := "Asia range set · London opens 07:00 UTC"
+        else if hUtc < 10
+            bool aHiT = not na(asHiT)
+            bool aLoT = not na(asLoT)
+            string aHs = aHiT ? "high taken" : na(asPHi) ? "high open" : "high " + str.tostring(math.round(asPHi * 100)) + "%"
+            string aLs = aLoT ? "low taken" : na(asPLo) ? "low open" : "low " + str.tostring(math.round(asPLo * 100)) + "%"
+            txt := "London · Asia " + aHs + " · " + aLs
+            tip += na(asPHi) ? "No tested chances for " + syminfo.ticker + " (or London opened outside the Asia range)." : "Chance London trades beyond the Asia high and low before 10:00 UTC, from " + RM_NAME + "'s 2008-2022 days that opened London in the same third of the Asia range with an Asia range of similar size against the average day; checked on 2019-2022 within 5 points."
+        else
+            txt := "Asia " + (not na(asHiT) and not na(asLoT) ? "high and low taken" : not na(asHiT) ? "high taken, low open" : not na(asLoT) ? "low taken, high open" : "range intact")
+        table.cell(reachTab, 0, 1, txt, text_color = stCol, text_size = size.small, text_halign = text.align_right, bgcolor = CLEAR, tooltip = tip, text_formatting = TFMT)
 storyLevel(int x1, float y, string name, color c, array<line> ls, array<label> lb, array<label> right) =>
     if not na(y)
         array.push(ls, line.new(bx(x1), y, bar_index, y, color = c, style = line.style_dotted))
@@ -1575,6 +1671,7 @@ if barstate.islast
     // with small text on each: the chance price gets there before the day ends. The likelier the
     // level, the bolder and more solid its line; under 5% is not drawn.
     drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
+    drawAsia()
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()

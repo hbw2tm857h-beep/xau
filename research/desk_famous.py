@@ -193,3 +193,35 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---------------------------------------------------------------- tables for the desk
+# The Asia-range reading passed the calibration bar on these markets (held-out gap at most
+# 5 points on both sides); the desk's tables are built on every year up to 2022.
+DESK_MARKETS = ("XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "AUDUSD")
+
+
+def desk_tables():
+    out = {}
+    for m in DESK_MARKETS:
+        df, g = days(m)
+        rows = []
+        for d, x in df.groupby("day"):
+            a, lon = x[x.hr <= 5], x[(x.hr >= 7) & (x.hr <= 9)]
+            if len(a) < 6 or len(lon) < 3 or np.isnan(g.adr.get(d, np.nan)):
+                continue
+            ahi, alo = a.high.max(), a.low.min()
+            o = lon.open.iloc[0]
+            if ahi <= alo or not alo <= o <= ahi:
+                continue
+            rows.append(dict(pos=min(int((o - alo) / (ahi - alo) * 3), 2), size=(ahi - alo) / g.adr[d],
+                             hi=float(lon.high.max() > ahi), lo=float(lon.low.min() < alo)))
+        z = pd.DataFrame(rows)
+        cuts = z["size"].quantile([1 / 3, 2 / 3]).to_numpy()
+        z["sz"] = np.digitize(z["size"], cuts)
+        t = z.groupby(["pos", "sz"])[["hi", "lo"]].mean().reindex(pd.MultiIndex.from_product([range(3), range(3)])).fillna(0.5)
+        out[m] = {"size_cuts_adr": [round(float(c), 4) for c in cuts], "days": int(len(z)),
+                  "hi": [round(float(v), 3) for v in t.hi], "lo": [round(float(v), 3) for v in t.lo]}
+    with open(os.path.join(ROOT, "research", "desk_asia_tables.json"), "w") as f:
+        json.dump(out, f, indent=1)
+    return out
