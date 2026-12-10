@@ -2164,5 +2164,17 @@
     "r": -1.015,
     "sig_time": "2026-12-09T20:25:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 1.30291,
+    "entry_time": "2026-12-09T09:00:00+00:00",
+    "exit": 1.30186,
+    "exit_time": "2026-12-09T12:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.223,
+    "sig_time": "2026-12-09T09:00:00+00:00",
+    "strategy": "gbpusd_orb"
   }
 ]
