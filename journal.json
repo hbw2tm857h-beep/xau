@@ -2188,5 +2188,17 @@
     "r": -0.161,
     "sig_time": "2026-12-09T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": -1,
+    "entry": 639.2,
+    "entry_time": "2026-12-10T17:30:00+00:00",
+    "exit": 632.21,
+    "exit_time": "2026-12-10T21:00:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": 1.35,
+    "sig_time": "2026-12-10T17:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
