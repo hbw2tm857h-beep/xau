@@ -48,8 +48,28 @@
       "streak": 0
     }
   },
-  "h4": null,
-  "h4_last_end": "2026-12-10T18:00:00+00:00",
+  "h4": {
+    "age": 0,
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": 1,
+      "h4_structure": 1,
+      "tf_conflict": true
+    },
+    "dir": -1,
+    "entry": 3681.68,
+    "grade": null,
+    "partial": 3546.7,
+    "risk": 134.9764,
+    "session": null,
+    "sig_time": "2026-12-10T22:00:00+00:00",
+    "stop": 3816.66,
+    "strategy": "h4_trend",
+    "target": 3411.73,
+    "triggered": false
+  },
+  "h4_last_end": "2026-12-10T22:00:00+00:00",
   "ib": null,
   "ibs": {
     "DIA": {
@@ -107,30 +127,40 @@
     "last_run": "2026-12-10T09:47:51.895391+00:00"
   },
   "idea": null,
-  "last_daily_k_end": "2026-12-09T22:00:00+00:00",
-  "last_h1": "2026-12-10T20:00:00+00:00",
+  "last_daily_k_end": "2026-12-10T22:00:00+00:00",
+  "last_h1": "2026-12-10T21:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
-    "posts": 5,
+    "posts": 2,
     "skipped": 0,
-    "started": "2026-12-10T21:06:13.165294+00:00"
+    "started": "2026-12-10T22:06:14.817385+00:00"
   },
   "markets": {
     "btc": {
       "announced": {},
       "fail_count": 0,
       "idea": null,
-      "last_daily_k_end": "2026-12-09T22:00:00+00:00",
-      "last_h1": "2026-12-10T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-10T22:00:00+00:00",
+      "last_h1": "2026-12-10T21:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
-      "ib": null,
-      "last_daily_k_end": "2026-12-09T22:00:00+00:00",
-      "last_h1": "2026-12-10T20:00:00+00:00"
+      "ib": {
+        "hi": 1516.37,
+        "lo": 1446.35,
+        "prev_hi": 1541.74,
+        "prev_lo": 1402.65,
+        "range_atr": 0.622,
+        "setup_day_end": "2026-12-10T22:00:00+00:00",
+        "sig_time": "2026-12-10T22:00:00+00:00",
+        "strategy": "eth_inside_day",
+        "triggered": false
+      },
+      "last_daily_k_end": "2026-12-10T22:00:00+00:00",
+      "last_h1": "2026-12-10T21:00:00+00:00"
     }
   },
   "near_miss": {
