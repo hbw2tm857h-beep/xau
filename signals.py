@@ -206,6 +206,19 @@ CONFIG = {
         "us_ibs": "1573546811111641098", "ndx_noise": "1573546811111641098",
     },
     "discord_username": "LumnFx",
+    # Partner servers that get the same member alerts (and fills, stops and targets) as
+    # LumnFx's own signal channels. Each route names the GitHub secret holding that
+    # server's webhook. Pings use the partner's own roles; a route with no role there
+    # posts without any ping, never @everyone. Staff, report and candidate posts stay
+    # in LumnFx only.
+    "discord_mirrors": [
+        {"name": "Safe Printin' VIP",
+         "routes": {"trend": "SP_WEBHOOK_GOLD", "h4_trend": "SP_WEBHOOK_GOLD", "inside_day": "SP_WEBHOOK_GOLD",
+                    "btc_trend": "SP_WEBHOOK_MORE", "eth_inside_day": "SP_WEBHOOK_MORE",
+                    "us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
+         "role_mentions": {"trend": "1576562792058585234", "h4_trend": "1576562792058585234",
+                           "inside_day": "1576562792058585234"}},
+    ],
     # None: each webhook's own avatar (the LFX icon, set on the webhook in Discord).
     "discord_avatar_url": None,
     # Research round 19: risk-parity risk per R for each stream (inverse monthly
@@ -3791,14 +3804,36 @@ def discord_url_for(msg, cfg=None, env=None):
     return (env.get(name) or "").strip() or None if name else None
 
 
-def post_discord(url, text, cfg=None):
-    """Post to a Discord webhook, split into 2,000-character pieces."""
+def mirror_urls_for(msg, cfg=None, env=None):
+    """(webhook, role mentions) for each partner server that gets this message."""
+    cfg, env = cfg or CONFIG, os.environ if env is None else env
+    route = getattr(msg, "route", None) or "reports"
+    out = []
+    for mirror in cfg.get("discord_mirrors") or []:
+        name = (mirror.get("routes") or {}).get(route)
+        url = (env.get(name) or "").strip() if name else ""
+        if url:
+            out.append((url, mirror.get("role_mentions") or {}))
+    return out
+
+
+def post_discord(url, text, cfg=None, roles=None):
+    """Post to a Discord webhook, split into 2,000-character pieces. ``roles`` (a partner
+    server's route-to-role map) replaces LumnFx's own, and with it a route that has no
+    role there pings nobody instead of @everyone."""
     cfg = cfg or CONFIG
     body = to_discord(text)
-    role = (cfg.get("discord_role_mentions") or {}).get(getattr(text, "route", None) or "")
+    route = getattr(text, "route", None) or ""
+    role = ((cfg.get("discord_role_mentions") if roles is None else roles) or {}).get(route)
     if role:
         body = body.replace("@everyone", f"<@&{role}>")
-    allowed = {"roles": [role]} if role else {"parse": ["everyone"]}
+        allowed = {"roles": [role]}
+    elif roles is not None:
+        body = "\n".join(l.replace("@everyone", "").replace("@here", "").rstrip() for l in body.split("\n")
+                          if l.strip() not in ("@everyone", "@here"))
+        allowed = {"parse": []}
+    else:
+        allowed = {"parse": ["everyone"]}
     parts, cur = [], ""
     for line in body.split("\n"):
         if len(cur) + len(line) + 1 > 1900 and cur:
@@ -4049,6 +4084,13 @@ def main():
             except Exception as e:  # noqa: BLE001 - Discord must never block Slack
                 print(f"Discord post failed: {e}", file=sys.stderr)
                 failed.append(f"discord {getattr(m, 'route', None) or 'reports'}: {str(e)[:80]}")
+        for murl, mroles in mirror_urls_for(m):
+            try:
+                post_discord(murl, m, roles=mroles)
+                time.sleep(0.3)
+            except Exception as e:  # noqa: BLE001 - a partner server must never block LumnFx
+                print(f"Mirror post failed: {e}", file=sys.stderr)
+                failed.append(f"mirror {getattr(m, 'route', None) or 'reports'}: {str(e)[:80]}")
         talk = (os.environ.get("DISCORD_WEBHOOK_TALK") or "").strip()
         if talk and getattr(m, "thread", None):
             try:
