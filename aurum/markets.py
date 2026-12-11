@@ -387,10 +387,23 @@ def load_lower(m: Market) -> pd.DataFrame | None:
     return df[["t", "tc", "open", "high", "low", "close"]]
 
 
-def update_all(verbose: bool = True) -> list[dict]:
-    out = []
+def update_all(verbose: bool = True, max_behind_days: int = 60, budget_s: float = 1800) -> list[dict]:
+    """Daily top-up of every market after gold. A market whose stored history ends more than
+    ``max_behind_days`` ago still needs its first download (aurum-history.yml), so it is skipped
+    here: a backfill inside the daily tracker runs past the job's timeout and nothing is saved.
+    Once ``budget_s`` seconds have gone, the remaining markets wait for the next run."""
+    out, t0 = [], time.time()
+    today = datetime.now(timezone.utc).date()
     for k in ORDER[1:]:
+        if time.time() - t0 > budget_s:
+            out.append({"market": k, "skipped": "time budget used"})
+            continue
         try:
+            last = pd.Timestamp(pd.read_csv(MDATA / MARKETS[k].file)["time_utc"].iloc[-1]).date()
+            if (today - last).days > max_behind_days:
+                out.append({"market": k, "skipped": f"history ends {last}: run aurum-history.yml"})
+                print(f"[update {k}] skipped: history ends {last}, run the Aurum market history workflow")
+                continue
             out.append(update_market(MARKETS[k], verbose=verbose))
             if lower_file(MARKETS[k]).exists():
                 out.append(fetch_lower(MARKETS[k], verbose=verbose))
