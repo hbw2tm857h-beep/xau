@@ -212,7 +212,7 @@ CONFIG = {
     # posts without any ping, never @everyone. Staff, report and candidate posts stay
     # in LumnFx only.
     "discord_mirrors": [
-        {"name": "Safe Printin' VIP",
+        {"name": "Safe Printin' VIP", "username": "Safe Printin'",
          "routes": {"trend": "SP_WEBHOOK_GOLD", "h4_trend": "SP_WEBHOOK_GOLD", "inside_day": "SP_WEBHOOK_GOLD",
                     "btc_trend": "SP_WEBHOOK_MORE", "eth_inside_day": "SP_WEBHOOK_MORE",
                     "us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
@@ -3805,7 +3805,7 @@ def discord_url_for(msg, cfg=None, env=None):
 
 
 def mirror_urls_for(msg, cfg=None, env=None):
-    """(webhook, role mentions) for each partner server that gets this message."""
+    """(webhook, role mentions, username) for each partner server that gets this message."""
     cfg, env = cfg or CONFIG, os.environ if env is None else env
     route = getattr(msg, "route", None) or "reports"
     out = []
@@ -3813,14 +3813,15 @@ def mirror_urls_for(msg, cfg=None, env=None):
         name = (mirror.get("routes") or {}).get(route)
         url = (env.get(name) or "").strip() if name else ""
         if url:
-            out.append((url, mirror.get("role_mentions") or {}))
+            out.append((url, mirror.get("role_mentions") or {}, mirror.get("username")))
     return out
 
 
-def post_discord(url, text, cfg=None, roles=None):
+def post_discord(url, text, cfg=None, roles=None, username=None):
     """Post to a Discord webhook, split into 2,000-character pieces. ``roles`` (a partner
     server's route-to-role map) replaces LumnFx's own, and with it a route that has no
-    role there pings nobody instead of @everyone."""
+    role there pings nobody instead of @everyone. ``username`` posts under the partner's
+    own name, with the webhook's own avatar."""
     cfg = cfg or CONFIG
     body = to_discord(text)
     route = getattr(text, "route", None) or ""
@@ -3841,9 +3842,9 @@ def post_discord(url, text, cfg=None, roles=None):
         cur += ("\n" if cur else "") + line
     parts.append(cur)
     for i, part in enumerate(parts):
-        payload = {"content": part, "username": cfg.get("discord_username") or "LumnFx",
+        payload = {"content": part, "username": username or cfg.get("discord_username") or "LumnFx",
                    "allowed_mentions": allowed}
-        if cfg.get("discord_avatar_url"):
+        if cfg.get("discord_avatar_url") and not username:
             payload["avatar_url"] = cfg["discord_avatar_url"]
         req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={
             "Content-Type": "application/json",
@@ -4084,9 +4085,9 @@ def main():
             except Exception as e:  # noqa: BLE001 - Discord must never block Slack
                 print(f"Discord post failed: {e}", file=sys.stderr)
                 failed.append(f"discord {getattr(m, 'route', None) or 'reports'}: {str(e)[:80]}")
-        for murl, mroles in mirror_urls_for(m):
+        for murl, mroles, mname in mirror_urls_for(m):
             try:
-                post_discord(murl, m, roles=mroles)
+                post_discord(murl, m, roles=mroles, username=mname)
                 time.sleep(0.3)
             except Exception as e:  # noqa: BLE001 - a partner server must never block LumnFx
                 print(f"Mirror post failed: {e}", file=sys.stderr)
