@@ -2644,5 +2644,29 @@
     "r": -0.826,
     "sig_time": "2026-12-09T09:00:00+00:00",
     "strategy": "wti_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 3753.89,
+    "entry_time": "2026-12-10T15:10:00+00:00",
+    "exit": 3696.27,
+    "exit_time": "2026-12-10T19:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.988,
+    "sig_time": "2026-12-10T15:10:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": -1,
+    "entry": 3699.87,
+    "entry_time": "2026-12-10T20:30:00+00:00",
+    "exit": 3694.45,
+    "exit_time": "2026-12-10T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.457,
+    "sig_time": "2026-12-10T20:30:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
