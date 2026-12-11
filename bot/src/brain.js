@@ -106,6 +106,9 @@ export class Brain extends DurableObject {
 
   async fetch(req) {
     const url = req ? new URL(req.url) : null;
+    // Any request re-arms a heartbeat that has stopped (it once stayed down for a week while
+    // only /export was being called), so the log export and the trade watch both revive it.
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 1_000);
     // POST /admin/brain/dispatch-test: start the trade watch once, to check GH_TOKEN
     if (url?.pathname === "/admin/brain/dispatch-test" && req.method === "POST") {
       return Response.json({ github_status: await this.dispatch() });
@@ -122,7 +125,6 @@ export class Brain extends DurableObject {
         .map((r) => ({ kind: r.kind, u: r.u, ...JSON.parse(r.data), _hi: undefined, _lo: undefined }));
       return Response.json({ now: Date.now(), rows });
     }
-    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 1_000);
     const st = (await this.ctx.storage.get("st")) || {};
     const rows = this.sql.exec("SELECT COUNT(*) AS n, MAX(t) AS t FROM m1").toArray()[0];
     const open = this.sql.exec("SELECT kind, COUNT(*) AS n FROM rec WHERE done = 0 GROUP BY kind").toArray();
