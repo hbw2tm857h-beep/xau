@@ -2800,5 +2800,17 @@
     "r": -0.884,
     "sig_time": "2026-12-11T16:30:00+00:00",
     "strategy": "ndx_noise"
+  },
+  {
+    "dir": -1,
+    "entry": 1446.35,
+    "entry_time": "2026-12-11T00:00:00+00:00",
+    "exit": 1444.52,
+    "exit_time": "2026-12-11T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "r": 0.006,
+    "sig_time": "2026-12-10T22:00:00+00:00",
+    "strategy": "eth_inside_day"
   }
 ]
