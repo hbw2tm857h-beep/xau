@@ -20,7 +20,7 @@ MESSAGE_ID = "1573401910520586334"     # the post in #track-record, created by i
 OPEN_MESSAGE_ID = "1573559130092871782"   # the "Open now" post in the same channel, same webhook
 # The same two posts in partner servers' track-record channels, each made by that
 # server's own webhook: (secret name, record post, open-now post).
-MIRRORS = [("SP_WEBHOOK_TRACK", "1580874883733393519", "1580874884794286123")]   # Safe Printin' VIP
+MIRRORS = [("SP_WEBHOOK_TRACK", "1580879580229804083", "1580879581446012991")]   # Safe Printin' VIP
 ALERTED = ("live", "shadow")           # tiers whose trades are posted to members
 MAX_ROWS = 20                          # keep the post under Discord's 2,000 characters
 UA = {"User-Agent": "LumnFx track record", "Content-Type": "application/json"}
@@ -182,14 +182,14 @@ def main():
     print("Track record updated." if edit(hook, MESSAGE_ID, text) else "Track record already up to date.")
     if OPEN_MESSAGE_ID:
         print("Open trades updated." if edit(hook, OPEN_MESSAGE_ID, board) else "Open trades already up to date.")
-    # In a partner's server the posts carry the LumnFx name, beside that server's own record.
+    # In a partner's server the posts carry that server's own name (set when first posted).
     for secret, rec_id, open_id in MIRRORS:
         mhook = os.environ.get(secret, "").strip()
         if not mhook:
             continue
         try:
-            edit(mhook, rec_id, text.replace("## Live track record", "## LumnFx live track record", 1))
-            edit(mhook, open_id, board.replace("## Open now", "## LumnFx · open now", 1))
+            edit(mhook, rec_id, text)
+            edit(mhook, open_id, board)
             print(f"{secret}: track record mirrored.")
         except Exception as e:  # noqa: BLE001 - a partner server must never stop LumnFx's own post
             print(f"{secret}: mirror failed: {e}", file=sys.stderr)
