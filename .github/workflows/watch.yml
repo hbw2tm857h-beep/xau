@@ -31,6 +31,8 @@ jobs:
           DISCORD_WEBHOOK_GOLD: ${{ secrets.DISCORD_WEBHOOK_GOLD }}
           DISCORD_WEBHOOK_BTC: ${{ secrets.DISCORD_WEBHOOK_BTC }}
           DISCORD_WEBHOOK_ETH: ${{ secrets.DISCORD_WEBHOOK_ETH }}
+          SP_WEBHOOK_GOLD: ${{ secrets.SP_WEBHOOK_GOLD }}
+          SP_WEBHOOK_MORE: ${{ secrets.SP_WEBHOOK_MORE }}
           DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
           DISCORD_WEBHOOK_TALK: ${{ secrets.DISCORD_WEBHOOK_TALK }}
           ACCOUNT_SIZE: ${{ secrets.ACCOUNT_SIZE }}

@@ -43,6 +43,8 @@ jobs:
           DISCORD_WEBHOOK_BTC: ${{ secrets.DISCORD_WEBHOOK_BTC }}
           DISCORD_WEBHOOK_ETH: ${{ secrets.DISCORD_WEBHOOK_ETH }}
           DISCORD_WEBHOOK_US_IBS: ${{ secrets.DISCORD_WEBHOOK_US_IBS }}
+          SP_WEBHOOK_GOLD: ${{ secrets.SP_WEBHOOK_GOLD }}
+          SP_WEBHOOK_MORE: ${{ secrets.SP_WEBHOOK_MORE }}
           DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
           DISCORD_WEBHOOK_CANDIDATES: ${{ secrets.DISCORD_WEBHOOK_CANDIDATES }}
           DISCORD_WEBHOOK_TALK: ${{ secrets.DISCORD_WEBHOOK_TALK }}
@@ -95,6 +97,7 @@ jobs:
         continue-on-error: true
         env:
           DISCORD_WEBHOOK_TRACK: ${{ secrets.DISCORD_WEBHOOK_TRACK }}
+          SP_WEBHOOK_TRACK: ${{ secrets.SP_WEBHOOK_TRACK }}
         run: python3 track_record.py
 
       # About a minute later, check the run did its job: on time, the latest
