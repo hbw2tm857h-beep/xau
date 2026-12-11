@@ -33,7 +33,7 @@
       "last_exit": "2026-12-09T14:00:00+00:00"
     }
   },
-  "fail_count": 1,
+  "fail_count": 0,
   "guardrails": {
     "inside_day": {
       "dd": 1.32,
