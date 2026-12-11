@@ -56,3 +56,12 @@ jobs:
               sleep $(( i * 4 ))
             done
           fi
+
+      - name: Keep the Sentinel awake
+        if: always()
+        env:
+          SENTINEL_ADMIN_KEY: ${{ secrets.SENTINEL_ADMIN_KEY }}
+        # Any request to the Sentinel restarts its heartbeat if it has stopped.
+        run: |
+          [ -n "$SENTINEL_ADMIN_KEY" ] && curl -s -o /dev/null -m 20 -H "x-admin-key: $SENTINEL_ADMIN_KEY" \
+            "https://lumnfx-bot.hvbfmwjzn9.workers.dev/admin/brain/export?since=99999999999999" || true
