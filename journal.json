@@ -2620,5 +2620,29 @@
     "r": -1.003,
     "sig_time": "2026-12-09T21:00:00+00:00",
     "strategy": "srsmc_h1_c1"
+  },
+  {
+    "dir": 1,
+    "entry": 26973.4,
+    "entry_time": "2026-12-10T00:00:00+00:00",
+    "exit": 26791.3,
+    "exit_time": "2026-12-10T01:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.015,
+    "sig_time": "2026-12-10T00:00:00+00:00",
+    "strategy": "ndx_breakout"
+  },
+  {
+    "dir": -1,
+    "entry": 82.174,
+    "entry_time": "2026-12-09T09:00:00+00:00",
+    "exit": 82.716,
+    "exit_time": "2026-12-09T14:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.826,
+    "sig_time": "2026-12-09T09:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
