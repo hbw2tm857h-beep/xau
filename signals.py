@@ -213,11 +213,11 @@ CONFIG = {
     # in LumnFx only.
     "discord_mirrors": [
         {"name": "Safe Printin' VIP", "username": "Safe Printin'",
-         "routes": {"trend": "SP_WEBHOOK_GOLD", "h4_trend": "SP_WEBHOOK_GOLD", "inside_day": "SP_WEBHOOK_GOLD",
-                    "btc_trend": "SP_WEBHOOK_MORE", "eth_inside_day": "SP_WEBHOOK_MORE",
-                    "us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
-         "role_mentions": {"trend": "1576562792058585234", "h4_trend": "1576562792058585234",
-                           "inside_day": "1576562792058585234"}},
+         # Gold, Bitcoin and Ether trades reach Safe Printin' through its own bot instead
+         # (sp_feed.py), as signal cards it tracks itself. US index alerts have no stop
+         # loss for a card, so they stay as posts.
+         "routes": {"us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
+         "role_mentions": {}},
     ],
     # None: each webhook's own avatar (the LFX icon, set on the webhook in Discord).
     "discord_avatar_url": None,

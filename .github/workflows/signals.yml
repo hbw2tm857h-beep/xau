@@ -100,6 +100,15 @@ jobs:
           SP_WEBHOOK_TRACK: ${{ secrets.SP_WEBHOOK_TRACK }}
         run: python3 track_record.py
 
+      # The same trades, posted by the Safe Printin' VIP bot in its own server.
+      - name: Send the trades to Safe Printin'
+        if: always()
+        continue-on-error: true
+        env:
+          SP_FEED_URL: https://safe-printing-bot.hvbfmwjzn9.workers.dev/admin/feed
+          SP_ADMIN_KEY: ${{ secrets.SP_ADMIN_KEY }}
+        run: python3 sp_feed.py
+
       # About a minute later, check the run did its job: on time, the latest
       # candle processed for each market, the US ETFs checked after their
       # close, every post delivered. Silent when all is well; a warning

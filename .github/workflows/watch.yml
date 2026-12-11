@@ -41,6 +41,15 @@ jobs:
           MODE: watch
         run: python3 signals.py
 
+      # The same trades, posted by the Safe Printin' VIP bot in its own server.
+      - name: Send the trades to Safe Printin'
+        if: always()
+        continue-on-error: true
+        env:
+          SP_FEED_URL: https://safe-printing-bot.hvbfmwjzn9.workers.dev/admin/feed
+          SP_ADMIN_KEY: ${{ secrets.SP_ADMIN_KEY }}
+        run: python3 sp_feed.py
+
       - name: Save what was posted
         if: always()
         run: |
