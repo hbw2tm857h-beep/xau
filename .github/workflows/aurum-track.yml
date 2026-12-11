@@ -36,7 +36,7 @@ jobs:
           git add aurum/store/*.json aurum/store/*.jsonl aurum/store/discord aurum/store/markets data/markets/*.csv.gz lab_output/lab_results.json data/xauusd_m15_*.csv.gz
           git commit -m "Aurum forward tracker $(date -u +%F)" || exit 0
           for i in 1 2 3 4 5; do
-            git pull --rebase --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
+            git pull --rebase --autostash --quiet origin "${GITHUB_REF_NAME}" && git push --quiet && break
             git rebase --abort 2>/dev/null || true
             [ "$i" = 5 ] && exit 1
             sleep $(( i * 4 ))
