@@ -2872,5 +2872,29 @@
     "r": -1.038,
     "sig_time": "2026-12-11T13:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 1.29696,
+    "entry_time": "2026-12-11T09:00:00+00:00",
+    "exit": 1.29375,
+    "exit_time": "2026-12-11T15:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.073,
+    "sig_time": "2026-12-11T09:00:00+00:00",
+    "strategy": "gbpusd_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 77.534,
+    "entry_time": "2026-12-11T10:00:00+00:00",
+    "exit": 77.8797,
+    "exit_time": "2026-12-11T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.405,
+    "sig_time": "2026-12-11T10:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
