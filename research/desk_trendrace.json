@@ -1,0 +1,514 @@
+{
+ "build": {
+  "races": 106148,
+  "overall_gap": -0.003,
+  "bull": {
+   "n": 30943,
+   "actual": 0.638,
+   "predicted": 0.645,
+   "gap": -0.008
+  },
+  "bear": {
+   "n": 28655,
+   "actual": 0.635,
+   "predicted": 0.636,
+   "gap": -0.001
+  },
+  "mixed": {
+   "n": 46550,
+   "actual": 0.508,
+   "predicted": 0.511,
+   "gap": -0.003
+  },
+  "break_with": [
+   0.532,
+   36773
+  ],
+  "break_against": [
+   0.521,
+   20992
+  ],
+  "break_mixed": [
+   0.541,
+   45079
+  ]
+ },
+ "held_out": {
+  "races": 62169,
+  "overall_gap": 0.007,
+  "bull": {
+   "n": 18935,
+   "actual": 0.647,
+   "predicted": 0.644,
+   "gap": 0.003
+  },
+  "bear": {
+   "n": 15329,
+   "actual": 0.624,
+   "predicted": 0.63,
+   "gap": -0.006
+  },
+  "mixed": {
+   "n": 27905,
+   "actual": 0.518,
+   "predicted": 0.507,
+   "gap": 0.011
+  },
+  "break_with": [
+   0.531,
+   21077
+  ],
+  "break_against": [
+   0.531,
+   12098
+  ],
+  "break_mixed": [
+   0.539,
+   26994
+  ]
+ },
+ "markets": {
+  "AUDUSD": {
+   "races": 4732,
+   "overall_gap": -0.002,
+   "bull": {
+    "n": 1366,
+    "actual": 0.652,
+    "predicted": 0.642,
+    "gap": 0.01
+   },
+   "bear": {
+    "n": 1383,
+    "actual": 0.657,
+    "predicted": 0.641,
+    "gap": 0.016
+   },
+   "mixed": {
+    "n": 1983,
+    "actual": 0.503,
+    "predicted": 0.504,
+    "gap": -0.001
+   },
+   "break_with": [
+    0.512,
+    1773
+   ],
+   "break_against": [
+    0.515,
+    932
+   ],
+   "break_mixed": [
+    0.528,
+    1950
+   ]
+  },
+  "BTCUSD": {
+   "races": 6459,
+   "overall_gap": 0.014,
+   "bull": {
+    "n": 1852,
+    "actual": 0.654,
+    "predicted": 0.618,
+    "gap": 0.037
+   },
+   "bear": {
+    "n": 1673,
+    "actual": 0.604,
+    "predicted": 0.602,
+    "gap": 0.002
+   },
+   "mixed": {
+    "n": 2934,
+    "actual": 0.517,
+    "predicted": 0.508,
+    "gap": 0.009
+   },
+   "break_with": [
+    0.513,
+    2133
+   ],
+   "break_against": [
+    0.562,
+    1278
+   ],
+   "break_mixed": [
+    0.564,
+    2846
+   ]
+  },
+  "DE40": {
+   "races": 4368,
+   "overall_gap": 0.01,
+   "bull": {
+    "n": 1377,
+    "actual": 0.634,
+    "predicted": 0.656,
+    "gap": -0.022
+   },
+   "bear": {
+    "n": 927,
+    "actual": 0.606,
+    "predicted": 0.641,
+    "gap": -0.035
+   },
+   "mixed": {
+    "n": 2064,
+    "actual": 0.531,
+    "predicted": 0.51,
+    "gap": 0.021
+   },
+   "break_with": [
+    0.537,
+    1388
+   ],
+   "break_against": [
+    0.518,
+    836
+   ],
+   "break_mixed": [
+    0.499,
+    1972
+   ]
+  },
+  "ETHUSD": {
+   "races": 6385,
+   "overall_gap": 0.001,
+   "bull": {
+    "n": 1834,
+    "actual": 0.619,
+    "predicted": 0.627,
+    "gap": -0.008
+   },
+   "bear": {
+    "n": 1576,
+    "actual": 0.6,
+    "predicted": 0.605,
+    "gap": -0.005
+   },
+   "mixed": {
+    "n": 2975,
+    "actual": 0.517,
+    "predicted": 0.513,
+    "gap": 0.005
+   },
+   "break_with": [
+    0.576,
+    2047
+   ],
+   "break_against": [
+    0.566,
+    1322
+   ],
+   "break_mixed": [
+    0.547,
+    2945
+   ]
+  },
+  "EURUSD": {
+   "races": 4664,
+   "overall_gap": -0.022,
+   "bull": {
+    "n": 1214,
+    "actual": 0.602,
+    "predicted": 0.641,
+    "gap": -0.039
+   },
+   "bear": {
+    "n": 1399,
+    "actual": 0.665,
+    "predicted": 0.637,
+    "gap": 0.027
+   },
+   "mixed": {
+    "n": 2051,
+    "actual": 0.494,
+    "predicted": 0.503,
+    "gap": -0.009
+   },
+   "break_with": [
+    0.487,
+    1597
+   ],
+   "break_against": [
+    0.551,
+    920
+   ],
+   "break_mixed": [
+    0.571,
+    1983
+   ]
+  },
+  "GBPUSD": {
+   "races": 4694,
+   "overall_gap": -0.009,
+   "bull": {
+    "n": 1277,
+    "actual": 0.601,
+    "predicted": 0.644,
+    "gap": -0.044
+   },
+   "bear": {
+    "n": 1350,
+    "actual": 0.647,
+    "predicted": 0.641,
+    "gap": 0.005
+   },
+   "mixed": {
+    "n": 2067,
+    "actual": 0.503,
+    "predicted": 0.492,
+    "gap": 0.011
+   },
+   "break_with": [
+    0.546,
+    1579
+   ],
+   "break_against": [
+    0.525,
+    952
+   ],
+   "break_mixed": [
+    0.566,
+    1989
+   ]
+  },
+  "NAS100": {
+   "races": 4198,
+   "overall_gap": 0.023,
+   "bull": {
+    "n": 1424,
+    "actual": 0.683,
+    "predicted": 0.673,
+    "gap": 0.01
+   },
+   "bear": {
+    "n": 922,
+    "actual": 0.632,
+    "predicted": 0.656,
+    "gap": -0.023
+   },
+   "mixed": {
+    "n": 1852,
+    "actual": 0.546,
+    "predicted": 0.514,
+    "gap": 0.032
+   },
+   "break_with": [
+    0.543,
+    1482
+   ],
+   "break_against": [
+    0.541,
+    738
+   ],
+   "break_mixed": [
+    0.567,
+    1749
+   ]
+  },
+  "SPX500": {
+   "races": 4210,
+   "overall_gap": 0.012,
+   "bull": {
+    "n": 1452,
+    "actual": 0.652,
+    "predicted": 0.667,
+    "gap": -0.015
+   },
+   "bear": {
+    "n": 865,
+    "actual": 0.634,
+    "predicted": 0.641,
+    "gap": -0.008
+   },
+   "mixed": {
+    "n": 1893,
+    "actual": 0.549,
+    "predicted": 0.515,
+    "gap": 0.034
+   },
+   "break_with": [
+    0.548,
+    1446
+   ],
+   "break_against": [
+    0.526,
+    799
+   ],
+   "break_mixed": [
+    0.556,
+    1824
+   ]
+  },
+  "US30": {
+   "races": 4341,
+   "overall_gap": 0.015,
+   "bull": {
+    "n": 1484,
+    "actual": 0.685,
+    "predicted": 0.66,
+    "gap": 0.026
+   },
+   "bear": {
+    "n": 929,
+    "actual": 0.619,
+    "predicted": 0.634,
+    "gap": -0.016
+   },
+   "mixed": {
+    "n": 1928,
+    "actual": 0.514,
+    "predicted": 0.506,
+    "gap": 0.008
+   },
+   "break_with": [
+    0.506,
+    1545
+   ],
+   "break_against": [
+    0.544,
+    793
+   ],
+   "break_mixed": [
+    0.537,
+    1863
+   ]
+  },
+  "USDJPY": {
+   "races": 4678,
+   "overall_gap": 0.006,
+   "bull": {
+    "n": 1433,
+    "actual": 0.634,
+    "predicted": 0.65,
+    "gap": -0.015
+   },
+   "bear": {
+    "n": 1093,
+    "actual": 0.604,
+    "predicted": 0.631,
+    "gap": -0.027
+   },
+   "mixed": {
+    "n": 2152,
+    "actual": 0.519,
+    "predicted": 0.509,
+    "gap": 0.01
+   },
+   "break_with": [
+    0.564,
+    1531
+   ],
+   "break_against": [
+    0.558,
+    947
+   ],
+   "break_mixed": [
+    0.542,
+    2119
+   ]
+  },
+  "WTI": {
+   "races": 4496,
+   "overall_gap": 0.015,
+   "bull": {
+    "n": 1547,
+    "actual": 0.655,
+    "predicted": 0.635,
+    "gap": 0.021
+   },
+   "bear": {
+    "n": 1011,
+    "actual": 0.641,
+    "predicted": 0.632,
+    "gap": 0.009
+   },
+   "mixed": {
+    "n": 1938,
+    "actual": 0.53,
+    "predicted": 0.507,
+    "gap": 0.024
+   },
+   "break_with": [
+    0.543,
+    1599
+   ],
+   "break_against": [
+    0.523,
+    870
+   ],
+   "break_mixed": [
+    0.524,
+    1864
+   ]
+  },
+  "XAGUSD": {
+   "races": 4475,
+   "overall_gap": 0.023,
+   "bull": {
+    "n": 1272,
+    "actual": 0.663,
+    "predicted": 0.634,
+    "gap": 0.029
+   },
+   "bear": {
+    "n": 1123,
+    "actual": 0.591,
+    "predicted": 0.63,
+    "gap": -0.039
+   },
+   "mixed": {
+    "n": 2080,
+    "actual": 0.519,
+    "predicted": 0.509,
+    "gap": 0.01
+   },
+   "break_with": [
+    0.512,
+    1462
+   ],
+   "break_against": [
+    0.442,
+    860
+   ],
+   "break_mixed": [
+    0.492,
+    1990
+   ]
+  },
+  "XAUUSD": {
+   "races": 4469,
+   "overall_gap": 0.013,
+   "bull": {
+    "n": 1403,
+    "actual": 0.666,
+    "predicted": 0.641,
+    "gap": 0.025
+   },
+   "bear": {
+    "n": 1078,
+    "actual": 0.606,
+    "predicted": 0.625,
+    "gap": -0.02
+   },
+   "mixed": {
+    "n": 1988,
+    "actual": 0.501,
+    "predicted": 0.499,
+    "gap": 0.001
+   },
+   "break_with": [
+    0.516,
+    1495
+   ],
+   "break_against": [
+    0.497,
+    851
+   ],
+   "break_mixed": [
+    0.503,
+    1900
+   ]
+  }
+ }
+}
