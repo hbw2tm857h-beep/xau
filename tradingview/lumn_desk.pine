@@ -34,6 +34,10 @@
 //     in each band, the nearest band on each side in colour with the chance it is reached first
 //     (from distance, the reading that held on data it never saw), and the latest pools swept or
 //     taken. Worked out on the last candle only.
+//   * Bollinger coil: the bands shaded grey while squeezed inside the Keltner Channel, darker the
+//     tighter they are, bold when the coil is loaded, and the candle that leaves the squeeze graded
+//     loaded, ordinary or weak. It times a bigger range; it does not call the direction
+//     (research/desk_bbands.py).
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -202,6 +206,12 @@ lqChance  = input.bool(true, "Chance the nearest band is reached first", group =
 lqSwept   = input.int(4, "Latest swept or taken pools shown", minval = 0, maxval = 12, group = G_LQ, tooltip = "Pools price traded through, as grey dashed lines ending on the candle that took them. Swept: the candle closed back on the near side (a stop run that was rejected). Taken: it closed beyond. 0 hides them.", display = display.none)
 lqUpCol   = input.color(RED, "Buy stops above", group = G_LQ, inline = "lqc", display = display.none)
 lqDnCol   = input.color(BLUE, "Sell stops below", group = G_LQ, inline = "lqc", display = display.none)
+
+G_BB = "Bollinger coil: when a breakout is loaded"
+showBb  = input.bool(true, "Bollinger Bands with the squeeze coil", group = G_BB, tooltip = "Bollinger Bands (20, 2). While they sit inside the Keltner Channel (the squeeze) the space between them is shaded grey, darker the tighter the bands are against their last 120 candles. Bold bands and a dark coil mean the coil is loaded: the bands are in their tightest tenth, or the squeeze has lasted 24 candles. The candle that leaves the squeeze is marked: 'loaded fire' after a loaded coil (the next 10 candles ranged about 5% further than a typical candle at the same ATR level on 13 markets, 2019-2022 held out), 'fire' after an ordinary one, 'weak' after a short, loose one (about 12% less). It times the move, not its direction: no reading tested, nor the first close outside a band, called the direction better than 52%, so the coil is grey.", display = display.none)
+bbMidOn = input.bool(false, "Basis line (20-candle average)", group = G_BB, display = display.none)
+bbLine  = input.color(color.new(GREY, 45), "Bands", group = G_BB, inline = "bbc", display = display.none)
+bbCoil  = input.color(GREY, "Coil", group = G_BB, inline = "bbc", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -888,6 +898,49 @@ sqRange = ta.sma(ta.tr(true), 20)
 sqzOn   = sqBasis - sqDev > sqBasis - 1.5 * sqRange and sqBasis + sqDev < sqBasis + 1.5 * sqRange
 sqMom   = ta.linreg(close - math.avg(math.avg(ta.highest(high, 20), ta.lowest(low, 20)), ta.sma(close, 20)), 20, 0)
 sqFired = sqzOn[1] and not sqzOn
+
+// ---------------------------------------------------------------- Bollinger coil: when a breakout is loaded
+// Bollinger Bands (20, 2) with their own Keltner Channel (20-candle SMA +- 1.5 x Wilder's ATR 20),
+// as tested in research/desk_bbands.py on 13 markets (hourly, 2008-2022, 2019-2022 held out).
+// While the bands sit inside the channel (the squeeze) the space between them is shaded grey, darker
+// the tighter the bands are against their last 120 candles. A coil is loaded when the bands are in
+// their tightest tenth or the squeeze has lasted 24 candles: the 10 candles after a loaded coil
+// fired ranged about 5% further than a typical candle at the same ATR level (build and held-out
+// years alike), while a short (under 12 candles), loose (not in the tightest quarter) squeeze ranged
+// about 12% less. Nothing here calls a direction: the side of the squeeze momentum, the close
+// location and the 20-candle average each called the first 1-ATR move only 51-52% of the time, the
+// first close outside a band followed through 51%, and 8 in 10 of those closes were back inside
+// within 3 candles. So the coil stays grey.
+float bbMid  = ta.sma(close, 20)
+float bbDev  = 2.0 * ta.stdev(close, 20)
+float bbUp   = bbMid + bbDev
+float bbDn   = bbMid - bbDev
+float bbKAtr = ta.rma(ta.tr(true), 20)
+bool  bbSq   = bbUp < bbMid + 1.5 * bbKAtr and bbDn > bbMid - 1.5 * bbKAtr
+float bbRank = ta.percentrank(bbMid > 0 ? (bbUp - bbDn) / bbMid : na, 120) / 100
+var int bbRun = 0
+int   bbPrev = bbRun
+bbRun := bbSq ? bbRun + 1 : 0
+bool  bbLoaded = bbSq and (bbRank < 0.1 or bbRun >= 24)
+// a fire: the first candle out of a squeeze of at least 6 candles, graded by the coil it left
+bool  bbFire   = not bbSq and bbPrev >= 6
+bool  bbFireL  = bbFire and (nz(bbRank[1], 1) < 0.1 or bbPrev >= 24)
+bool  bbFireW  = bbFire and not bbFireL and nz(bbRank[1], 0) >= 0.25 and bbPrev < 12
+bool  bbFireN  = bbFire and not bbFireL and not bbFireW
+int   bbT      = bbSq ? math.round(70 + 22 * math.min(nz(bbRank, 1) / 0.5, 1)) : 100
+bbT := bbLoaded ? math.min(bbT, 72) : bbT
+pUp = plot(showBb ? bbUp : na, "Bollinger upper", bbLine, 1, display = display.pane)
+pDn = plot(showBb ? bbDn : na, "Bollinger lower", bbLine, 1, display = display.pane)
+// the bands drawn bold over the candles where the coil is loaded
+plot(showBb and bbLoaded ? bbUp : na, "Loaded coil upper", color.new(bbCoil, 10), 2, plot.style_linebr, display = display.pane)
+plot(showBb and bbLoaded ? bbDn : na, "Loaded coil lower", color.new(bbCoil, 10), 2, plot.style_linebr, display = display.pane)
+plot(showBb and bbMidOn ? bbMid : na, "Bollinger basis", color.new(bbLine, 30), 1, display = display.pane)
+fill(pUp, pDn, showBb and bbSq ? color.new(bbCoil, bbT) : na, "Bollinger coil")
+plotshape(showBb and bbFireL, "Loaded coil fired", shape.diamond, location.abovebar, color.new(bbCoil, 0), size = size.tiny, text = "loaded fire", textcolor = color.new(bbCoil, 0), display = display.pane)
+plotshape(showBb and bbFireN, "Coil fired", shape.circle, location.abovebar, color.new(bbCoil, 40), size = size.tiny, text = "fire", textcolor = color.new(bbCoil, 40), display = display.pane)
+plotshape(showBb and bbFireW, "Weak coil fired", shape.circle, location.abovebar, color.new(bbCoil, 75), size = size.tiny, text = "weak", textcolor = color.new(bbCoil, 70), display = display.pane)
+plot(bbSq ? bbRun : na, "Squeeze length (candles)", display = display.data_window)
+plot(bbRank * 100, "Band width rank over 120 candles (0 = tightest)", display = display.data_window)
 
 // ---------------------------------------------------------------- WaveTrend (guarded against a flat market)
 wtAp  = hlc3
@@ -2238,6 +2291,8 @@ alertcondition(sqFired and barstate.isconfirmed, "Squeeze fired", "Lumn Desk: th
 alertcondition(flowDir == 1 and flowDir[1] != 1 and barstate.isconfirmed, "Flow turned bullish", "Lumn Desk: momentum and volume now both point up")
 alertcondition(flowDir == -1 and flowDir[1] != -1 and barstate.isconfirmed, "Flow turned bearish", "Lumn Desk: momentum and volume now both point down")
 alertcondition(trend != trend[1], "Daily trend changed", "Lumn Desk: the bot's daily trend changed")
+alertcondition(bbFireL and barstate.isconfirmed, "Loaded coil fired", "Lumn Desk: a loaded Bollinger coil fired (tightest tenth or 24+ candles of squeeze); expect a bigger range, not a direction")
+alertcondition(bbLoaded and not bbLoaded[1] and barstate.isconfirmed, "Coil loaded", "Lumn Desk: the Bollinger coil is loaded (tightest tenth of 120 candles, or 24 candles of squeeze)")
 alertcondition(lqSweptHi and barstate.isconfirmed, "Buy stops swept", "Lumn Desk: buy stops above a swing high were swept and the candle closed back below")
 alertcondition(lqSweptLo and barstate.isconfirmed, "Sell stops swept", "Lumn Desk: sell stops below a swing low were swept and the candle closed back above")
 alertcondition(lqTakenHi and barstate.isconfirmed, "Buy stops taken", "Lumn Desk: a candle closed above a swing high, taking the buy stops there")
