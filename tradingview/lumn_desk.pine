@@ -28,6 +28,12 @@
 //   * Today's reach: one call a day, frozen once made: the side of today's range likely to break, and how far
 //     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
 //     on the last candle only, to stay inside the free plan's time limit.
+//   * Liquidity clusters: every untaken swing high and low, the previous day's, week's and month's
+//     highs and lows, the Asia range, the structure's extremes and round numbers, merged where they
+//     sit together into bands where stops are likely to rest. Shaded by how many references stack
+//     in each band, the nearest band on each side in colour with the chance it is reached first
+//     (from distance, the reading that held on data it never saw), and the latest pools swept or
+//     taken. Worked out on the last candle only.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -187,6 +193,15 @@ showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", gr
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
 showDay    = input.bool(true, "Today's reach: how likely each level is to trade before the day ends", group = G_STY, tooltip = "A ladder far to the right of price. On each side: today's high (low), and a quarter, half and three quarters of an average day's range beyond it, each with the chance price trades there before the day ends. Bolder, more solid lines are likelier; under 5% is not drawn; a dashed line has been reached. Read every sixth of the day from the market's own history and checked on years it never saw (research/desk_reach_ladder.py).", display = display.none)
 showAsia   = input.bool(true, "Asia range and London's chance of taking it", group = G_STY, tooltip = "The Asia session's high and low (00:00-06:00 UTC) as two hairlines, dashed once taken. During London (07:00-10:00 UTC) the corner line gives the chance London trades beyond each, read from where London opened inside the Asia range (lower, middle or upper third) and how big the range is against the average day. Tables from 2008-2022 history, checked on 2019-2022 (research/desk_famous.py): calibrated within 5 points on gold, EURUSD, GBPUSD, USDJPY and AUDUSD; other markets show the range without chances. On charts of an hour or less.", display = display.none)
+
+G_LQ = "Liquidity clusters"
+showLq    = input.bool(true, "Liquidity clusters", group = G_LQ, tooltip = "Bands where stop orders are likely to rest: just above every swing high that price has not traded through since (buy stops) and just below every untaken swing low (sell stops), plus the previous day's, week's and month's highs and lows, the Asia range and the structure's high and low while untaken. Pools close together merge into one band; the more references stack in a band, the darker it is. A round number inside a band counts as one more (stops gather just beyond round numbers). The nearest band on each side is in colour; the others are grey.", display = display.none)
+lqTol     = input.float(0.25, "Merge pools within (x ATR 14)", minval = 0.05, maxval = 2, step = 0.05, group = G_LQ, display = display.none)
+lqPerSide = input.int(6, "Bands drawn, each side of price", minval = 1, maxval = 15, group = G_LQ, display = display.none)
+lqChance  = input.bool(true, "Chance the nearest band is reached first", group = G_LQ, tooltip = "Which side price reaches first follows distance: on 13 markets (hourly, 2008-2022, with 2019-2022 held out) the nearer side was reached first in proportion to the other side's distance over both distances, calibrated within about 2 points (research/desk_liquidity.py). How big a band is added nothing to it, and bands did not hold price more often than any level at the same distance.", display = display.none)
+lqSwept   = input.int(4, "Latest swept or taken pools shown", minval = 0, maxval = 12, group = G_LQ, tooltip = "Pools price traded through, as grey dashed lines ending on the candle that took them. Swept: the candle closed back on the near side (a stop run that was rejected). Taken: it closed beyond. 0 hides them.", display = display.none)
+lqUpCol   = input.color(RED, "Buy stops above", group = G_LQ, inline = "lqc", display = display.none)
+lqDnCol   = input.color(BLUE, "Sell stops below", group = G_LQ, inline = "lqc", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -573,6 +588,76 @@ else if dir == 2 and high > sH
 else if dir == 1 and low < sL
     sL := low
     ls := bar_index
+
+// ---------------------------------------------------------------- liquidity pools: untaken swing highs and lows
+// Every confirmed swing high (the same swings as the structure) leaves a pool of buy stops just above
+// it, every swing low a pool of sell stops just below, until a candle trades through. The pools a
+// candle takes are recorded as one event per side: swept when it closed back on the near side,
+// taken when it closed beyond. Only the pool lists are kept per candle; clusters are worked out on
+// the last candle.
+LQ_MAX = 80
+var lqHp  = array.new_float()
+var lqHx  = array.new_int()
+var lqLp  = array.new_float()
+var lqLx  = array.new_int()
+var lqEvP  = array.new_float()
+var lqEvX0 = array.new_int()
+var lqEvX1 = array.new_int()
+var lqEvUp = array.new_bool()
+var lqEvSw = array.new_bool()
+var lqEvN  = array.new_int()
+// removes the pools this candle traded through; returns the furthest one taken, the oldest
+// one's candle and how many
+lqTake(array<float> ps, array<int> xs, bool up) =>
+    float best = na
+    int   x0 = na
+    int   n = 0
+    if array.size(ps) > 0
+        for i = array.size(ps) - 1 to 0
+            float p = array.get(ps, i)
+            if up ? high > p : low < p
+                best := na(best) ? p : up ? math.max(best, p) : math.min(best, p)
+                x0 := na(x0) ? array.get(xs, i) : math.min(x0, array.get(xs, i))
+                n += 1
+                array.remove(ps, i)
+                array.remove(xs, i)
+    [best, x0, n]
+lqRecord(float p, int x0, int n, bool up) =>
+    if not na(p)
+        array.push(lqEvP, p)
+        array.push(lqEvX0, x0)
+        array.push(lqEvX1, bar_index)
+        array.push(lqEvUp, up)
+        array.push(lqEvSw, up ? close < p : close > p)
+        array.push(lqEvN, n)
+        if array.size(lqEvP) > 24
+            array.shift(lqEvP)
+            array.shift(lqEvX0)
+            array.shift(lqEvX1)
+            array.shift(lqEvUp)
+            array.shift(lqEvSw)
+            array.shift(lqEvN)
+[lqTkH, lqTkHx, lqTkHn] = lqTake(lqHp, lqHx, true)
+[lqTkL, lqTkLx, lqTkLn] = lqTake(lqLp, lqLx, false)
+lqRecord(lqTkH, lqTkHx, lqTkHn, true)
+lqRecord(lqTkL, lqTkLx, lqTkLn, false)
+bool lqSweptHi = not na(lqTkH) and close < lqTkH
+bool lqTakenHi = not na(lqTkH) and close >= lqTkH
+bool lqSweptLo = not na(lqTkL) and close > lqTkL
+bool lqTakenLo = not na(lqTkL) and close <= lqTkL
+if bar_index >= 2 * k
+    if high[k] > hiBefore and high[k] >= hiAfter
+        array.push(lqHp, high[k])
+        array.push(lqHx, bar_index - k)
+        if array.size(lqHp) > LQ_MAX
+            array.shift(lqHp)
+            array.shift(lqHx)
+    if low[k] < loBefore and low[k] <= loAfter
+        array.push(lqLp, low[k])
+        array.push(lqLx, bar_index - k)
+        if array.size(lqLp) > LQ_MAX
+            array.shift(lqLp)
+            array.shift(lqLx)
 
 // the latest break, for the story panel
 var string brkKind = ""
@@ -1114,7 +1199,9 @@ ldT   := ldT1
 
 // ---------------------------------------------------------------- the story's other readings (panel text only; nothing is drawn)
 // Weekly and monthly opens and the previous week's range.
-[wOpen, pwh, pwl] = request.security(syminfo.tickerid, "W", [open, high[1], low[1]], lookahead = barmerge.lookahead_on)
+// (this week's and month's high and low so far are read on the last candle only, where nothing lies ahead)
+[wOpen, pwh, pwl, wHiNow, wLoNow] = request.security(syminfo.tickerid, "W", [open, high[1], low[1], high, low], lookahead = barmerge.lookahead_on)
+[pmh, pml, mHiNow, mLoNow] = request.security(syminfo.tickerid, "M", [high[1], low[1], high, low], lookahead = barmerge.lookahead_on)
 // the month's open, tracked on the chart (unknown until the chart's history reaches a month start)
 var float mOpen = na
 if timeframe.change("M")
@@ -1530,6 +1617,161 @@ storyRow(int r, string chapter, string chip, color c, string sentence, string ti
     cellAt(1, r, chip, c, color.new(c, 84), text.align_center, tip, true)
     cellAt(2, r, sentence, tabText, bg, text.align_left, tip)
 
+// ---------------------------------------------------------------- liquidity clusters (worked out on the last candle)
+var lqBoxes  = array.new_box()
+var lqLines  = array.new_line()
+var lqLabels = array.new_label()
+lqPush(array<float> ps, array<int> xs, array<string> ks, array<int> ws, float p, int x, string kind, int w) =>
+    if not na(p)
+        array.push(ps, p)
+        array.push(xs, x)
+        array.push(ks, kind)
+        array.push(ws, w)
+// one cluster's short title, hover note and number of references, from its members
+lqName(array<int> mem, array<float> ps, array<int> xs, array<string> ks, array<int> ws, bool up, float lo, float hi, float tol) =>
+    string tags = ""
+    string list = ""
+    int    sw = 0
+    int    n = 0
+    int    x0 = bar_index
+    string st = ""
+    for m in mem
+        string kd = array.get(ks, m)
+        n += array.get(ws, m)
+        x0 := math.min(x0, array.get(xs, m))
+        list += (list == "" ? "" : ", ") + kd + " " + str.tostring(array.get(ps, m), format.mintick)
+        if kd == "swing high" or kd == "swing low"
+            sw += 1
+        else if str.contains(kd, "Weak") or str.contains(kd, "Strong")
+            st := kd
+        else if not str.contains(tags, kd)
+            tags += (tags == "" ? "" : " · ") + kd
+    if sw >= 2
+        tags += (tags == "" ? "" : " · ") + (up ? "EQH ×" : "EQL ×") + str.tostring(sw)
+    else if sw == 1 and st == ""
+        tags += (tags == "" ? "" : " · ") + (up ? "swing high" : "swing low")
+    if st != ""
+        tags += (tags == "" ? "" : " · ") + st
+    // a round number inside the band (or within half the merge distance) adds one reference
+    float rStep = math.pow(10, math.floor(math.log10(math.abs(close))) - 1) / 2
+    float rn = rStep > 0 ? math.ceil((lo - tol / 2) / rStep) * rStep : na
+    if not na(rn) and rn <= hi + tol / 2
+        n += 1
+        tags += " · round"
+        list += ", round number " + str.tostring(rn, format.mintick)
+    [tags, list, n, x0]
+// the clusters on one side of price, nearest first: pools within the merge distance of the last
+// one added (and within three times it of the first) share a band
+lqSide(bool up) =>
+    float tol = lqTol * nz(atr14, 0)
+    array<float>  pP = array.new_float()
+    array<int>    pX = array.new_int()
+    array<string> pK = array.new_string()
+    array<int>    pW = array.new_int()
+    array<float> sp = up ? lqHp : lqLp
+    array<int>   sx = up ? lqHx : lqLx
+    if array.size(sp) > 0
+        for i = 0 to array.size(sp) - 1
+            lqPush(pP, pX, pK, pW, array.get(sp, i), array.get(sx, i), up ? "swing high" : "swing low", 1)
+    int  secs  = timeframe.in_seconds()
+    int  dayX  = nz(sesAt, bar_index - 20)
+    if up
+        if not na(pdh) and pdh > close and (timeframe.isintraday ? nz(sesHi) < pdh : high < pdh)
+            lqPush(pP, pX, pK, pW, pdh, dayX, "PDH", 1)
+        if secs < 604800 and not na(pwh) and pwh > close and wHiNow < pwh
+            lqPush(pP, pX, pK, pW, pwh, nz(wkAt, dayX), "PWH", 1)
+        if secs < 86400 * 28 and not na(pmh) and pmh > close and mHiNow < pmh
+            lqPush(pP, pX, pK, pW, pmh, nz(mAt, nz(wkAt, dayX)), "PMH", 1)
+        if asOn and hUtc >= 6 and not na(asX) and na(asHiT) and asHi > close
+            lqPush(pP, pX, pK, pW, asHi, asX, "Asia H", 1)
+        if dir != 0 and sH > close
+            lqPush(pP, pX, pK, pW, sH, hs, dir == 2 ? "Weak high" : "Strong high", array.includes(sp, sH) ? 0 : 1)
+    else
+        if not na(pdl) and pdl < close and (timeframe.isintraday ? nz(sesLo, pdl + 1) > pdl : low > pdl)
+            lqPush(pP, pX, pK, pW, pdl, dayX, "PDL", 1)
+        if secs < 604800 and not na(pwl) and pwl < close and wLoNow > pwl
+            lqPush(pP, pX, pK, pW, pwl, nz(wkAt, dayX), "PWL", 1)
+        if secs < 86400 * 28 and not na(pml) and pml < close and mLoNow > pml
+            lqPush(pP, pX, pK, pW, pml, nz(mAt, nz(wkAt, dayX)), "PML", 1)
+        if asOn and hUtc >= 6 and not na(asX) and na(asLoT) and asLo < close
+            lqPush(pP, pX, pK, pW, asLo, asX, "Asia L", 1)
+        if dir != 0 and sL < close
+            lqPush(pP, pX, pK, pW, sL, ls, dir == 1 ? "Weak low" : "Strong low", array.includes(sp, sL) ? 0 : 1)
+    array<float>  cLo = array.new_float()
+    array<float>  cHi = array.new_float()
+    array<int>    cX  = array.new_int()
+    array<int>    cN  = array.new_int()
+    array<string> cT  = array.new_string()
+    array<string> cL  = array.new_string()
+    if array.size(pP) > 0 and tol > 0
+        array<int> ord = array.sort_indices(pP, up ? order.ascending : order.descending)
+        array<int> mem = array.new_int()
+        float first = na
+        float last = na
+        for j = 0 to array.size(ord)
+            int   ix = j < array.size(ord) ? array.get(ord, j) : -1
+            float p  = ix >= 0 ? array.get(pP, ix) : na
+            bool  join = ix >= 0 and not na(last) and math.abs(p - last) <= tol and math.abs(p - first) <= 3 * tol
+            if not join and array.size(mem) > 0
+                float lo = up ? first : last
+                float hi = up ? last : first
+                [tg, li, n, x0] = lqName(mem, pP, pX, pK, pW, up, lo, hi, tol)
+                array.push(cLo, lo)
+                array.push(cHi, hi)
+                array.push(cX, x0)
+                array.push(cN, math.max(n, 1))
+                array.push(cT, tg)
+                array.push(cL, li)
+                array.clear(mem)
+                first := na
+            if ix >= 0 and array.size(cLo) < lqPerSide
+                array.push(mem, ix)
+                first := na(first) ? p : first
+                last := p
+    [cLo, cHi, cX, cN, cT, cL]
+// draws one side's bands: a fill from the level to a fifth of an ATR beyond it (where the stops
+// sit), a hairline on the nearest band's level, and a short title in the layout on the right
+lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN, array<string> cT, array<string> cL, float pFirst, array<label> right, array<label> leads) =>
+    if array.size(cLo) > 0
+        float a = nz(atr14, 0)
+        color base = up ? lqUpCol : lqDnCol
+        for i = 0 to array.size(cLo) - 1
+            float lo = array.get(cLo, i)
+            float hi = array.get(cHi, i)
+            int   n  = array.get(cN, i)
+            bool  lead = i == 0
+            int   tr = math.max(60, 90 - 6 * (n - 1))
+            color fillC = lead ? color.new(base, tr) : color.new(GREY, tr)
+            color edgeC = lead ? color.new(base, math.max(tr - 45, 0)) : color.new(GREY, math.max(tr - 40, 0))
+            float top = up ? hi + 0.2 * a : hi
+            float bot = up ? lo : lo - 0.2 * a
+            float edge = up ? lo : hi
+            int   x0 = bx(array.get(cX, i))
+            float d = a > 0 ? math.abs(edge - close) / a : na
+            array.push(lqBoxes, box.new(x0, top, bar_index + 3, bot, border_color = CLEAR, border_width = 0, bgcolor = fillC))
+            if lead
+                array.push(lqLines, line.new(x0, edge, bar_index + 3, edge, color = edgeC, width = 1))
+            string pct = lead and not na(pFirst) ? str.tostring(math.round(pFirst * 100)) + "% first" : ""
+            string txt = "   " + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct)
+            string tip = (up ? "Buy stops likely rest just above " : "Sell stops likely rest just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + (up ? "+" : "−") + str.tostring(d, "0.0") + " ATR from price. " + str.tostring(n) + (n == 1 ? " reference: " : " references stack here: ") + array.get(cL, i) + ". The darker the band, the more references. " + (pct == "" ? "" : pct + ": the chance price reaches this band before the nearest band on the other side, from distance alone (on 13 markets, 2019-2022 held out, calibrated within about 2 points). ") + "Untaken pools are where stops are likely, not a forecast: in testing, bigger pools did not hold price more often or get reached first."
+            label t = label.new(bar_index + 3, edge, txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : GREY, size = size.small, text_formatting = TFMT, tooltip = tip)
+            array.push(lqLabels, t)
+            array.push(lead ? leads : right, t)
+// the latest pools swept or taken: a grey dashed line from the pool's swing to the candle that took it
+lqDrawTaken() =>
+    int shownN = 0
+    if lqSwept > 0 and array.size(lqEvP) > 0
+        for i = array.size(lqEvP) - 1 to 0
+            int x1 = array.get(lqEvX1, i)
+            if shownN < lqSwept and bar_index - x1 < 990
+                shownN += 1
+                float p  = array.get(lqEvP, i)
+                bool  up = array.get(lqEvUp, i)
+                bool  sw = array.get(lqEvSw, i)
+                int   n  = array.get(lqEvN, i)
+                array.push(lqLines, line.new(bx(array.get(lqEvX0, i)), p, x1, p, color = color.new(GREY, 35), width = 1, style = line.style_dashed))
+                array.push(lqLabels, label.new(x1, p, (sw ? "swept" : "taken") + (n > 1 ? " ×" + str.tostring(n) : ""), style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = color.new(GREY, 15), size = size.tiny, tooltip = str.tostring(n) + (n == 1 ? " pool" : " pools") + " of " + (up ? "buy stops above " : "sell stops below ") + str.tostring(p, format.mintick) + (sw ? " swept: the candle traded through and closed back " + (up ? "below" : "above") + " (a stop run that was rejected)." : " taken: the candle closed beyond.")))
+
 if barstate.islast
     // channel price labels (an addition; off by default)
     while array.size(srLabels_) > 0
@@ -1673,8 +1915,31 @@ if barstate.islast
     drawLadder(ldLines, ldLabels, dayBoxes, rightStory)
     drawAsia()
 
+    // liquidity clusters: worked out here for the panel too, drawn when switched on
+    while array.size(lqBoxes) > 0
+        box.delete(array.pop(lqBoxes))
+    while array.size(lqLines) > 0
+        line.delete(array.pop(lqLines))
+    while array.size(lqLabels) > 0
+        label.delete(array.pop(lqLabels))
+    [uLo, uHi, uX, uN, uT, uL] = lqSide(true)
+    [dLo, dHi, dX, dN, dT, dL] = lqSide(false)
+    float lqUpE = array.size(uLo) > 0 ? array.get(uLo, 0) : na
+    float lqDnE = array.size(dHi) > 0 ? array.get(dHi, 0) : na
+    // the chance the nearest band above is reached before the nearest band below, from distance
+    float lqPUp = na(lqUpE) or na(lqDnE) or lqUpE - lqDnE <= 0 ? na : (close - lqDnE) / (lqUpE - lqDnE)
+    array<label> rightLq = array.new_label()
+    array<label> leadLq = array.new_label()
+    if showLq
+        lqDraw(true, uLo, uHi, uX, uN, uT, uL, lqChance ? lqPUp : na, rightLq, leadLq)
+        lqDraw(false, dLo, dHi, dX, dN, dT, dL, lqChance and not na(lqPUp) ? 1 - lqPUp : na, rightLq, leadLq)
+        lqDrawTaken()
+
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
+    // the nearest liquidity band on each side keeps its place; the other titles step aside
+    for l in leadLq
+        array.push(rightL, l)
     if not na(f618L)
         array.push(rightL, f618L)
     if not na(f50L)
@@ -1684,6 +1949,8 @@ if barstate.islast
     if not na(pdlT)
         array.push(rightL, pdlT)
     for l in srLabels_
+        array.push(rightL, l)
+    for l in rightLq
         array.push(rightL, l)
     // the story's titles go last, so they step aside for the existing ones
     for l in rightStory
@@ -1805,13 +2072,15 @@ if barstate.islast
             storyRow(5, "Participation", flowDir == 1 ? "Buyers" : flowDir == -1 ? "Sellers" : "Mixed", flowDir == 1 ? flowBull : flowDir == -1 ? flowBear : neutCol, pa, "Flow is the band on the 21 EMA (momentum and volume pressure): its strength. Momentum is the squeeze momentum's slope; exhausted when it peaked within 3 candles and turned, or WaveTrend turned back from beyond 53.")
 
             // liquidity: the nearest untaken pools of stops above and below
-            string upN = lqUpN
-            float  upP = lqUpP
-            string dnN = lqDnN
-            float  dnP = lqDnP
+            // (the nearest liquidity cluster on each side; the single nearest pool when there is none)
+            string upN = na(lqUpE) ? lqUpN : array.get(uT, 0)
+            float  upP = na(lqUpE) ? lqUpP : lqUpE
+            string dnN = na(lqDnE) ? lqDnN : array.get(dT, 0)
+            float  dnP = na(lqDnE) ? lqDnP : lqDnE
             string lq = (na(upP) ? "Nothing above" : upN + " +" + str.tostring((upP - close) / a14, "0.0") + " ATR") + "  ·  " + (na(dnP) ? "nothing below" : dnN + " −" + str.tostring((close - dnP) / a14, "0.0") + " ATR")
             bool nearUp = not na(upP) and (na(dnP) or upP - close <= close - dnP)
-            storyRow(6, "Liquidity", na(upP) and na(dnP) ? "None" : nearUp ? "Nearer above" : "Nearer below", neutCol, lq, "The nearest untaken pools of stops above and below, in ATR: the previous day's high and low until taken, equal highs and lows until traded through, and the current structure's high and low" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of them and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
+            string lqChip = na(upP) and na(dnP) ? "None" : na(lqPUp) ? (nearUp ? "Nearer above" : "Nearer below") : nearUp ? "Above " + str.tostring(math.round(lqPUp * 100)) + "%" : "Below " + str.tostring(math.round((1 - lqPUp) * 100)) + "%"
+            storyRow(6, "Liquidity", lqChip, neutCol, lq, "The nearest liquidity clusters above and below, in ATR: bands where untaken swing highs and lows, the previous day's, week's and month's highs and lows, the Asia range and the structure's high and low sit together" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + (na(lqPUp) ? "" : ". The chip gives the chance the nearer band is reached first, from distance alone (calibrated within about 2 points on 13 markets, 2019-2022 held out)") + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of them and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
 
             // price action: the last closed candle's pattern, where it formed, and its volume
             float h1 = high[1]
@@ -1969,3 +2238,7 @@ alertcondition(sqFired and barstate.isconfirmed, "Squeeze fired", "Lumn Desk: th
 alertcondition(flowDir == 1 and flowDir[1] != 1 and barstate.isconfirmed, "Flow turned bullish", "Lumn Desk: momentum and volume now both point up")
 alertcondition(flowDir == -1 and flowDir[1] != -1 and barstate.isconfirmed, "Flow turned bearish", "Lumn Desk: momentum and volume now both point down")
 alertcondition(trend != trend[1], "Daily trend changed", "Lumn Desk: the bot's daily trend changed")
+alertcondition(lqSweptHi and barstate.isconfirmed, "Buy stops swept", "Lumn Desk: buy stops above a swing high were swept and the candle closed back below")
+alertcondition(lqSweptLo and barstate.isconfirmed, "Sell stops swept", "Lumn Desk: sell stops below a swing low were swept and the candle closed back above")
+alertcondition(lqTakenHi and barstate.isconfirmed, "Buy stops taken", "Lumn Desk: a candle closed above a swing high, taking the buy stops there")
+alertcondition(lqTakenLo and barstate.isconfirmed, "Sell stops taken", "Lumn Desk: a candle closed below a swing low, taking the sell stops there")
