@@ -37,7 +37,8 @@
 //   * Bollinger coil: the bands shaded grey while squeezed inside the Keltner Channel, darker the
 //     tighter they are, bold when the coil is loaded, and the candle that leaves the squeeze graded
 //     loaded, ordinary or weak. It times a bigger range; it does not call the direction
-//     (research/desk_bbands.py).
+//     (research/desk_bbands.py). The coil box marks the squeeze's high and low as the breakout
+//     level; only breaks on a strong candle are coloured (research/desk_coilbox.py).
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -212,6 +213,8 @@ showBb  = input.bool(true, "Bollinger Bands with the squeeze coil", group = G_BB
 bbMidOn = input.bool(false, "Basis line (20-candle average)", group = G_BB, display = display.none)
 bbLine  = input.color(color.new(GREY, 45), "Bands", group = G_BB, inline = "bbc", display = display.none)
 bbCoil  = input.color(GREY, "Coil", group = G_BB, inline = "bbc", display = display.none)
+showCb  = input.bool(true, "Coil box: where the breakout is", group = G_BB, tooltip = "A box over each squeeze's own high and low, drawn once the squeeze has lasted 6 candles. After the squeeze fires, the first close beyond the box within 20 candles is the break. 'strong break' (blue or red): the break candle's body is at least one ATR; on 13 markets these reached 1 ATR in their direction before 1 ATR against 54% of the time on years the test never built on, against about 50% at other moments (gold only 51%). 'break' (grey): a weaker candle, about a coin flip on direction. 'back inside': it closed back inside the box within 3 candles, as about 4 in 10 breaks did (research/desk_coilbox.py).", display = display.none)
+cbKeep  = input.int(4, "Coil boxes kept", minval = 1, maxval = 20, group = G_BB, display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -936,11 +939,83 @@ plot(showBb and bbLoaded ? bbUp : na, "Loaded coil upper", color.new(bbCoil, 10)
 plot(showBb and bbLoaded ? bbDn : na, "Loaded coil lower", color.new(bbCoil, 10), 2, plot.style_linebr, display = display.pane)
 plot(showBb and bbMidOn ? bbMid : na, "Bollinger basis", color.new(bbLine, 30), 1, display = display.pane)
 fill(pUp, pDn, showBb and bbSq ? color.new(bbCoil, bbT) : na, "Bollinger coil")
-plotshape(showBb and bbFireL, "Loaded coil fired", shape.diamond, location.abovebar, color.new(bbCoil, 0), size = size.tiny, text = "loaded fire", textcolor = color.new(bbCoil, 0), display = display.pane)
-plotshape(showBb and bbFireN, "Coil fired", shape.circle, location.abovebar, color.new(bbCoil, 40), size = size.tiny, text = "fire", textcolor = color.new(bbCoil, 40), display = display.pane)
-plotshape(showBb and bbFireW, "Weak coil fired", shape.circle, location.abovebar, color.new(bbCoil, 75), size = size.tiny, text = "weak", textcolor = color.new(bbCoil, 70), display = display.pane)
-plot(bbSq ? bbRun : na, "Squeeze length (candles)", display = display.data_window)
-plot(bbRank * 100, "Band width rank over 120 candles (0 = tightest)", display = display.data_window)
+// the fire marks are labels, not plotted shapes, to stay inside the 64-plot limit
+var bbFireLabels = array.new_label()
+if showBb and bbFire
+    int tf = bbFireL ? 0 : bbFireN ? 40 : 70
+    array.push(bbFireLabels, label.new(bar_index, high, bbFireL ? "◆ loaded fire" : bbFireN ? "● fire" : "● weak", style = label.style_label_down, color = CLEAR, textcolor = color.new(bbCoil, tf), size = size.tiny, tooltip = bbFireL ? "The squeeze ended after a loaded coil (tightest tenth of 120 candles, or 24+ candles of squeeze): the next 10 candles ranged about 5% further than a typical candle at the same ATR level. No direction." : bbFireN ? "The squeeze ended after an ordinary coil: about a typical range follows. No direction." : "The squeeze ended after a short, loose coil: the next 10 candles ranged about 12% less than a typical candle. No direction."))
+    if array.size(bbFireLabels) > 30
+        label.delete(array.shift(bbFireLabels))
+// The coil box: the squeeze candles' own high and low, where a breakout is (research/desk_coilbox.py,
+// the same 13 markets and held-out years). A break is the first close beyond the box from the fire
+// candle up to 20 candles after it. Breaks on a candle whose body is at least one ATR reached 1 ATR
+// in the break's direction before 1 ATR against it 54% of the time on held-out years (53% on build
+// years), against about 50% for the same distances at another moment, and in 12 of 13 markets
+// (gold barely: 51%); they are drawn in the candles' blue or red. Other breaks were a coin flip
+// (51%) and stay grey. About 4 in 10 breaks closed back inside the box within 3 candles; those are
+// marked. A measured move of the box's height did not beat its baseline, so no target is drawn.
+var cbBoxes  = array.new_box()
+var cbLabels = array.new_label()
+var box   cbBox   = na
+var label cbLab   = na
+var float cbHi    = na
+var float cbLo    = na
+var int   cbStart = na
+var int   cbFireAt = na
+var int   cbBrkAt = na
+var int   cbSide  = 0
+var bool  cbStrong = false
+if showBb and showCb
+    if bbSq
+        if bbRun == 1
+            cbStart := bar_index
+            cbHi := high
+            cbLo := low
+            cbBox := na
+            cbFireAt := na
+        else
+            cbHi := math.max(cbHi, high)
+            cbLo := math.min(cbLo, low)
+        if bbRun == 6
+            cbBox := box.new(bx(cbStart), cbHi, bar_index, cbLo, border_color = color.new(bbCoil, 40), border_width = 1, border_style = line.style_dashed, bgcolor = color.new(bbCoil, 94))
+            array.push(cbBoxes, cbBox)
+            if array.size(cbBoxes) > cbKeep
+                box.delete(array.shift(cbBoxes))
+        if not na(cbBox) and bbRun > 6
+            box.set_top(cbBox, cbHi)
+            box.set_bottom(cbBox, cbLo)
+            box.set_right(cbBox, bar_index)
+    if bbFire and not na(cbBox)
+        cbFireAt := bar_index
+        cbBrkAt := na
+        cbSide := 0
+    // waiting for a break: the box extends until a close beyond it, or 20 candles after the fire
+    if not na(cbFireAt) and na(cbBrkAt) and not na(cbBox)
+        box.set_right(cbBox, bar_index)
+        int side = close > cbHi ? 1 : close < cbLo ? -1 : 0
+        if side != 0
+            cbBrkAt := bar_index
+            cbSide := side
+            cbStrong := math.abs(close - open) >= bbKAtr
+            color c = cbStrong ? (side == 1 ? bullCol : bearCol) : color.new(bbCoil, 20)
+            box.set_border_color(cbBox, cbStrong ? color.new(c, 30) : color.new(bbCoil, 40))
+            box.set_border_style(cbBox, line.style_solid)
+            cbLab := label.new(bar_index, side == 1 ? cbHi : cbLo, (cbStrong ? "strong break " : "break ") + (side == 1 ? "▲" : "▼"), style = side == 1 ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = size.small, text_formatting = TFMT, tooltip = cbStrong ? "A close beyond the coil box on a candle with a body of at least one ATR. On 13 markets, such breaks reached 1 ATR in their direction before 1 ATR against 54% of the time on years the test never built on, against about 50% at other moments (12 of 13 markets; gold only 51%). About 4 in 10 box breaks closed back inside within 3 candles." : "A close beyond the coil box. Breaks without a strong candle (body under one ATR) reached 1 ATR in their direction first only about half the time, so the level matters more than the direction here. About 4 in 10 box breaks closed back inside within 3 candles.")
+            array.push(cbLabels, cbLab)
+            if array.size(cbLabels) > cbKeep
+                label.delete(array.shift(cbLabels))
+            cbFireAt := na
+        else if bar_index - cbFireAt >= 20
+            cbFireAt := na
+    // a break that closes back inside the box within 3 candles
+    if not na(cbBrkAt) and bar_index > cbBrkAt and bar_index - cbBrkAt <= 3 and close <= cbHi and close >= cbLo and not na(cbLab)
+        label.set_text(cbLab, "back inside")
+        label.set_textcolor(cbLab, color.new(bbCoil, 30))
+        box.set_border_color(cbBox, color.new(bbCoil, 40))
+        box.set_border_style(cbBox, line.style_dotted)
+        cbBrkAt := na
+bool cbStrongUp = showBb and showCb and cbBrkAt == bar_index and cbSide == 1 and cbStrong
+bool cbStrongDn = showBb and showCb and cbBrkAt == bar_index and cbSide == -1 and cbStrong
 
 // ---------------------------------------------------------------- WaveTrend (guarded against a flat market)
 wtAp  = hlc3
@@ -2291,6 +2366,8 @@ alertcondition(sqFired and barstate.isconfirmed, "Squeeze fired", "Lumn Desk: th
 alertcondition(flowDir == 1 and flowDir[1] != 1 and barstate.isconfirmed, "Flow turned bullish", "Lumn Desk: momentum and volume now both point up")
 alertcondition(flowDir == -1 and flowDir[1] != -1 and barstate.isconfirmed, "Flow turned bearish", "Lumn Desk: momentum and volume now both point down")
 alertcondition(trend != trend[1], "Daily trend changed", "Lumn Desk: the bot's daily trend changed")
+alertcondition(cbStrongUp and barstate.isconfirmed, "Strong coil box break up", "Lumn Desk: a strong candle closed above the coil box")
+alertcondition(cbStrongDn and barstate.isconfirmed, "Strong coil box break down", "Lumn Desk: a strong candle closed below the coil box")
 alertcondition(bbFireL and barstate.isconfirmed, "Loaded coil fired", "Lumn Desk: a loaded Bollinger coil fired (tightest tenth or 24+ candles of squeeze); expect a bigger range, not a direction")
 alertcondition(bbLoaded and not bbLoaded[1] and barstate.isconfirmed, "Coil loaded", "Lumn Desk: the Bollinger coil is loaded (tightest tenth of 120 candles, or 24 candles of squeeze)")
 alertcondition(lqSweptHi and barstate.isconfirmed, "Buy stops swept", "Lumn Desk: buy stops above a swing high were swept and the candle closed back below")
