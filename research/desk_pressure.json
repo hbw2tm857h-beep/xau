@@ -1,0 +1,979 @@
+{
+ "build": {
+  "all": {
+   "n": 7390,
+   "first_gap": -0.01,
+   "first": 0.839,
+   "pred": 0.848,
+   "break": 0.537,
+   "break_n": 6911,
+   "soon": 0.671
+  },
+  "dwell_high": {
+   "n": 3833,
+   "first_gap": -0.006,
+   "first": 0.815,
+   "pred": 0.821,
+   "break": 0.524,
+   "break_n": 3568,
+   "soon": 0.655
+  },
+  "dwell_mid": {
+   "n": 2591,
+   "first_gap": -0.011,
+   "first": 0.859,
+   "pred": 0.87,
+   "break": 0.554,
+   "break_n": 2437,
+   "soon": 0.671
+  },
+  "dwell_low": {
+   "n": 966,
+   "first_gap": -0.017,
+   "first": 0.88,
+   "pred": 0.897,
+   "break": 0.54,
+   "break_n": 906,
+   "soon": 0.734
+  },
+  "tight": {
+   "n": 2451,
+   "first_gap": -0.006,
+   "first": 0.825,
+   "pred": 0.831,
+   "break": 0.549,
+   "break_n": 2268,
+   "soon": 0.623
+  },
+  "loose": {
+   "n": 4939,
+   "first_gap": -0.011,
+   "first": 0.846,
+   "pred": 0.857,
+   "break": 0.531,
+   "break_n": 4643,
+   "soon": 0.695
+  },
+  "high_and_tight": {
+   "n": 1824,
+   "first_gap": 0.0,
+   "first": 0.82,
+   "pred": 0.82,
+   "break": 0.553,
+   "break_n": 1688,
+   "soon": 0.621
+  }
+ },
+ "held_out": {
+  "all": {
+   "n": 4224,
+   "first_gap": -0.005,
+   "first": 0.851,
+   "pred": 0.856,
+   "break": 0.527,
+   "break_n": 3980,
+   "soon": 0.699
+  },
+  "dwell_high": {
+   "n": 2015,
+   "first_gap": -0.002,
+   "first": 0.828,
+   "pred": 0.83,
+   "break": 0.531,
+   "break_n": 1898,
+   "soon": 0.687
+  },
+  "dwell_mid": {
+   "n": 1555,
+   "first_gap": -0.008,
+   "first": 0.863,
+   "pred": 0.871,
+   "break": 0.525,
+   "break_n": 1458,
+   "soon": 0.705
+  },
+  "dwell_low": {
+   "n": 654,
+   "first_gap": -0.008,
+   "first": 0.89,
+   "pred": 0.898,
+   "break": 0.519,
+   "break_n": 624,
+   "soon": 0.72
+  },
+  "tight": {
+   "n": 1368,
+   "first_gap": -0.024,
+   "first": 0.813,
+   "pred": 0.837,
+   "break": 0.532,
+   "break_n": 1272,
+   "soon": 0.63
+  },
+  "loose": {
+   "n": 2856,
+   "first_gap": 0.004,
+   "first": 0.869,
+   "pred": 0.865,
+   "break": 0.524,
+   "break_n": 2708,
+   "soon": 0.731
+  },
+  "high_and_tight": {
+   "n": 991,
+   "first_gap": -0.023,
+   "first": 0.802,
+   "pred": 0.825,
+   "break": 0.525,
+   "break_n": 925,
+   "soon": 0.633
+  }
+ },
+ "markets": {
+  "AUDUSD": {
+   "all": {
+    "n": 335,
+    "first_gap": 0.01,
+    "first": 0.869,
+    "pred": 0.858,
+    "break": 0.533,
+    "break_n": 319,
+    "soon": 0.728
+   },
+   "dwell_high": {
+    "n": 156,
+    "first_gap": 0.043,
+    "first": 0.878,
+    "pred": 0.835,
+    "break": 0.584,
+    "break_n": 149,
+    "soon": 0.718
+   },
+   "dwell_mid": {
+    "n": 116,
+    "first_gap": -0.016,
+    "first": 0.853,
+    "pred": 0.869,
+    "break": 0.491,
+    "break_n": 110,
+    "soon": 0.741
+   },
+   "dwell_low": {
+    "n": 63,
+    "first_gap": -0.022,
+    "first": 0.873,
+    "pred": 0.895,
+    "break": 0.483,
+    "break_n": 60,
+    "soon": 0.73
+   },
+   "tight": {
+    "n": 75,
+    "first_gap": -0.012,
+    "first": 0.827,
+    "pred": 0.839,
+    "break": 0.614,
+    "break_n": 70,
+    "soon": 0.64
+   },
+   "loose": {
+    "n": 260,
+    "first_gap": 0.017,
+    "first": 0.881,
+    "pred": 0.864,
+    "break": 0.51,
+    "break_n": 249,
+    "soon": 0.754
+   },
+   "high_and_tight": {
+    "n": 58,
+    "first_gap": -0.004,
+    "first": 0.828,
+    "pred": 0.832,
+    "break": 0.618,
+    "break_n": 55,
+    "soon": 0.638
+   }
+  },
+  "BTCUSD": {
+   "all": {
+    "n": 353,
+    "first_gap": 0.003,
+    "first": 0.847,
+    "pred": 0.844,
+    "break": 0.506,
+    "break_n": 336,
+    "soon": 0.725
+   },
+   "dwell_high": {
+    "n": 163,
+    "first_gap": 0.006,
+    "first": 0.822,
+    "pred": 0.816,
+    "break": 0.49,
+    "break_n": 153,
+    "soon": 0.718
+   },
+   "dwell_mid": {
+    "n": 131,
+    "first_gap": -0.007,
+    "first": 0.847,
+    "pred": 0.854,
+    "break": 0.492,
+    "break_n": 126,
+    "soon": 0.702
+   },
+   "dwell_low": {
+    "n": 59,
+    "first_gap": 0.016,
+    "first": 0.915,
+    "pred": 0.899,
+    "break": 0.579,
+    "break_n": 57,
+    "soon": 0.797
+   },
+   "tight": {
+    "n": 68,
+    "first_gap": 0.009,
+    "first": 0.809,
+    "pred": 0.8,
+    "break": 0.508,
+    "break_n": 61,
+    "soon": 0.632
+   },
+   "loose": {
+    "n": 285,
+    "first_gap": 0.001,
+    "first": 0.856,
+    "pred": 0.855,
+    "break": 0.505,
+    "break_n": 275,
+    "soon": 0.747
+   },
+   "high_and_tight": {
+    "n": 53,
+    "first_gap": 0.002,
+    "first": 0.792,
+    "pred": 0.79,
+    "break": 0.511,
+    "break_n": 47,
+    "soon": 0.623
+   }
+  },
+  "DE40": {
+   "all": {
+    "n": 302,
+    "first_gap": -0.01,
+    "first": 0.851,
+    "pred": 0.861,
+    "break": 0.5,
+    "break_n": 290,
+    "soon": 0.715
+   },
+   "dwell_high": {
+    "n": 136,
+    "first_gap": 0.01,
+    "first": 0.853,
+    "pred": 0.843,
+    "break": 0.516,
+    "break_n": 128,
+    "soon": 0.735
+   },
+   "dwell_mid": {
+    "n": 114,
+    "first_gap": -0.015,
+    "first": 0.851,
+    "pred": 0.866,
+    "break": 0.436,
+    "break_n": 110,
+    "soon": 0.728
+   },
+   "dwell_low": {
+    "n": 52,
+    "first_gap": -0.048,
+    "first": 0.846,
+    "pred": 0.894,
+    "break": 0.596,
+    "break_n": 52,
+    "soon": 0.635
+   },
+   "tight": {
+    "n": 101,
+    "first_gap": -0.049,
+    "first": 0.792,
+    "pred": 0.842,
+    "break": 0.532,
+    "break_n": 94,
+    "soon": 0.663
+   },
+   "loose": {
+    "n": 201,
+    "first_gap": 0.01,
+    "first": 0.881,
+    "pred": 0.87,
+    "break": 0.485,
+    "break_n": 196,
+    "soon": 0.741
+   },
+   "high_and_tight": {
+    "n": 65,
+    "first_gap": -0.005,
+    "first": 0.831,
+    "pred": 0.836,
+    "break": 0.483,
+    "break_n": 60,
+    "soon": 0.692
+   }
+  },
+  "ETHUSD": {
+   "all": {
+    "n": 384,
+    "first_gap": 0.01,
+    "first": 0.852,
+    "pred": 0.841,
+    "break": 0.53,
+    "break_n": 364,
+    "soon": 0.703
+   },
+   "dwell_high": {
+    "n": 181,
+    "first_gap": 0.031,
+    "first": 0.84,
+    "pred": 0.809,
+    "break": 0.526,
+    "break_n": 171,
+    "soon": 0.702
+   },
+   "dwell_mid": {
+    "n": 147,
+    "first_gap": 0.003,
+    "first": 0.864,
+    "pred": 0.861,
+    "break": 0.536,
+    "break_n": 140,
+    "soon": 0.701
+   },
+   "dwell_low": {
+    "n": 56,
+    "first_gap": -0.038,
+    "first": 0.857,
+    "pred": 0.895,
+    "break": 0.528,
+    "break_n": 53,
+    "soon": 0.714
+   },
+   "tight": {
+    "n": 39,
+    "first_gap": -0.127,
+    "first": 0.692,
+    "pred": 0.819,
+    "break": 0.543,
+    "break_n": 35,
+    "soon": 0.487
+   },
+   "loose": {
+    "n": 345,
+    "first_gap": 0.026,
+    "first": 0.87,
+    "pred": 0.844,
+    "break": 0.529,
+    "break_n": 329,
+    "soon": 0.728
+   },
+   "high_and_tight": {
+    "n": 30,
+    "first_gap": -0.081,
+    "first": 0.733,
+    "pred": 0.814,
+    "break": 0.444,
+    "break_n": 27,
+    "soon": 0.5
+   }
+  },
+  "EURUSD": {
+   "all": {
+    "n": 353,
+    "first_gap": -0.031,
+    "first": 0.819,
+    "pred": 0.85,
+    "break": 0.488,
+    "break_n": 326,
+    "soon": 0.643
+   },
+   "dwell_high": {
+    "n": 197,
+    "first_gap": -0.045,
+    "first": 0.777,
+    "pred": 0.821,
+    "break": 0.5,
+    "break_n": 180,
+    "soon": 0.599
+   },
+   "dwell_mid": {
+    "n": 108,
+    "first_gap": -0.051,
+    "first": 0.824,
+    "pred": 0.875,
+    "break": 0.48,
+    "break_n": 100,
+    "soon": 0.657
+   },
+   "dwell_low": {
+    "n": 48,
+    "first_gap": 0.07,
+    "first": 0.979,
+    "pred": 0.909,
+    "break": 0.457,
+    "break_n": 46,
+    "soon": 0.792
+   },
+   "tight": {
+    "n": 168,
+    "first_gap": -0.022,
+    "first": 0.81,
+    "pred": 0.831,
+    "break": 0.513,
+    "break_n": 156,
+    "soon": 0.589
+   },
+   "loose": {
+    "n": 185,
+    "first_gap": -0.04,
+    "first": 0.827,
+    "pred": 0.867,
+    "break": 0.465,
+    "break_n": 170,
+    "soon": 0.692
+   },
+   "high_and_tight": {
+    "n": 133,
+    "first_gap": -0.029,
+    "first": 0.789,
+    "pred": 0.819,
+    "break": 0.52,
+    "break_n": 125,
+    "soon": 0.564
+   }
+  },
+  "GBPUSD": {
+   "all": {
+    "n": 348,
+    "first_gap": -0.043,
+    "first": 0.813,
+    "pred": 0.856,
+    "break": 0.577,
+    "break_n": 317,
+    "soon": 0.589
+   },
+   "dwell_high": {
+    "n": 182,
+    "first_gap": -0.049,
+    "first": 0.791,
+    "pred": 0.84,
+    "break": 0.571,
+    "break_n": 168,
+    "soon": 0.588
+   },
+   "dwell_mid": {
+    "n": 113,
+    "first_gap": -0.005,
+    "first": 0.858,
+    "pred": 0.863,
+    "break": 0.604,
+    "break_n": 101,
+    "soon": 0.646
+   },
+   "dwell_low": {
+    "n": 53,
+    "first_gap": -0.103,
+    "first": 0.792,
+    "pred": 0.895,
+    "break": 0.542,
+    "break_n": 48,
+    "soon": 0.472
+   },
+   "tight": {
+    "n": 143,
+    "first_gap": -0.049,
+    "first": 0.79,
+    "pred": 0.839,
+    "break": 0.515,
+    "break_n": 130,
+    "soon": 0.545
+   },
+   "loose": {
+    "n": 205,
+    "first_gap": -0.038,
+    "first": 0.829,
+    "pred": 0.867,
+    "break": 0.62,
+    "break_n": 187,
+    "soon": 0.62
+   },
+   "high_and_tight": {
+    "n": 109,
+    "first_gap": -0.055,
+    "first": 0.78,
+    "pred": 0.835,
+    "break": 0.52,
+    "break_n": 100,
+    "soon": 0.55
+   }
+  },
+  "NAS100": {
+   "all": {
+    "n": 334,
+    "first_gap": 0.014,
+    "first": 0.883,
+    "pred": 0.869,
+    "break": 0.543,
+    "break_n": 311,
+    "soon": 0.713
+   },
+   "dwell_high": {
+    "n": 157,
+    "first_gap": 0.032,
+    "first": 0.873,
+    "pred": 0.84,
+    "break": 0.52,
+    "break_n": 148,
+    "soon": 0.726
+   },
+   "dwell_mid": {
+    "n": 121,
+    "first_gap": -0.03,
+    "first": 0.86,
+    "pred": 0.889,
+    "break": 0.609,
+    "break_n": 110,
+    "soon": 0.702
+   },
+   "dwell_low": {
+    "n": 56,
+    "first_gap": 0.058,
+    "first": 0.964,
+    "pred": 0.906,
+    "break": 0.472,
+    "break_n": 53,
+    "soon": 0.696
+   },
+   "tight": {
+    "n": 146,
+    "first_gap": -0.008,
+    "first": 0.842,
+    "pred": 0.851,
+    "break": 0.551,
+    "break_n": 138,
+    "soon": 0.664
+   },
+   "loose": {
+    "n": 188,
+    "first_gap": 0.032,
+    "first": 0.915,
+    "pred": 0.883,
+    "break": 0.538,
+    "break_n": 173,
+    "soon": 0.75
+   },
+   "high_and_tight": {
+    "n": 100,
+    "first_gap": 0.006,
+    "first": 0.84,
+    "pred": 0.834,
+    "break": 0.521,
+    "break_n": 94,
+    "soon": 0.7
+   }
+  },
+  "SPX500": {
+   "all": {
+    "n": 319,
+    "first_gap": -0.007,
+    "first": 0.85,
+    "pred": 0.856,
+    "break": 0.561,
+    "break_n": 303,
+    "soon": 0.677
+   },
+   "dwell_high": {
+    "n": 155,
+    "first_gap": 0.005,
+    "first": 0.839,
+    "pred": 0.834,
+    "break": 0.53,
+    "break_n": 149,
+    "soon": 0.729
+   },
+   "dwell_mid": {
+    "n": 120,
+    "first_gap": -0.032,
+    "first": 0.842,
+    "pred": 0.874,
+    "break": 0.571,
+    "break_n": 112,
+    "soon": 0.575
+   },
+   "dwell_low": {
+    "n": 44,
+    "first_gap": 0.022,
+    "first": 0.909,
+    "pred": 0.888,
+    "break": 0.643,
+    "break_n": 42,
+    "soon": 0.773
+   },
+   "tight": {
+    "n": 126,
+    "first_gap": -0.017,
+    "first": 0.817,
+    "pred": 0.834,
+    "break": 0.529,
+    "break_n": 119,
+    "soon": 0.627
+   },
+   "loose": {
+    "n": 193,
+    "first_gap": -0.0,
+    "first": 0.87,
+    "pred": 0.871,
+    "break": 0.582,
+    "break_n": 184,
+    "soon": 0.71
+   },
+   "high_and_tight": {
+    "n": 86,
+    "first_gap": -0.021,
+    "first": 0.802,
+    "pred": 0.823,
+    "break": 0.463,
+    "break_n": 82,
+    "soon": 0.698
+   }
+  },
+  "US30": {
+   "all": {
+    "n": 330,
+    "first_gap": -0.022,
+    "first": 0.836,
+    "pred": 0.858,
+    "break": 0.531,
+    "break_n": 309,
+    "soon": 0.727
+   },
+   "dwell_high": {
+    "n": 153,
+    "first_gap": -0.048,
+    "first": 0.778,
+    "pred": 0.826,
+    "break": 0.577,
+    "break_n": 142,
+    "soon": 0.699
+   },
+   "dwell_mid": {
+    "n": 129,
+    "first_gap": 0.021,
+    "first": 0.899,
+    "pred": 0.879,
+    "break": 0.471,
+    "break_n": 121,
+    "soon": 0.752
+   },
+   "dwell_low": {
+    "n": 48,
+    "first_gap": -0.049,
+    "first": 0.854,
+    "pred": 0.903,
+    "break": 0.543,
+    "break_n": 46,
+    "soon": 0.75
+   },
+   "tight": {
+    "n": 132,
+    "first_gap": -0.043,
+    "first": 0.788,
+    "pred": 0.831,
+    "break": 0.496,
+    "break_n": 121,
+    "soon": 0.674
+   },
+   "loose": {
+    "n": 198,
+    "first_gap": -0.007,
+    "first": 0.869,
+    "pred": 0.876,
+    "break": 0.553,
+    "break_n": 188,
+    "soon": 0.763
+   },
+   "high_and_tight": {
+    "n": 93,
+    "first_gap": -0.053,
+    "first": 0.763,
+    "pred": 0.816,
+    "break": 0.529,
+    "break_n": 85,
+    "soon": 0.656
+   }
+  },
+  "USDJPY": {
+   "all": {
+    "n": 304,
+    "first_gap": -0.029,
+    "first": 0.829,
+    "pred": 0.858,
+    "break": 0.518,
+    "break_n": 284,
+    "soon": 0.697
+   },
+   "dwell_high": {
+    "n": 123,
+    "first_gap": -0.053,
+    "first": 0.78,
+    "pred": 0.834,
+    "break": 0.482,
+    "break_n": 114,
+    "soon": 0.65
+   },
+   "dwell_mid": {
+    "n": 139,
+    "first_gap": -0.005,
+    "first": 0.863,
+    "pred": 0.869,
+    "break": 0.577,
+    "break_n": 130,
+    "soon": 0.719
+   },
+   "dwell_low": {
+    "n": 42,
+    "first_gap": -0.038,
+    "first": 0.857,
+    "pred": 0.895,
+    "break": 0.425,
+    "break_n": 40,
+    "soon": 0.762
+   },
+   "tight": {
+    "n": 71,
+    "first_gap": 0.009,
+    "first": 0.859,
+    "pred": 0.85,
+    "break": 0.448,
+    "break_n": 67,
+    "soon": 0.732
+   },
+   "loose": {
+    "n": 233,
+    "first_gap": -0.041,
+    "first": 0.82,
+    "pred": 0.861,
+    "break": 0.539,
+    "break_n": 217,
+    "soon": 0.687
+   },
+   "high_and_tight": {
+    "n": 40,
+    "first_gap": -0.033,
+    "first": 0.8,
+    "pred": 0.833,
+    "break": 0.447,
+    "break_n": 38,
+    "soon": 0.675
+   }
+  },
+  "WTI": {
+   "all": {
+    "n": 283,
+    "first_gap": 0.009,
+    "first": 0.869,
+    "pred": 0.86,
+    "break": 0.526,
+    "break_n": 268,
+    "soon": 0.746
+   },
+   "dwell_high": {
+    "n": 127,
+    "first_gap": 0.017,
+    "first": 0.85,
+    "pred": 0.833,
+    "break": 0.577,
+    "break_n": 123,
+    "soon": 0.693
+   },
+   "dwell_mid": {
+    "n": 105,
+    "first_gap": 0.012,
+    "first": 0.886,
+    "pred": 0.873,
+    "break": 0.459,
+    "break_n": 98,
+    "soon": 0.79
+   },
+   "dwell_low": {
+    "n": 51,
+    "first_gap": -0.018,
+    "first": 0.882,
+    "pred": 0.901,
+    "break": 0.532,
+    "break_n": 47,
+    "soon": 0.784
+   },
+   "tight": {
+    "n": 121,
+    "first_gap": -0.001,
+    "first": 0.835,
+    "pred": 0.836,
+    "break": 0.561,
+    "break_n": 114,
+    "soon": 0.661
+   },
+   "loose": {
+    "n": 162,
+    "first_gap": 0.017,
+    "first": 0.895,
+    "pred": 0.878,
+    "break": 0.5,
+    "break_n": 154,
+    "soon": 0.809
+   },
+   "high_and_tight": {
+    "n": 86,
+    "first_gap": -0.006,
+    "first": 0.814,
+    "pred": 0.82,
+    "break": 0.585,
+    "break_n": 82,
+    "soon": 0.628
+   }
+  },
+  "XAGUSD": {
+   "all": {
+    "n": 309,
+    "first_gap": -0.006,
+    "first": 0.848,
+    "pred": 0.854,
+    "break": 0.536,
+    "break_n": 293,
+    "soon": 0.689
+   },
+   "dwell_high": {
+    "n": 152,
+    "first_gap": -0.022,
+    "first": 0.809,
+    "pred": 0.831,
+    "break": 0.51,
+    "break_n": 143,
+    "soon": 0.678
+   },
+   "dwell_mid": {
+    "n": 117,
+    "first_gap": 0.009,
+    "first": 0.88,
+    "pred": 0.872,
+    "break": 0.589,
+    "break_n": 112,
+    "soon": 0.718
+   },
+   "dwell_low": {
+    "n": 40,
+    "first_gap": 0.008,
+    "first": 0.9,
+    "pred": 0.892,
+    "break": 0.474,
+    "break_n": 38,
+    "soon": 0.65
+   },
+   "tight": {
+    "n": 94,
+    "first_gap": -0.058,
+    "first": 0.777,
+    "pred": 0.834,
+    "break": 0.563,
+    "break_n": 87,
+    "soon": 0.617
+   },
+   "loose": {
+    "n": 215,
+    "first_gap": 0.016,
+    "first": 0.879,
+    "pred": 0.863,
+    "break": 0.524,
+    "break_n": 206,
+    "soon": 0.721
+   },
+   "high_and_tight": {
+    "n": 73,
+    "first_gap": -0.053,
+    "first": 0.767,
+    "pred": 0.82,
+    "break": 0.537,
+    "break_n": 67,
+    "soon": 0.644
+   }
+  },
+  "XAUUSD": {
+   "all": {
+    "n": 270,
+    "first_gap": 0.044,
+    "first": 0.907,
+    "pred": 0.863,
+    "break": 0.496,
+    "break_n": 260,
+    "soon": 0.752
+   },
+   "dwell_high": {
+    "n": 133,
+    "first_gap": 0.06,
+    "first": 0.902,
+    "pred": 0.842,
+    "break": 0.515,
+    "break_n": 130,
+    "soon": 0.737
+   },
+   "dwell_mid": {
+    "n": 95,
+    "first_gap": 0.017,
+    "first": 0.895,
+    "pred": 0.878,
+    "break": 0.489,
+    "break_n": 88,
+    "soon": 0.737
+   },
+   "dwell_low": {
+    "n": 42,
+    "first_gap": 0.054,
+    "first": 0.952,
+    "pred": 0.898,
+    "break": 0.452,
+    "break_n": 42,
+    "soon": 0.833
+   },
+   "tight": {
+    "n": 84,
+    "first_gap": 0.029,
+    "first": 0.881,
+    "pred": 0.852,
+    "break": 0.562,
+    "break_n": 80,
+    "soon": 0.631
+   },
+   "loose": {
+    "n": 186,
+    "first_gap": 0.051,
+    "first": 0.919,
+    "pred": 0.868,
+    "break": 0.467,
+    "break_n": 180,
+    "soon": 0.806
+   },
+   "high_and_tight": {
+    "n": 65,
+    "first_gap": 0.031,
+    "first": 0.877,
+    "pred": 0.846,
+    "break": 0.587,
+    "break_n": 63,
+    "soon": 0.662
+   }
+  }
+ }
+}
