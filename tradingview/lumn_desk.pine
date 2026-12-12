@@ -31,8 +31,8 @@
 //   * Stop liquidity: where stop orders are likely waiting. Traders put stops just beyond obvious
 //     highs and lows (swing highs and lows, the previous day's, week's and month's highs and lows,
 //     the Asia range, the structure's extremes, round numbers), and until price trades through a
-//     level its stops are still there. Levels close together share one band, darker the more of
-//     them stack. The nearest band above and below gives the chance price reaches it before the
+//     level its stops are still there. Each band is a short bar just right of price, longer the
+//     more levels stack in it. The nearest band above and below gives the chance price reaches it before the
 //     other one (from distance, tested on years it never saw), and recent stop runs are marked.
 //     Worked out on the last candle only.
 // Colours follow Bradley's own TradingView settings.
@@ -196,10 +196,10 @@ showDay    = input.bool(true, "Today's reach: how likely each level is to trade 
 showAsia   = input.bool(true, "Asia range and London's chance of taking it", group = G_STY, tooltip = "The Asia session's high and low (00:00-06:00 UTC) as two hairlines, dashed once taken. During London (07:00-10:00 UTC) the corner line gives the chance London trades beyond each, read from where London opened inside the Asia range (lower, middle or upper third) and how big the range is against the average day. Tables from 2008-2022 history, checked on 2019-2022 (research/desk_famous.py): calibrated within 5 points on gold, EURUSD, GBPUSD, USDJPY and AUDUSD; other markets show the range without chances. On charts of an hour or less.", display = display.none)
 
 G_LQ = "Stop liquidity: where stop orders wait"
-showLq    = input.bool(true, "Stop liquidity bands", group = G_LQ, tooltip = "Where stop orders are likely resting. Traders who are short keep buy stops just above obvious highs; traders who are long keep sell stops just below obvious lows. Each band sits just beyond such a level that price has not traded through yet: swing highs and lows, the previous day's, week's and month's highs and lows (PDH/PDL, PWH/PWL, PMH/PML), the Asia high and low, the structure's high and low, and round numbers. Levels close together share one band; the darker the band, the more levels stack there. Price often reaches for these orders, and a move through them can speed up as the stops trigger. The nearest band above and below is in colour, with the chance price reaches it before the other one.", display = display.none)
+showLq    = input.bool(true, "Stop liquidity bands", group = G_LQ, tooltip = "Where stop orders are likely resting. Traders who are short keep buy stops just above obvious highs; traders who are long keep sell stops just below obvious lows. Each band sits just beyond such a level that price has not traded through yet: swing highs and lows, the previous day's, week's and month's highs and lows (PDH/PDL, PWH/PWL, PMH/PML), the Asia high and low, the structure's high and low, and round numbers. Each band is drawn as a short bar just right of the last candle, at its price. Levels close together share one bar; the longer and darker the bar, the more levels stack there. Price often reaches for these orders, and a move through them can speed up as the stops trigger. The nearest bar above and below is in colour, with a dotted line back to where its level formed and the chance price reaches it before the other one.", display = display.none)
 lqTol     = input.float(0.25, "Merge levels closer than (x ATR 14)", minval = 0.05, maxval = 2, step = 0.05, group = G_LQ, display = display.none)
 lqPerSide = input.int(6, "Bands shown above and below price", minval = 1, maxval = 15, group = G_LQ, display = display.none)
-lqChance  = input.bool(true, "Show which side price is likely to reach first", group = G_LQ, tooltip = "The % on the nearest band above and below: the chance price reaches that band before the one on the other side. It comes from distance alone (the nearer band is reached first more often), tested on 13 markets with 2019-2022 held out and accurate within about 2 points (research/desk_liquidity.py). A darker band is not more likely to be reached first or to stop price; that was tested and made no difference.", display = display.none)
+lqChance  = input.bool(true, "Show which side price is likely to reach first", group = G_LQ, tooltip = "The % on the nearest band above and below: the chance price reaches that band before the one on the other side. It comes from distance alone (the nearer band is reached first more often), tested on 13 markets with 2019-2022 held out and accurate within about 2 points (research/desk_liquidity.py). A longer bar is not more likely to be reached first or to stop price; that was tested and made no difference.", display = display.none)
 lqSwept   = input.int(4, "Recent stop runs shown", minval = 0, maxval = 12, group = G_LQ, tooltip = "Levels price has already traded through, as grey dashed lines ending on that candle. 'stops run, rejected': the candle closed back on the near side, so the stops were triggered and price turned back. 'stops run, broke through': it closed beyond. 0 hides them.", display = display.none)
 lqUpCol   = input.color(RED, "Buy stops (above price)", group = G_LQ, inline = "lqc", display = display.none)
 lqDnCol   = input.color(BLUE, "Sell stops (below price)", group = G_LQ, inline = "lqc", display = display.none)
@@ -1730,34 +1730,43 @@ lqSide(bool up) =>
                 first := na(first) ? p : first
                 last := p
     [cLo, cHi, cX, cN, cT, cL]
-// draws one side's bands: a fill from the level to a fifth of an ATR beyond it (where the stops
-// sit), a hairline on the nearest band's level, and a short title in the layout on the right
+// draws one side's bands as a column of short bars just right of the last candle: each bar sits at
+// its band (the level to a fifth of an ATR beyond, where the stops sit), its length grows with the
+// number of levels stacked there, the nearest bar each side is in colour with a dotted guide back to
+// where its level formed, and the titles go through the layout on the right
 lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN, array<string> cT, array<string> cL, float pFirst, array<label> right, array<label> leads) =>
     if array.size(cLo) > 0
         float a = nz(atr14, 0)
         color base = up ? lqUpCol : lqDnCol
+        int   xs = bar_index + 2
+        // bars far outside the recent price range would stretch the price scale; those are left to
+        // the panel (the 300-candle range plus a quarter of it each side)
+        float rngW = nz(hi300 - lo300, 0)
         for i = 0 to array.size(cLo) - 1
             float lo = array.get(cLo, i)
             float hi = array.get(cHi, i)
             int   n  = array.get(cN, i)
             bool  lead = i == 0
-            int   tr = math.max(60, 90 - 6 * (n - 1))
-            color fillC = lead ? color.new(base, tr) : color.new(GREY, tr)
-            color edgeC = lead ? color.new(base, math.max(tr - 45, 0)) : color.new(GREY, math.max(tr - 40, 0))
+            bool  near = lo <= hi300 + 0.25 * rngW and hi >= lo300 - 0.25 * rngW
+            int   len = math.min(2 + 2 * n, 12)
+            color fillC = lead ? color.new(base, math.max(30, 60 - 6 * (n - 1))) : color.new(GREY, math.max(50, 78 - 6 * (n - 1)))
             float top = up ? hi + 0.2 * a : hi
             float bot = up ? lo : lo - 0.2 * a
             float edge = up ? lo : hi
-            int   x0 = bx(array.get(cX, i))
             float d = a > 0 ? math.abs(edge - close) / a : na
-            array.push(lqBoxes, box.new(x0, top, bar_index + 3, bot, border_color = CLEAR, border_width = 0, bgcolor = fillC))
-            if lead
-                array.push(lqLines, line.new(x0, edge, bar_index + 3, edge, color = edgeC, width = 1))
+            if near
+                array.push(lqBoxes, box.new(xs, top, xs + len, bot, border_color = CLEAR, border_width = 0, bgcolor = fillC))
+            if lead and near
+                array.push(lqLines, line.new(bx(array.get(cX, i)), edge, xs, edge, color = color.new(base, 55), width = 1, style = line.style_dotted))
             string pct = lead and not na(pFirst) ? str.tostring(math.round(pFirst * 100)) + "% reached first" : ""
-            string txt = "   " + (lead ? (up ? "Buy stops · " : "Sell stops · ") : "stops · ") + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct)
-            string tip = (up ? "Buy stops are likely waiting just above " : "Sell stops are likely waiting just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + str.tostring(d, "0.0") + " ATR " + (up ? "above" : "below") + " price. Why here: " + array.get(cL, i) + ". " + (n == 1 ? "One level" : str.tostring(n) + " levels") + " stack here; the darker the band, the more levels. " + (pct == "" ? "" : str.tostring(math.round(pFirst * 100)) + "% chance price reaches this band before the nearest band " + (up ? "below" : "above") + ", from distance alone (tested on 13 markets, accurate within about 2 points). ") + "What it tells you: where stops would trigger, which can speed a move through the band or mark where a sweep turns back. What it does not: a darker band is not more likely to be reached first or to stop price."
-            label t = label.new(bar_index + 3, edge, txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : GREY, size = size.small, text_formatting = TFMT, tooltip = tip)
-            array.push(lqLabels, t)
-            array.push(lead ? leads : right, t)
+            string txt = lead ? (up ? "Buy stops · " : "Sell stops · ") + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct) : array.get(cT, i)
+            string tip = (up ? "Buy stops are likely waiting just above " : "Sell stops are likely waiting just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + str.tostring(d, "0.0") + " ATR " + (up ? "above" : "below") + " price. Why here: " + array.get(cL, i) + ". " + (n == 1 ? "One level" : str.tostring(n) + " levels") + " stack here; the longer and darker the bar, the more levels. " + (pct == "" ? "" : str.tostring(math.round(pFirst * 100)) + "% chance price reaches this band before the nearest band " + (up ? "below" : "above") + ", from distance alone (tested on 13 markets, accurate within about 2 points). ") + "What it tells you: where stops would trigger, which can speed a move through the band or mark where a sweep turns back. What it does not: a longer bar is not more likely to be reached first or to stop price."
+            label t = label.new(xs, (top + bot) / 2, "  " + txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : GREY, size = lead ? size.small : size.tiny, text_formatting = TFMT, tooltip = tip)
+            if near
+                array.push(lqLabels, t)
+                array.push(lead ? leads : right, t)
+            else
+                label.delete(t)
 // the latest pools swept or taken: a grey dashed line from the pool's swing to the candle that took it
 lqDrawTaken() =>
     int shownN = 0
