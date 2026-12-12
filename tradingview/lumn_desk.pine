@@ -1729,9 +1729,9 @@ lqSide(bool up) =>
                 first := na(first) ? p : first
                 last := p
     [cLo, cHi, cX, cN, cT, cL]
-// draws one side's bands: a fill from the level to a tenth of an ATR beyond it (where the stops
-// sit), a hairline on the level itself, and a short title in the layout on the right
-lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN, array<string> cT, array<string> cL, float pFirst, array<label> right) =>
+// draws one side's bands: a fill from the level to a fifth of an ATR beyond it (where the stops
+// sit), a hairline on the nearest band's level, and a short title in the layout on the right
+lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN, array<string> cT, array<string> cL, float pFirst, array<label> right, array<label> leads) =>
     if array.size(cLo) > 0
         float a = nz(atr14, 0)
         color base = up ? lqUpCol : lqDnCol
@@ -1743,19 +1743,20 @@ lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN
             int   tr = math.max(60, 90 - 6 * (n - 1))
             color fillC = lead ? color.new(base, tr) : color.new(GREY, tr)
             color edgeC = lead ? color.new(base, math.max(tr - 45, 0)) : color.new(GREY, math.max(tr - 40, 0))
-            float top = up ? hi + 0.1 * a : hi
-            float bot = up ? lo : lo - 0.1 * a
+            float top = up ? hi + 0.2 * a : hi
+            float bot = up ? lo : lo - 0.2 * a
             float edge = up ? lo : hi
             int   x0 = bx(array.get(cX, i))
             float d = a > 0 ? math.abs(edge - close) / a : na
             array.push(lqBoxes, box.new(x0, top, bar_index + 3, bot, border_color = CLEAR, border_width = 0, bgcolor = fillC))
-            array.push(lqLines, line.new(x0, edge, bar_index + 3, edge, color = edgeC, width = 1))
+            if lead
+                array.push(lqLines, line.new(x0, edge, bar_index + 3, edge, color = edgeC, width = 1))
             string pct = lead and not na(pFirst) ? str.tostring(math.round(pFirst * 100)) + "% first" : ""
             string txt = "   " + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct)
             string tip = (up ? "Buy stops likely rest just above " : "Sell stops likely rest just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + (up ? "+" : "−") + str.tostring(d, "0.0") + " ATR from price. " + str.tostring(n) + (n == 1 ? " reference: " : " references stack here: ") + array.get(cL, i) + ". The darker the band, the more references. " + (pct == "" ? "" : pct + ": the chance price reaches this band before the nearest band on the other side, from distance alone (on 13 markets, 2019-2022 held out, calibrated within about 2 points). ") + "Untaken pools are where stops are likely, not a forecast: in testing, bigger pools did not hold price more often or get reached first."
-            label t = label.new(bar_index + 3, edge, txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : color.new(GREY, 15), size = size.tiny, text_formatting = TFMT, tooltip = tip)
+            label t = label.new(bar_index + 3, edge, txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : GREY, size = size.small, text_formatting = TFMT, tooltip = tip)
             array.push(lqLabels, t)
-            array.push(right, t)
+            array.push(lead ? leads : right, t)
 // the latest pools swept or taken: a grey dashed line from the pool's swing to the candle that took it
 lqDrawTaken() =>
     int shownN = 0
@@ -1928,13 +1929,17 @@ if barstate.islast
     // the chance the nearest band above is reached before the nearest band below, from distance
     float lqPUp = na(lqUpE) or na(lqDnE) or lqUpE - lqDnE <= 0 ? na : (close - lqDnE) / (lqUpE - lqDnE)
     array<label> rightLq = array.new_label()
+    array<label> leadLq = array.new_label()
     if showLq
-        lqDraw(true, uLo, uHi, uX, uN, uT, uL, lqChance ? lqPUp : na, rightLq)
-        lqDraw(false, dLo, dHi, dX, dN, dT, dL, lqChance and not na(lqPUp) ? 1 - lqPUp : na, rightLq)
+        lqDraw(true, uLo, uHi, uX, uN, uT, uL, lqChance ? lqPUp : na, rightLq, leadLq)
+        lqDraw(false, dLo, dHi, dX, dN, dT, dL, lqChance and not na(lqPUp) ? 1 - lqPUp : na, rightLq, leadLq)
         lqDrawTaken()
 
     // keep the titles on the right apart
     array<label> rightL = array.new_label()
+    // the nearest liquidity band on each side keeps its place; the other titles step aside
+    for l in leadLq
+        array.push(rightL, l)
     if not na(f618L)
         array.push(rightL, f618L)
     if not na(f50L)
