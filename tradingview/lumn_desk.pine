@@ -28,17 +28,13 @@
 //   * Today's reach: one call a day, frozen once made: the side of today's range likely to break, and how far
 //     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
 //     on the last candle only, to stay inside the free plan's time limit.
-//   * Liquidity clusters: every untaken swing high and low, the previous day's, week's and month's
-//     highs and lows, the Asia range, the structure's extremes and round numbers, merged where they
-//     sit together into bands where stops are likely to rest. Shaded by how many references stack
-//     in each band, the nearest band on each side in colour with the chance it is reached first
-//     (from distance, the reading that held on data it never saw), and the latest pools swept or
-//     taken. Worked out on the last candle only.
-//   * Bollinger coil: the bands shaded grey while squeezed inside the Keltner Channel, darker the
-//     tighter they are, bold when the coil is loaded, and the candle that leaves the squeeze graded
-//     loaded, ordinary or weak. It times a bigger range; it does not call the direction
-//     (research/desk_bbands.py). The coil box marks the squeeze's high and low as the breakout
-//     level; only breaks on a strong candle are coloured (research/desk_coilbox.py).
+//   * Stop liquidity: where stop orders are likely waiting. Traders put stops just beyond obvious
+//     highs and lows (swing highs and lows, the previous day's, week's and month's highs and lows,
+//     the Asia range, the structure's extremes, round numbers), and until price trades through a
+//     level its stops are still there. Levels close together share one band, darker the more of
+//     them stack. The nearest band above and below gives the chance price reaches it before the
+//     other one (from distance, tested on years it never saw), and recent stop runs are marked.
+//     Worked out on the last candle only.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -199,22 +195,14 @@ showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = 
 showDay    = input.bool(true, "Today's reach: how likely each level is to trade before the day ends", group = G_STY, tooltip = "A ladder far to the right of price. On each side: today's high (low), and a quarter, half and three quarters of an average day's range beyond it, each with the chance price trades there before the day ends. Bolder, more solid lines are likelier; under 5% is not drawn; a dashed line has been reached. Read every sixth of the day from the market's own history and checked on years it never saw (research/desk_reach_ladder.py).", display = display.none)
 showAsia   = input.bool(true, "Asia range and London's chance of taking it", group = G_STY, tooltip = "The Asia session's high and low (00:00-06:00 UTC) as two hairlines, dashed once taken. During London (07:00-10:00 UTC) the corner line gives the chance London trades beyond each, read from where London opened inside the Asia range (lower, middle or upper third) and how big the range is against the average day. Tables from 2008-2022 history, checked on 2019-2022 (research/desk_famous.py): calibrated within 5 points on gold, EURUSD, GBPUSD, USDJPY and AUDUSD; other markets show the range without chances. On charts of an hour or less.", display = display.none)
 
-G_LQ = "Liquidity clusters"
-showLq    = input.bool(true, "Liquidity clusters", group = G_LQ, tooltip = "Bands where stop orders are likely to rest: just above every swing high that price has not traded through since (buy stops) and just below every untaken swing low (sell stops), plus the previous day's, week's and month's highs and lows, the Asia range and the structure's high and low while untaken. Pools close together merge into one band; the more references stack in a band, the darker it is. A round number inside a band counts as one more (stops gather just beyond round numbers). The nearest band on each side is in colour; the others are grey.", display = display.none)
-lqTol     = input.float(0.25, "Merge pools within (x ATR 14)", minval = 0.05, maxval = 2, step = 0.05, group = G_LQ, display = display.none)
-lqPerSide = input.int(6, "Bands drawn, each side of price", minval = 1, maxval = 15, group = G_LQ, display = display.none)
-lqChance  = input.bool(true, "Chance the nearest band is reached first", group = G_LQ, tooltip = "Which side price reaches first follows distance: on 13 markets (hourly, 2008-2022, with 2019-2022 held out) the nearer side was reached first in proportion to the other side's distance over both distances, calibrated within about 2 points (research/desk_liquidity.py). How big a band is added nothing to it, and bands did not hold price more often than any level at the same distance.", display = display.none)
-lqSwept   = input.int(4, "Latest swept or taken pools shown", minval = 0, maxval = 12, group = G_LQ, tooltip = "Pools price traded through, as grey dashed lines ending on the candle that took them. Swept: the candle closed back on the near side (a stop run that was rejected). Taken: it closed beyond. 0 hides them.", display = display.none)
-lqUpCol   = input.color(RED, "Buy stops above", group = G_LQ, inline = "lqc", display = display.none)
-lqDnCol   = input.color(BLUE, "Sell stops below", group = G_LQ, inline = "lqc", display = display.none)
-
-G_BB = "Bollinger coil: when a breakout is loaded"
-showBb  = input.bool(true, "Bollinger Bands with the squeeze coil", group = G_BB, tooltip = "Bollinger Bands (20, 2). While they sit inside the Keltner Channel (the squeeze) the space between them is shaded grey, darker the tighter the bands are against their last 120 candles. Bold bands and a dark coil mean the coil is loaded: the bands are in their tightest tenth, or the squeeze has lasted 24 candles. The candle that leaves the squeeze is marked: 'loaded fire' after a loaded coil (the next 10 candles ranged about 5% further than a typical candle at the same ATR level on 13 markets, 2019-2022 held out), 'fire' after an ordinary one, 'weak' after a short, loose one (about 12% less). It times the move, not its direction: no reading tested, nor the first close outside a band, called the direction better than 52%, so the coil is grey.", display = display.none)
-bbMidOn = input.bool(false, "Basis line (20-candle average)", group = G_BB, display = display.none)
-bbLine  = input.color(color.new(GREY, 45), "Bands", group = G_BB, inline = "bbc", display = display.none)
-bbCoil  = input.color(GREY, "Coil", group = G_BB, inline = "bbc", display = display.none)
-showCb  = input.bool(true, "Coil box: where the breakout is", group = G_BB, tooltip = "A box over each squeeze's own high and low, drawn once the squeeze has lasted 6 candles. After the squeeze fires, the first close beyond the box within 20 candles is the break. 'strong break' (blue or red): the break candle's body is at least one ATR; on 13 markets these reached 1 ATR in their direction before 1 ATR against 54% of the time on years the test never built on, against about 50% at other moments (gold only 51%). 'break' (grey): a weaker candle, about a coin flip on direction. 'back inside': it closed back inside the box within 3 candles, as about 4 in 10 breaks did (research/desk_coilbox.py).", display = display.none)
-cbKeep  = input.int(4, "Coil boxes kept", minval = 1, maxval = 20, group = G_BB, display = display.none)
+G_LQ = "Stop liquidity: where stop orders wait"
+showLq    = input.bool(true, "Stop liquidity bands", group = G_LQ, tooltip = "Where stop orders are likely resting. Traders who are short keep buy stops just above obvious highs; traders who are long keep sell stops just below obvious lows. Each band sits just beyond such a level that price has not traded through yet: swing highs and lows, the previous day's, week's and month's highs and lows (PDH/PDL, PWH/PWL, PMH/PML), the Asia high and low, the structure's high and low, and round numbers. Levels close together share one band; the darker the band, the more levels stack there. Price often reaches for these orders, and a move through them can speed up as the stops trigger. The nearest band above and below is in colour, with the chance price reaches it before the other one.", display = display.none)
+lqTol     = input.float(0.25, "Merge levels closer than (x ATR 14)", minval = 0.05, maxval = 2, step = 0.05, group = G_LQ, display = display.none)
+lqPerSide = input.int(6, "Bands shown above and below price", minval = 1, maxval = 15, group = G_LQ, display = display.none)
+lqChance  = input.bool(true, "Show which side price is likely to reach first", group = G_LQ, tooltip = "The % on the nearest band above and below: the chance price reaches that band before the one on the other side. It comes from distance alone (the nearer band is reached first more often), tested on 13 markets with 2019-2022 held out and accurate within about 2 points (research/desk_liquidity.py). A darker band is not more likely to be reached first or to stop price; that was tested and made no difference.", display = display.none)
+lqSwept   = input.int(4, "Recent stop runs shown", minval = 0, maxval = 12, group = G_LQ, tooltip = "Levels price has already traded through, as grey dashed lines ending on that candle. 'stops run, rejected': the candle closed back on the near side, so the stops were triggered and price turned back. 'stops run, broke through': it closed beyond. 0 hides them.", display = display.none)
+lqUpCol   = input.color(RED, "Buy stops (above price)", group = G_LQ, inline = "lqc", display = display.none)
+lqDnCol   = input.color(BLUE, "Sell stops (below price)", group = G_LQ, inline = "lqc", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -901,121 +889,6 @@ sqRange = ta.sma(ta.tr(true), 20)
 sqzOn   = sqBasis - sqDev > sqBasis - 1.5 * sqRange and sqBasis + sqDev < sqBasis + 1.5 * sqRange
 sqMom   = ta.linreg(close - math.avg(math.avg(ta.highest(high, 20), ta.lowest(low, 20)), ta.sma(close, 20)), 20, 0)
 sqFired = sqzOn[1] and not sqzOn
-
-// ---------------------------------------------------------------- Bollinger coil: when a breakout is loaded
-// Bollinger Bands (20, 2) with their own Keltner Channel (20-candle SMA +- 1.5 x Wilder's ATR 20),
-// as tested in research/desk_bbands.py on 13 markets (hourly, 2008-2022, 2019-2022 held out).
-// While the bands sit inside the channel (the squeeze) the space between them is shaded grey, darker
-// the tighter the bands are against their last 120 candles. A coil is loaded when the bands are in
-// their tightest tenth or the squeeze has lasted 24 candles: the 10 candles after a loaded coil
-// fired ranged about 5% further than a typical candle at the same ATR level (build and held-out
-// years alike), while a short (under 12 candles), loose (not in the tightest quarter) squeeze ranged
-// about 12% less. Nothing here calls a direction: the side of the squeeze momentum, the close
-// location and the 20-candle average each called the first 1-ATR move only 51-52% of the time, the
-// first close outside a band followed through 51%, and 8 in 10 of those closes were back inside
-// within 3 candles. So the coil stays grey.
-float bbMid  = ta.sma(close, 20)
-float bbDev  = 2.0 * ta.stdev(close, 20)
-float bbUp   = bbMid + bbDev
-float bbDn   = bbMid - bbDev
-float bbKAtr = ta.rma(ta.tr(true), 20)
-bool  bbSq   = bbUp < bbMid + 1.5 * bbKAtr and bbDn > bbMid - 1.5 * bbKAtr
-float bbRank = ta.percentrank(bbMid > 0 ? (bbUp - bbDn) / bbMid : na, 120) / 100
-var int bbRun = 0
-int   bbPrev = bbRun
-bbRun := bbSq ? bbRun + 1 : 0
-bool  bbLoaded = bbSq and (bbRank < 0.1 or bbRun >= 24)
-// a fire: the first candle out of a squeeze of at least 6 candles, graded by the coil it left
-bool  bbFire   = not bbSq and bbPrev >= 6
-bool  bbFireL  = bbFire and (nz(bbRank[1], 1) < 0.1 or bbPrev >= 24)
-bool  bbFireW  = bbFire and not bbFireL and nz(bbRank[1], 0) >= 0.25 and bbPrev < 12
-bool  bbFireN  = bbFire and not bbFireL and not bbFireW
-int   bbT      = bbSq ? math.round(70 + 22 * math.min(nz(bbRank, 1) / 0.5, 1)) : 100
-bbT := bbLoaded ? math.min(bbT, 72) : bbT
-pUp = plot(showBb ? bbUp : na, "Bollinger upper", bbLine, 1, display = display.pane)
-pDn = plot(showBb ? bbDn : na, "Bollinger lower", bbLine, 1, display = display.pane)
-// the bands drawn bold over the candles where the coil is loaded
-plot(showBb and bbLoaded ? bbUp : na, "Loaded coil upper", color.new(bbCoil, 10), 2, plot.style_linebr, display = display.pane)
-plot(showBb and bbLoaded ? bbDn : na, "Loaded coil lower", color.new(bbCoil, 10), 2, plot.style_linebr, display = display.pane)
-plot(showBb and bbMidOn ? bbMid : na, "Bollinger basis", color.new(bbLine, 30), 1, display = display.pane)
-fill(pUp, pDn, showBb and bbSq ? color.new(bbCoil, bbT) : na, "Bollinger coil")
-// the fire marks are labels, not plotted shapes, to stay inside the 64-plot limit
-var bbFireLabels = array.new_label()
-if showBb and bbFire
-    int tf = bbFireL ? 0 : bbFireN ? 40 : 70
-    array.push(bbFireLabels, label.new(bar_index, high, bbFireL ? "◆ loaded fire" : bbFireN ? "● fire" : "● weak", style = label.style_label_down, color = CLEAR, textcolor = color.new(bbCoil, tf), size = size.tiny, tooltip = bbFireL ? "The squeeze ended after a loaded coil (tightest tenth of 120 candles, or 24+ candles of squeeze): the next 10 candles ranged about 5% further than a typical candle at the same ATR level. No direction." : bbFireN ? "The squeeze ended after an ordinary coil: about a typical range follows. No direction." : "The squeeze ended after a short, loose coil: the next 10 candles ranged about 12% less than a typical candle. No direction."))
-    if array.size(bbFireLabels) > 30
-        label.delete(array.shift(bbFireLabels))
-// The coil box: the squeeze candles' own high and low, where a breakout is (research/desk_coilbox.py,
-// the same 13 markets and held-out years). A break is the first close beyond the box from the fire
-// candle up to 20 candles after it. Breaks on a candle whose body is at least one ATR reached 1 ATR
-// in the break's direction before 1 ATR against it 54% of the time on held-out years (53% on build
-// years), against about 50% for the same distances at another moment, and in 12 of 13 markets
-// (gold barely: 51%); they are drawn in the candles' blue or red. Other breaks were a coin flip
-// (51%) and stay grey. About 4 in 10 breaks closed back inside the box within 3 candles; those are
-// marked. A measured move of the box's height did not beat its baseline, so no target is drawn.
-var cbBoxes  = array.new_box()
-var cbLabels = array.new_label()
-var box   cbBox   = na
-var label cbLab   = na
-var float cbHi    = na
-var float cbLo    = na
-var int   cbStart = na
-var int   cbFireAt = na
-var int   cbBrkAt = na
-var int   cbSide  = 0
-var bool  cbStrong = false
-if showBb and showCb
-    if bbSq
-        if bbRun == 1
-            cbStart := bar_index
-            cbHi := high
-            cbLo := low
-            cbBox := na
-            cbFireAt := na
-        else
-            cbHi := math.max(cbHi, high)
-            cbLo := math.min(cbLo, low)
-        if bbRun == 6
-            cbBox := box.new(bx(cbStart), cbHi, bar_index, cbLo, border_color = color.new(bbCoil, 40), border_width = 1, border_style = line.style_dashed, bgcolor = color.new(bbCoil, 94))
-            array.push(cbBoxes, cbBox)
-            if array.size(cbBoxes) > cbKeep
-                box.delete(array.shift(cbBoxes))
-        if not na(cbBox) and bbRun > 6
-            box.set_top(cbBox, cbHi)
-            box.set_bottom(cbBox, cbLo)
-            box.set_right(cbBox, bar_index)
-    if bbFire and not na(cbBox)
-        cbFireAt := bar_index
-        cbBrkAt := na
-        cbSide := 0
-    // waiting for a break: the box extends until a close beyond it, or 20 candles after the fire
-    if not na(cbFireAt) and na(cbBrkAt) and not na(cbBox)
-        box.set_right(cbBox, bar_index)
-        int side = close > cbHi ? 1 : close < cbLo ? -1 : 0
-        if side != 0
-            cbBrkAt := bar_index
-            cbSide := side
-            cbStrong := math.abs(close - open) >= bbKAtr
-            color c = cbStrong ? (side == 1 ? bullCol : bearCol) : color.new(bbCoil, 20)
-            box.set_border_color(cbBox, cbStrong ? color.new(c, 30) : color.new(bbCoil, 40))
-            box.set_border_style(cbBox, line.style_solid)
-            cbLab := label.new(bar_index, side == 1 ? cbHi : cbLo, (cbStrong ? "strong break " : "break ") + (side == 1 ? "▲" : "▼"), style = side == 1 ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = c, size = size.small, text_formatting = TFMT, tooltip = cbStrong ? "A close beyond the coil box on a candle with a body of at least one ATR. On 13 markets, such breaks reached 1 ATR in their direction before 1 ATR against 54% of the time on years the test never built on, against about 50% at other moments (12 of 13 markets; gold only 51%). About 4 in 10 box breaks closed back inside within 3 candles." : "A close beyond the coil box. Breaks without a strong candle (body under one ATR) reached 1 ATR in their direction first only about half the time, so the level matters more than the direction here. About 4 in 10 box breaks closed back inside within 3 candles.")
-            array.push(cbLabels, cbLab)
-            if array.size(cbLabels) > cbKeep
-                label.delete(array.shift(cbLabels))
-            cbFireAt := na
-        else if bar_index - cbFireAt >= 20
-            cbFireAt := na
-    // a break that closes back inside the box within 3 candles
-    if not na(cbBrkAt) and bar_index > cbBrkAt and bar_index - cbBrkAt <= 3 and close <= cbHi and close >= cbLo and not na(cbLab)
-        label.set_text(cbLab, "back inside")
-        label.set_textcolor(cbLab, color.new(bbCoil, 30))
-        box.set_border_color(cbBox, color.new(bbCoil, 40))
-        box.set_border_style(cbBox, line.style_dotted)
-        cbBrkAt := na
-bool cbStrongUp = showBb and showCb and cbBrkAt == bar_index and cbSide == 1 and cbStrong
-bool cbStrongDn = showBb and showCb and cbBrkAt == bar_index and cbSide == -1 and cbStrong
 
 // ---------------------------------------------------------------- WaveTrend (guarded against a flat market)
 wtAp  = hlc3
@@ -1775,7 +1648,7 @@ lqName(array<int> mem, array<float> ps, array<int> xs, array<string> ks, array<i
         else if not str.contains(tags, kd)
             tags += (tags == "" ? "" : " · ") + kd
     if sw >= 2
-        tags += (tags == "" ? "" : " · ") + (up ? "EQH ×" : "EQL ×") + str.tostring(sw)
+        tags += (tags == "" ? "" : " · ") + str.tostring(sw) + (up ? " equal highs" : " equal lows")
     else if sw == 1 and st == ""
         tags += (tags == "" ? "" : " · ") + (up ? "swing high" : "swing low")
     if st != ""
@@ -1785,7 +1658,7 @@ lqName(array<int> mem, array<float> ps, array<int> xs, array<string> ks, array<i
     float rn = rStep > 0 ? math.ceil((lo - tol / 2) / rStep) * rStep : na
     if not na(rn) and rn <= hi + tol / 2
         n += 1
-        tags += " · round"
+        tags += " · round number"
         list += ", round number " + str.tostring(rn, format.mintick)
     [tags, list, n, x0]
 // the clusters on one side of price, nearest first: pools within the merge distance of the last
@@ -1811,7 +1684,7 @@ lqSide(bool up) =>
         if secs < 86400 * 28 and not na(pmh) and pmh > close and mHiNow < pmh
             lqPush(pP, pX, pK, pW, pmh, nz(mAt, nz(wkAt, dayX)), "PMH", 1)
         if asOn and hUtc >= 6 and not na(asX) and na(asHiT) and asHi > close
-            lqPush(pP, pX, pK, pW, asHi, asX, "Asia H", 1)
+            lqPush(pP, pX, pK, pW, asHi, asX, "Asia high", 1)
         if dir != 0 and sH > close
             lqPush(pP, pX, pK, pW, sH, hs, dir == 2 ? "Weak high" : "Strong high", array.includes(sp, sH) ? 0 : 1)
     else
@@ -1822,7 +1695,7 @@ lqSide(bool up) =>
         if secs < 86400 * 28 and not na(pml) and pml < close and mLoNow > pml
             lqPush(pP, pX, pK, pW, pml, nz(mAt, nz(wkAt, dayX)), "PML", 1)
         if asOn and hUtc >= 6 and not na(asX) and na(asLoT) and asLo < close
-            lqPush(pP, pX, pK, pW, asLo, asX, "Asia L", 1)
+            lqPush(pP, pX, pK, pW, asLo, asX, "Asia low", 1)
         if dir != 0 and sL < close
             lqPush(pP, pX, pK, pW, sL, ls, dir == 1 ? "Weak low" : "Strong low", array.includes(sp, sL) ? 0 : 1)
     array<float>  cLo = array.new_float()
@@ -1879,9 +1752,9 @@ lqDraw(bool up, array<float> cLo, array<float> cHi, array<int> cX, array<int> cN
             array.push(lqBoxes, box.new(x0, top, bar_index + 3, bot, border_color = CLEAR, border_width = 0, bgcolor = fillC))
             if lead
                 array.push(lqLines, line.new(x0, edge, bar_index + 3, edge, color = edgeC, width = 1))
-            string pct = lead and not na(pFirst) ? str.tostring(math.round(pFirst * 100)) + "% first" : ""
-            string txt = "   " + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct)
-            string tip = (up ? "Buy stops likely rest just above " : "Sell stops likely rest just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + (up ? "+" : "−") + str.tostring(d, "0.0") + " ATR from price. " + str.tostring(n) + (n == 1 ? " reference: " : " references stack here: ") + array.get(cL, i) + ". The darker the band, the more references. " + (pct == "" ? "" : pct + ": the chance price reaches this band before the nearest band on the other side, from distance alone (on 13 markets, 2019-2022 held out, calibrated within about 2 points). ") + "Untaken pools are where stops are likely, not a forecast: in testing, bigger pools did not hold price more often or get reached first."
+            string pct = lead and not na(pFirst) ? str.tostring(math.round(pFirst * 100)) + "% reached first" : ""
+            string txt = "   " + (lead ? (up ? "Buy stops · " : "Sell stops · ") : "stops · ") + array.get(cT, i) + (pct == "" ? "" : "  ·  " + pct)
+            string tip = (up ? "Buy stops are likely waiting just above " : "Sell stops are likely waiting just below ") + str.tostring(edge, format.mintick) + (lo != hi ? " (band " + str.tostring(lo, format.mintick) + " – " + str.tostring(hi, format.mintick) + ")" : "") + ", " + str.tostring(d, "0.0") + " ATR " + (up ? "above" : "below") + " price. Why here: " + array.get(cL, i) + ". " + (n == 1 ? "One level" : str.tostring(n) + " levels") + " stack here; the darker the band, the more levels. " + (pct == "" ? "" : str.tostring(math.round(pFirst * 100)) + "% chance price reaches this band before the nearest band " + (up ? "below" : "above") + ", from distance alone (tested on 13 markets, accurate within about 2 points). ") + "What it tells you: where stops would trigger, which can speed a move through the band or mark where a sweep turns back. What it does not: a darker band is not more likely to be reached first or to stop price."
             label t = label.new(bar_index + 3, edge, txt, style = label.style_label_left, color = CLEAR, textcolor = lead ? base : GREY, size = size.small, text_formatting = TFMT, tooltip = tip)
             array.push(lqLabels, t)
             array.push(lead ? leads : right, t)
@@ -1898,7 +1771,7 @@ lqDrawTaken() =>
                 bool  sw = array.get(lqEvSw, i)
                 int   n  = array.get(lqEvN, i)
                 array.push(lqLines, line.new(bx(array.get(lqEvX0, i)), p, x1, p, color = color.new(GREY, 35), width = 1, style = line.style_dashed))
-                array.push(lqLabels, label.new(x1, p, (sw ? "swept" : "taken") + (n > 1 ? " ×" + str.tostring(n) : ""), style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = color.new(GREY, 15), size = size.tiny, tooltip = str.tostring(n) + (n == 1 ? " pool" : " pools") + " of " + (up ? "buy stops above " : "sell stops below ") + str.tostring(p, format.mintick) + (sw ? " swept: the candle traded through and closed back " + (up ? "below" : "above") + " (a stop run that was rejected)." : " taken: the candle closed beyond.")))
+                array.push(lqLabels, label.new(x1, p, (sw ? "stops run, rejected" : "stops run, broke through") + (n > 1 ? " ×" + str.tostring(n) : ""), style = up ? label.style_label_down : label.style_label_up, color = CLEAR, textcolor = color.new(GREY, 15), size = size.tiny, tooltip = "Price traded through " + (n == 1 ? "a level" : str.tostring(n) + " levels") + " with " + (up ? "buy stops above " : "sell stops below ") + str.tostring(p, format.mintick) + ", triggering them. " + (sw ? "The candle closed back " + (up ? "below" : "above") + ": the stops were run and price was rejected." : "The candle closed beyond: price broke through.")))
 
 if barstate.islast
     // channel price labels (an addition; off by default)
@@ -2205,10 +2078,10 @@ if barstate.islast
             float  upP = na(lqUpE) ? lqUpP : lqUpE
             string dnN = na(lqDnE) ? lqDnN : array.get(dT, 0)
             float  dnP = na(lqDnE) ? lqDnP : lqDnE
-            string lq = (na(upP) ? "Nothing above" : upN + " +" + str.tostring((upP - close) / a14, "0.0") + " ATR") + "  ·  " + (na(dnP) ? "nothing below" : dnN + " −" + str.tostring((close - dnP) / a14, "0.0") + " ATR")
+            string lq = (na(upP) ? "No buy stops above" : "Buy stops " + upN + " +" + str.tostring((upP - close) / a14, "0.0") + " ATR") + "  ·  " + (na(dnP) ? "no sell stops below" : "Sell stops " + dnN + " −" + str.tostring((close - dnP) / a14, "0.0") + " ATR")
             bool nearUp = not na(upP) and (na(dnP) or upP - close <= close - dnP)
-            string lqChip = na(upP) and na(dnP) ? "None" : na(lqPUp) ? (nearUp ? "Nearer above" : "Nearer below") : nearUp ? "Above " + str.tostring(math.round(lqPUp * 100)) + "%" : "Below " + str.tostring(math.round((1 - lqPUp) * 100)) + "%"
-            storyRow(6, "Liquidity", lqChip, neutCol, lq, "The nearest liquidity clusters above and below, in ATR: bands where untaken swing highs and lows, the previous day's, week's and month's highs and lows, the Asia range and the structure's high and low sit together" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + (na(lqPUp) ? "" : ". The chip gives the chance the nearer band is reached first, from distance alone (calibrated within about 2 points on 13 markets, 2019-2022 held out)") + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of them and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
+            string lqChip = na(upP) and na(dnP) ? "None" : na(lqPUp) ? (nearUp ? "Nearer above" : "Nearer below") : nearUp ? "Up first " + str.tostring(math.round(lqPUp * 100)) + "%" : "Down first " + str.tostring(math.round((1 - lqPUp) * 100)) + "%"
+            storyRow(6, "Liquidity", lqChip, neutCol, lq, "Where the nearest stop orders are likely waiting: buy stops just above untaken highs, sell stops just below untaken lows (swing highs and lows, the previous day's, week's and month's highs and lows, the Asia range, the structure's high and low, round numbers), in ATR from price" + (na(upP) ? "" : ". Above: " + fmt(upP)) + (na(dnP) ? "" : ". Below: " + fmt(dnP)) + (na(lqPUp) ? "" : ". The chip is the chance price reaches the nearer band before the other one, from distance alone (tested on 13 markets, accurate within about 2 points)") + ". On the chart, Spring and Upthrust mark the latest sweep: a candle that traded through one of these levels and closed back (Wyckoff); Turtle soup (Raschke) is a new 20-candle extreme, the previous one at least 4 candles old, closed back inside.")
 
             // price action: the last closed candle's pattern, where it formed, and its volume
             float h1 = high[1]
@@ -2366,10 +2239,6 @@ alertcondition(sqFired and barstate.isconfirmed, "Squeeze fired", "Lumn Desk: th
 alertcondition(flowDir == 1 and flowDir[1] != 1 and barstate.isconfirmed, "Flow turned bullish", "Lumn Desk: momentum and volume now both point up")
 alertcondition(flowDir == -1 and flowDir[1] != -1 and barstate.isconfirmed, "Flow turned bearish", "Lumn Desk: momentum and volume now both point down")
 alertcondition(trend != trend[1], "Daily trend changed", "Lumn Desk: the bot's daily trend changed")
-alertcondition(cbStrongUp and barstate.isconfirmed, "Strong coil box break up", "Lumn Desk: a strong candle closed above the coil box")
-alertcondition(cbStrongDn and barstate.isconfirmed, "Strong coil box break down", "Lumn Desk: a strong candle closed below the coil box")
-alertcondition(bbFireL and barstate.isconfirmed, "Loaded coil fired", "Lumn Desk: a loaded Bollinger coil fired (tightest tenth or 24+ candles of squeeze); expect a bigger range, not a direction")
-alertcondition(bbLoaded and not bbLoaded[1] and barstate.isconfirmed, "Coil loaded", "Lumn Desk: the Bollinger coil is loaded (tightest tenth of 120 candles, or 24 candles of squeeze)")
 alertcondition(lqSweptHi and barstate.isconfirmed, "Buy stops swept", "Lumn Desk: buy stops above a swing high were swept and the candle closed back below")
 alertcondition(lqSweptLo and barstate.isconfirmed, "Sell stops swept", "Lumn Desk: sell stops below a swing low were swept and the candle closed back above")
 alertcondition(lqTakenHi and barstate.isconfirmed, "Buy stops taken", "Lumn Desk: a candle closed above a swing high, taking the buy stops there")
