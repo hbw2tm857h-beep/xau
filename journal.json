@@ -2812,5 +2812,65 @@
     "r": 0.006,
     "sig_time": "2026-12-10T22:00:00+00:00",
     "strategy": "eth_inside_day"
+  },
+  {
+    "dir": 1,
+    "entry": 3727.08,
+    "entry_time": "2026-12-11T12:30:00+00:00",
+    "exit": 3719.19,
+    "exit_time": "2026-12-11T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.044,
+    "sig_time": "2026-12-11T12:30:00+00:00",
+    "strategy": "srsmc_m15_m3"
+  },
+  {
+    "dir": 1,
+    "entry": 3696.11,
+    "entry_time": "2026-12-11T14:45:00+00:00",
+    "exit": 3688.79,
+    "exit_time": "2026-12-11T15:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.048,
+    "sig_time": "2026-12-11T14:45:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3714.11,
+    "entry_time": "2026-12-11T17:45:00+00:00",
+    "exit": 3714.45,
+    "exit_time": "2026-12-11T18:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -2.018,
+    "sig_time": "2026-12-11T17:45:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3722.85,
+    "entry_time": "2026-12-11T20:30:00+00:00",
+    "exit": 3723.07,
+    "exit_time": "2026-12-11T20:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -2.584,
+    "sig_time": "2026-12-11T20:30:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 3709.78,
+    "entry_time": "2026-12-11T13:00:00+00:00",
+    "exit": 3700.54,
+    "exit_time": "2026-12-11T15:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.038,
+    "sig_time": "2026-12-11T13:00:00+00:00",
+    "strategy": "srsmc_h1_m4"
   }
 ]
