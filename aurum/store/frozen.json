@@ -973,5 +973,137 @@
   "status_at_freeze": "validated",
   "frozen_at": "2026-11-27 19:00:00",
   "frozen_on": "2026-11-28"
+ },
+ {
+  "hyp_id": "H3aef6ee848",
+  "spec": {
+   "setup": "momentum_bar",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema200",
+     "op": "between",
+     "v": [
+      0.5268,
+      4.8899
+     ]
+    },
+    {
+     "f": "rel_usd_chg20",
+     "op": "between",
+     "v": [
+      -0.0065,
+      0.0079
+     ]
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "H90590c9feb"
+  },
+  "definition": "LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: target_3r]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-11 22:00:00",
+  "frozen_on": "2026-12-13"
+ },
+ {
+  "hyp_id": "Hc478f18cb3",
+  "spec": {
+   "setup": "momentum_bar",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema200",
+     "op": "between",
+     "v": [
+      0.5268,
+      4.8899
+     ]
+    },
+    {
+     "f": "rel_usd_chg20",
+     "op": "between",
+     "v": [
+      -0.0065,
+      0.0079
+     ]
+    }
+   ],
+   "exit": "trail_3atr_after_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
+   "parent": "H90590c9feb"
+  },
+  "definition": "LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: trail_3atr_after_1r]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-11 22:00:00",
+  "frozen_on": "2026-12-13"
+ },
+ {
+  "hyp_id": "Hd9fddc3277",
+  "spec": {
+   "setup": "bb_squeeze_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_usd_chg20",
+     "op": "between",
+     "v": [
+      -0.0067,
+      0.0073
+     ]
+    },
+    {
+     "f": "rel_mom24",
+     "op": "between",
+     "v": [
+      0.9296,
+      2.5243
+     ]
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'stop_1.5x'.",
+   "parent": "He0b02ddb7d"
+  },
+  "definition": "LONG bb_squeeze_breakout when rel_usd_chg20 in [-0.007, 0.007) AND rel_mom24 in [0.93, 2.524) [exit: stop_1.5x]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-11 22:00:00",
+  "frozen_on": "2026-12-13"
+ },
+ {
+  "hyp_id": "H85b1493bdb",
+  "spec": {
+   "setup": "bb_squeeze_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_usd_chg20",
+     "op": "between",
+     "v": [
+      -0.0067,
+      0.0073
+     ]
+    },
+    {
+     "f": "rel_mom24",
+     "op": "between",
+     "v": [
+      0.9296,
+      2.5243
+     ]
+    }
+   ],
+   "exit": "trail_2atr",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_2atr'.",
+   "parent": "He0b02ddb7d"
+  },
+  "definition": "LONG bb_squeeze_breakout when rel_usd_chg20 in [-0.007, 0.007) AND rel_mom24 in [0.93, 2.524) [exit: trail_2atr]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-11 22:00:00",
+  "frozen_on": "2026-12-13"
  }
 ]

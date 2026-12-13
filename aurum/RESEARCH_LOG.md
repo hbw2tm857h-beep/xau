@@ -4,6 +4,45 @@ Newest first. Written automatically by `python -m aurum cycle`.
 
 
 
+## Cycle 2026-12-13 18:22 UTC
+
+- Data extended from 2026-11-27 18:00 to 2026-12-11 21:00 (+114 reconstructed trades).
+- +1046 hypotheses tested (total 3,707; trials counted 4,846,361).
+- **validated**: LONG bb_squeeze_breakout when rel_usd_chg20 in [-0.007, 0.007) AND rel_mom24 in [0.93, 2.524) [exit: trail_2atr] (new)
+- **validated**: LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: trail_3atr_after_1r] (new)
+- **validated**: LONG bb_squeeze_breakout when rel_usd_chg20 in [-0.007, 0.007) AND rel_mom24 in [0.93, 2.524) [exit: stop_1.5x] (new)
+- **validated**: LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: target_3r] (new)
+- **contradicted_holdout**: LONG rsi_extreme when er10 < 0.532 AND regime_trend == bear [exit: partial_1r_trail] (new)
+- **contradicted_holdout**: LONG rsi_extreme when er10 < 0.532 AND regime_trend == bear [exit: trail_2atr] (new)
+- Reality Check (studentised) p = 0.364; best: SHORT range_breakout when er10 >= 0.52 AND rel_mtf_votes >= 1.0 [exit: trail_3atr_after_1r]; Romano-Wolf survivors: 0.
+- Forward: LONG momentum_bar when session == asia -> n=4, avg R 0.481, accumulating (4/30 trades)
+- Forward: LONG momentum_bar when session == asia [exit: breakeven_1r] -> n=4, avg R 0.481, accumulating (4/30 trades)
+- Forward: LONG any setup when ml_sel == True [exit: trail_3atr_after_1r] -> n=16, avg R -0.172, accumulating (16/30 trades)
+- Forward: LONG any setup when ml_sel == True AND rel_h4_structure > 0.0 [exit: trail_3atr_after_1r] -> n=6, avg R 0.394, accumulating (6/30 trades)
+- Forward: long or short any setup when stop_atr > 2.5 AND flag_E2 == True -> n=8, avg R -0.246, accumulating (8/30 trades)
+- Forward: long or short any setup when stop_atr > 2.5 AND flag_E2 == True [exit: target_3r] -> n=8, avg R -0.246, accumulating (8/30 trades)
+- Forward: long or short any setup when stop_atr > 2.5 AND flag_E2 == True [exit: breakeven_1r] -> n=8, avg R -0.246, accumulating (8/30 trades)
+- Forward: long or short any setup when stop_atr > 2.5 AND flag_E2 == True [exit: stop_1.5x] -> n=8, avg R 0.344, accumulating (8/30 trades)
+- Forward: LONG momentum_bar when rel_mom12 >= 2.676 AND rel_usd_chg20 in [-0.006, 0.008) -> n=1, avg R -1.014, accumulating (1/30 trades)
+- Forward: LONG momentum_bar when rel_mom12 >= 2.676 AND rel_usd_chg20 in [-0.006, 0.008) [exit: stop_1.5x] -> n=1, avg R 0.421, accumulating (1/30 trades)
+- Forward: LONG momentum_bar when rel_mom12 >= 2.676 AND rel_usd_chg20 in [-0.006, 0.008) [exit: confirm_close] -> n=1, avg R -1.034, accumulating (1/30 trades)
+- Forward: LONG any setup when flag_E1 == True AND flag_S4 == True AND flag_S5 == True [exit: confirm|2x|t1r] -> n=2, avg R 0.041, accumulating (2/30 trades)
+- Forward: LONG any setup when flag_E1 == True AND flag_S5 == True [exit: confirm|2x|t1r] -> n=2, avg R 0.041, accumulating (2/30 trades)
+- Forward: LONG any setup when flag_E1 == True AND flag_T1 == True AND flag_S5 == True [exit: confirm|1.5x|t1r] -> n=2, avg R 0.052, accumulating (2/30 trades)
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=4, avg R -0.551, accumulating (4/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=26, avg R -0.529, accumulating (26/30 trades)
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=4, avg R 0.08, accumulating (4/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=26, avg R -0.164, accumulating (26/30 trades)
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: partial_1r_trail] -> n=4, avg R -0.291, accumulating (4/30 trades)
+- Forward: LONG any setup when range20_atr in [3.248, 3.837) AND rel_mom24 in [0.889, 2.404) [exit: trail_3atr_after_1r] -> n=2, avg R -1.074, accumulating (2/30 trades)
+
+Next in the queue:
+- LONG bb_squeeze_breakout when vix in [14.897, 20.877) AND range_atr in [1.418, 2.05) [exit: trail_3atr_after_1r]
+- SHORT bb_squeeze_breakout when vix in [14.897, 20.877) AND range_atr in [1.418, 2.05) [exit: partial_1r_trail]
+- SHORT bb_squeeze_breakout when range20_atr in [3.248, 3.837) AND room_fwd_htf in [0.79, 2.153) [exit: target_1r]
+- SHORT bb_squeeze_breakout when range20_atr in [3.248, 3.837) AND room_fwd_htf in [0.79, 2.153) [exit: target_3r]
+- SHORT bb_squeeze_breakout when range20_atr in [3.248, 3.837) AND room_fwd_htf in [0.79, 2.153) [exit: breakeven_1r]
+
 ## Cycle 2026-11-28 11:31 UTC
 
 - +158 hypotheses tested (total 2,661; trials counted 2,046,008).
