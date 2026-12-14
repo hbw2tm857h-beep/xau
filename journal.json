@@ -3184,5 +3184,17 @@
     "r": -1.205,
     "sig_time": "2026-12-14T14:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 648.01,
+    "entry_time": "2026-12-14T15:30:00+00:00",
+    "exit": 644.53,
+    "exit_time": "2026-12-14T16:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": -1.097,
+    "sig_time": "2026-12-14T15:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
