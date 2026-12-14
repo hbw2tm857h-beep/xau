@@ -70,7 +70,7 @@
     "target": 3411.73,
     "triggered": true
   },
-  "h4_last_end": "2026-12-14T18:00:00+00:00",
+  "h4_last_end": "2026-12-14T22:00:00+00:00",
   "ib": null,
   "ibs": {
     "DIA": {
@@ -128,30 +128,43 @@
     "last_run": "2026-12-14T08:02:30.959096+00:00"
   },
   "idea": null,
-  "last_daily_k_end": "2026-12-11T22:00:00+00:00",
-  "last_h1": "2026-12-14T20:00:00+00:00",
+  "last_daily_k_end": "2026-12-14T22:00:00+00:00",
+  "last_h1": "2026-12-14T21:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
     "posts": 1,
     "skipped": 0,
-    "started": "2026-12-14T21:06:12.406722+00:00"
+    "started": "2026-12-14T22:06:12.774062+00:00"
   },
   "markets": {
     "btc": {
       "announced": {},
       "fail_count": 0,
-      "idea": null,
-      "last_daily_k_end": "2026-12-13T22:00:00+00:00",
-      "last_h1": "2026-12-14T20:00:00+00:00"
+      "idea": {
+        "age": 0,
+        "dir": -1,
+        "entry": 46142.5,
+        "grade": "B",
+        "partial": 45305.39,
+        "risk": 837.1143,
+        "session": false,
+        "sig_time": "2026-12-14T22:00:00+00:00",
+        "stop": 46979.61,
+        "strategy": "btc_trend",
+        "target": 44468.27,
+        "triggered": false
+      },
+      "last_daily_k_end": "2026-12-14T22:00:00+00:00",
+      "last_h1": "2026-12-14T21:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
-      "last_daily_k_end": "2026-12-13T22:00:00+00:00",
-      "last_h1": "2026-12-14T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-14T22:00:00+00:00",
+      "last_h1": "2026-12-14T21:00:00+00:00"
     }
   },
   "near_miss": {
