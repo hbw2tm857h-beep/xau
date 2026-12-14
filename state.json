@@ -132,23 +132,24 @@
   "last_h1": "2026-12-13T23:00:00+00:00",
   "last_run": {
     "failed": [],
+    "hour_first": "2026-12-14T00:06:13.446329+00:00",
     "late": 0,
     "mode": "run",
     "posts": 0,
     "skipped": 0,
-    "started": "2026-12-14T00:06:13.446329+00:00"
+    "started": "2026-12-14T00:47:20.042709+00:00"
   },
   "markets": {
     "btc": {
       "announced": {},
-      "fail_count": 0,
+      "fail_count": 1,
       "idea": null,
       "last_daily_k_end": "2026-12-13T22:00:00+00:00",
       "last_h1": "2026-12-13T23:00:00+00:00"
     },
     "eth": {
       "announced": {},
-      "fail_count": 0,
+      "fail_count": 1,
       "ib": null,
       "last_daily_k_end": "2026-12-13T22:00:00+00:00",
       "last_h1": "2026-12-13T23:00:00+00:00"
@@ -178,7 +179,7 @@
     }
   },
   "noise": {
-    "fail_count": 0,
+    "fail_count": 1,
     "last_exit": "2026-12-11T20:30:00+00:00"
   },
   "scorecard_week": "2026-W50",
