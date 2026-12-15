@@ -70,8 +70,25 @@
     "target": 3411.73,
     "triggered": true
   },
-  "h4_last_end": "2026-12-15T18:00:00+00:00",
-  "ib": null,
+  "h4_last_end": "2026-12-15T22:00:00+00:00",
+  "ib": {
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": -1,
+      "h4_structure": 0,
+      "tf_conflict": false
+    },
+    "hi": 3726.08,
+    "lo": 3654.97,
+    "prev_hi": 3749.85,
+    "prev_lo": 3654.13,
+    "range_atr": 0.643,
+    "setup_day_end": "2026-12-15T22:00:00+00:00",
+    "sig_time": "2026-12-15T22:00:00+00:00",
+    "strategy": "inside_day",
+    "triggered": false
+  },
   "ibs": {
     "DIA": {
       "alerted": "2026-12-10T21:00:00+00:00",
@@ -128,30 +145,30 @@
     "last_run": "2026-12-15T05:20:51.225258+00:00"
   },
   "idea": null,
-  "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-  "last_h1": "2026-12-15T20:00:00+00:00",
+  "last_daily_k_end": "2026-12-15T22:00:00+00:00",
+  "last_h1": "2026-12-15T21:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
-    "posts": 0,
+    "posts": 1,
     "skipped": 0,
-    "started": "2026-12-15T21:06:18.243771+00:00"
+    "started": "2026-12-15T22:06:13.452020+00:00"
   },
   "markets": {
     "btc": {
       "announced": {},
       "fail_count": 0,
       "idea": null,
-      "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-      "last_h1": "2026-12-15T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-15T22:00:00+00:00",
+      "last_h1": "2026-12-15T21:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
-      "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-      "last_h1": "2026-12-15T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-15T22:00:00+00:00",
+      "last_h1": "2026-12-15T21:00:00+00:00"
     }
   },
   "near_miss": {
