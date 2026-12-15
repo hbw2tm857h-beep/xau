@@ -3232,5 +3232,53 @@
     "r": 1.464,
     "sig_time": "2026-12-14T22:00:00+00:00",
     "strategy": "btc_trend"
+  },
+  {
+    "dir": -1,
+    "entry": 3707.14,
+    "entry_time": "2026-12-14T13:30:00+00:00",
+    "exit": 3686.34,
+    "exit_time": "2026-12-14T14:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.966,
+    "sig_time": "2026-12-14T13:30:00+00:00",
+    "strategy": "ict_2022"
+  },
+  {
+    "dir": -1,
+    "entry": 3705.0,
+    "entry_time": "2026-12-14T14:10:00+00:00",
+    "exit": 3689.32,
+    "exit_time": "2026-12-14T14:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.955,
+    "sig_time": "2026-12-14T14:10:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": -1,
+    "entry": 3669.59,
+    "entry_time": "2026-12-14T16:00:00+00:00",
+    "exit": 3675.39,
+    "exit_time": "2026-12-14T16:05:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.06,
+    "sig_time": "2026-12-14T16:00:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 3665.78,
+    "entry_time": "2026-12-14T20:35:00+00:00",
+    "exit": 3662.98,
+    "exit_time": "2026-12-14T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.125,
+    "sig_time": "2026-12-14T20:35:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
