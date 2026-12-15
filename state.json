@@ -129,14 +129,14 @@
   },
   "idea": null,
   "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-  "last_h1": "2026-12-14T22:00:00+00:00",
+  "last_h1": "2026-12-14T23:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
-    "posts": 0,
+    "posts": 1,
     "skipped": 0,
-    "started": "2026-12-14T23:06:14.521859+00:00"
+    "started": "2026-12-15T00:06:13.138098+00:00"
   },
   "markets": {
     "btc": {
@@ -147,7 +147,9 @@
       "fail_count": 0,
       "idea": {
         "age": 1,
+        "booked": 0.5,
         "dir": -1,
+        "done": 0.5,
         "entry": 46142.5,
         "entry_time": "2026-12-14T23:00:00+00:00",
         "grade": "B",
@@ -155,25 +157,25 @@
         "risk": 837.1143,
         "session": false,
         "sig_time": "2026-12-14T22:00:00+00:00",
-        "stop": 46979.61,
+        "stop": 46142.5,
         "strategy": "btc_trend",
         "target": 44468.27,
         "triggered": true
       },
       "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-      "last_h1": "2026-12-14T22:00:00+00:00"
+      "last_h1": "2026-12-14T23:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
       "last_daily_k_end": "2026-12-14T22:00:00+00:00",
-      "last_h1": "2026-12-14T22:00:00+00:00"
+      "last_h1": "2026-12-14T23:00:00+00:00"
     }
   },
   "near_miss": {
     "btc_monday": {
-      "last_exit": "2026-12-08T00:00:00+00:00"
+      "last_exit": "2026-12-15T00:00:00+00:00"
     },
     "btc_skipped": {
       "last_exit": "2026-12-04T23:00:00+00:00"

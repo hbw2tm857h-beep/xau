@@ -3196,5 +3196,17 @@
     "r": -1.097,
     "sig_time": "2026-12-14T15:30:00+00:00",
     "strategy": "ndx_noise"
+  },
+  {
+    "dir": 1,
+    "entry": 47601.21,
+    "entry_time": "2026-12-14T00:00:00+00:00",
+    "exit": 45740.22,
+    "exit_time": "2026-12-15T00:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.526,
+    "sig_time": "2026-12-14T00:00:00+00:00",
+    "strategy": "btc_monday"
   }
 ]
