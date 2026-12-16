@@ -147,7 +147,7 @@
     "last_run": "2026-12-16T01:22:33.097089+00:00"
   },
   "idea": {
-    "age": 1,
+    "age": 2,
     "anatomy": {
       "d1": -1,
       "h1": -1,
@@ -157,6 +157,7 @@
     },
     "dir": -1,
     "entry": 3675.77,
+    "entry_time": "2026-12-16T09:00:00+00:00",
     "grade": "B",
     "partial": 3654.5,
     "risk": 21.2603,
@@ -165,17 +166,17 @@
     "stop": 3697.03,
     "strategy": "trend",
     "target": 3633.24,
-    "triggered": false
+    "triggered": true
   },
   "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-  "last_h1": "2026-12-16T07:00:00+00:00",
+  "last_h1": "2026-12-16T08:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
     "posts": 0,
     "skipped": 0,
-    "started": "2026-12-16T08:06:17.632751+00:00"
+    "started": "2026-12-16T09:06:14.226809+00:00"
   },
   "markets": {
     "btc": {
@@ -183,14 +184,14 @@
       "fail_count": 0,
       "idea": null,
       "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-      "last_h1": "2026-12-16T07:00:00+00:00"
+      "last_h1": "2026-12-16T08:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
       "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-      "last_h1": "2026-12-16T07:00:00+00:00"
+      "last_h1": "2026-12-16T08:00:00+00:00"
     }
   },
   "near_miss": {
