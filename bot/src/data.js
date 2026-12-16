@@ -16,6 +16,51 @@ export function px(x) {
 }
 
 const sgn = (r) => (r >= 0 ? "+" : "") + r.toFixed(2);
+
+// Results are shown in pips: $0.10 on gold and Ether, $1 on Bitcoin. Mirrors track_record.py
+// (PIP, RISK_BACKFILL, trade_pips): pips = R x the trade's stop distance / pip, so costs and
+// any half closed at TP1 count exactly as they do in R.
+const PIP = { trend: 0.1, inside_day: 0.1, h4_trend: 0.1, btc_trend: 1.0, eth_inside_day: 0.1 };
+const PIP_NOTE = "-# Pips after costs: $0.10 on gold and Ether, $1 on Bitcoin.";
+const RISK_BACKFILL = {
+  "2026-11-17T22:00:00+00:00|inside_day": 54.87, "2026-11-18T02:00:00+00:00|trend": 56.4103,
+  "2026-11-19T22:00:00+00:00|eth_inside_day": 81.29, "2026-11-20T17:00:00+00:00|btc_trend": 3569.6553,
+  "2026-11-20T17:00:00+00:00|trend": 56.2799, "2026-11-25T01:00:00+00:00|btc_trend": 774.2249,
+  "2026-11-25T12:00:00+00:00|btc_trend": 1138.7997, "2026-11-24T16:00:00+00:00|trend": 83.1441,
+  "2026-11-24T22:00:00+00:00|inside_day": 134.04, "2026-11-30T19:00:00+00:00|btc_trend": 1422.7014,
+  "2026-12-02T22:00:00+00:00|eth_inside_day": 50.4, "2026-12-04T03:00:00+00:00|btc_trend": 2880.2806,
+  "2026-12-04T22:00:00+00:00|eth_inside_day": 156.24, "2026-12-08T22:00:00+00:00|inside_day": 43.97,
+  "2026-12-10T22:00:00+00:00|eth_inside_day": 70.02, "2026-12-14T22:00:00+00:00|btc_trend": 837.1143,
+};
+function tradePips(j) {
+  const s = j.strategy || "trend";
+  const risk = j.risk || RISK_BACKFILL[`${j.sig_time}|${s}`];
+  return risk && PIP[s] ? (j.r || 0) * risk / PIP[s] : null;
+}
+export function pipText(v) {
+  const n = Math.round(v);
+  return `${n >= 0 ? "+" : "-"}${Math.abs(n).toLocaleString("en-GB")} pip${Math.abs(n) === 1 ? "" : "s"}`;
+}
+// the % move in the trade's direction, for US index trades (ETFs with no stop, so no pips)
+const movePct = (j) => (j.entry && j.exit ? (j.exit / j.entry - 1) * 100 * (j.dir || 1) : null);
+function resultText(j) {
+  const p = tradePips(j);
+  if (p != null) return pipText(p);
+  const m = movePct(j);
+  return m != null ? `${sgn(m)}%` : `${sgn(j.r || 0)}R`;
+}
+// Pips per market, biggest first. Pips on different markets are different sizes, so they are
+// never added together; a market without pips is totalled as a % move.
+function marketTotals(rs) {
+  const by = {};
+  for (const r of rs) (by[r.market] = by[r.market] || []).push(r);
+  return Object.entries(by)
+    .sort((a, b) => b[1].reduce((x, r) => x + r.r, 0) - a[1].reduce((x, r) => x + r.r, 0))
+    .map(([m, xs]) => xs.every((x) => x.pips != null)
+      ? `${m} **${pipText(xs.reduce((a, x) => a + x.pips, 0))}**`
+      : `${m} **${sgn(xs.reduce((a, x) => a + (x.mv || 0), 0))}%**`)
+    .join(" · ");
+}
 const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 function tiers(nursery) {
@@ -58,7 +103,8 @@ export function rows(journal, nursery) {
     if (!ALERTED.has(tier[s]) || (j.exit_time || "") < GO_LIVE || j.pre_tracking) continue;
     const [market, kind] = s === "us_ibs" ? [IBS[j.symbol] || j.symbol || "US index", "rebound"] : MARKET[s] || [s, ""];
     out.push({ s, t: j.exit_time, market, side: j.dir === 1 ? "BUY" : "SELL", kind, r: j.r, how: how(j),
-      open: px(j.entry), close: px(j.exit), pct: j.r * riskPct(s, nursery) });
+      open: px(j.entry), close: px(j.exit), pct: j.r * riskPct(s, nursery),
+      pips: tradePips(j), res: resultText(j), mv: movePct(j) });
   }
   return out.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
 }
@@ -115,17 +161,16 @@ export function statsText(journal, nursery) {
   if (!rs.length) return "## Track record\nNo closed trades yet.";
   const s = stats(rs.map((r) => r.r));
   const pf = s.pf == null ? "no losses" : s.pf.toFixed(2);
-  const last = rs.slice(-5).reverse()
-    .map((r) => `**${sgn(r.r)}R** · ${r.market} ${r.side} ${r.kind} · ${day(r.t)}\n-# Open ${r.open} · Close ${r.close} · ${r.how}`);
+  const last = rs.slice(-5).reverse().map(tradeLine);
   return [
     `## Track record since 14 November 2026`,
-    `**${s.n} trade${s.n === 1 ? "" : "s"}, ${s.wins} winner${s.wins === 1 ? "" : "s"} · ${sgn(s.total)}R**`,
-    `Average ${sgn(s.avg)}R per trade · Profit factor ${pf} · Biggest drop ${s.dd.toFixed(2)}R · Longest losing run ${s.streak}`,
+    summary(rs),
+    `Profit factor ${pf} · Longest losing run ${s.streak}`,
     pctLine(rs),
     "",
     "**Latest trades**",
     ...last,
-    "-# Every trade is in <#1573110539008090112>.",
+    `${PIP_NOTE} Every trade is in <#1573110539008090112>.`,
   ].join("\n");
 }
 
@@ -134,12 +179,12 @@ const ukTime = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "
 const ukDay = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: UKZ });
 
 function tradeLine(r) {
-  return `**${sgn(r.r)}R** · ${r.market} ${r.side} ${r.kind} · ${day(r.t)}\n-# Open ${r.open} · Close ${r.close} · ${r.how}`;
+  return `**${r.res}** · ${r.market} ${r.side} ${r.kind} · ${day(r.t)}\n-# Open ${r.open} · Close ${r.close} · ${r.how}`;
 }
 
 function summary(rs) {
   const s = stats(rs.map((r) => r.r));
-  return `**${s.n} trade${s.n === 1 ? "" : "s"}, ${s.wins} winner${s.wins === 1 ? "" : "s"} · ${sgn(s.total)}R**`;
+  return `**${s.n} trade${s.n === 1 ? "" : "s"}, ${s.wins} winner${s.wins === 1 ? "" : "s"}**\n${marketTotals(rs)}`;
 }
 
 // /status: is the bot running, and when did it last check?
@@ -171,7 +216,7 @@ export function historyText(journal, nursery, key) {
   if (!rs.length) return `${head}\nNo closed trades yet since alerts went live on 14 November 2026.`;
   const shown = rs.slice(-10).reverse().map(tradeLine);
   const more = rs.length > 10 ? `\n-# Showing the latest 10 of ${rs.length}.` : "";
-  return `${head}\n${summary(rs)}\n\n${shown.join("\n")}${more}`;
+  return `${head}\n${summary(rs)}\n\n${shown.join("\n")}${more}\n${PIP_NOTE}`;
 }
 
 // /month: this calendar month so far.
@@ -182,9 +227,8 @@ export function monthText(journal, nursery, now = new Date()) {
   if (!rs.length) return `## ${name} so far\nNo trades closed yet this month.`;
   const s = stats(rs.map((r) => r.r));
   const pf = s.pf == null ? "no losses" : s.pf.toFixed(2);
-  return [`## ${name} so far`, summary(rs),
-    `Average ${sgn(s.avg)}R per trade · Profit factor ${pf} · Biggest drop ${s.dd.toFixed(2)}R`,
-    pctLine(rs), "", ...rs.slice().reverse().map(tradeLine)].join("\n");
+  return [`## ${name} so far`, summary(rs), `Profit factor ${pf}`,
+    pctLine(rs), "", ...rs.slice().reverse().map(tradeLine), PIP_NOTE].join("\n");
 }
 
 const STRATEGY_NAMES = { trend: "Gold trend", inside_day: "Gold breakout", btc_trend: "Bitcoin trend",
@@ -197,8 +241,10 @@ export function backtestText(journal, nursery) {
   const live = rows(journal, nursery);
   const lines = Object.keys(STRATEGY_NAMES).filter((k) => ALERTED.has(tier[k])).map((k) => {
     const x = strategies[k] || {};
-    const mine = live.filter((r) => r.s === k).map((r) => r.r);
-    const now = mine.length ? `${mine.length} trade${mine.length === 1 ? "" : "s"}, ${sgn(mine.reduce((a, b) => a + b, 0) / mine.length)}R average`
+    const mine = live.filter((r) => r.s === k);
+    const pips = mine.every((r) => r.pips != null);
+    const avg = mine.length ? mine.reduce((a, r) => a + (pips ? r.pips : r.mv || 0), 0) / mine.length : 0;
+    const now = mine.length ? `${mine.length} trade${mine.length === 1 ? "" : "s"}, ${pips ? pipText(avg) : `${sgn(avg)}%`} average`
       : "no trades yet";
     return `**${STRATEGY_NAMES[k]}**\nTested: ${x.expected_n} trades, ${x.expected_win}% winners, ${sgn(x.expected_avg_r)}R per trade after costs\n-# Live: ${now}`;
   });
@@ -222,7 +268,8 @@ export function hoursText(now = new Date()) {
 }
 
 export const GLOSSARY = {
-  r: ["R", "The amount you risk on a trade: the distance from entry to stop loss. +2R means you made twice what you risked; -1R means the stop was hit. At 1% risk per trade, 1R is 1% of your account."],
+  pips: ["Pips", "How results are shown: the price move after costs. One pip is $0.10 on gold and Ether and $1 on Bitcoin, so +500 pips on gold is a $50 move. Pips on different markets are different sizes, so totals are given per market."],
+  r: ["R", "The amount you risk on a trade: the distance from entry to stop loss. +2R means you made twice what you risked; -1R means the stop was hit. At 1% risk per trade, 1R is 1% of your account. Tested results are given in R."],
   tp1: ["Take profit 1 (TP1)", "The first target. Close half the trade there and move the stop to your entry, so the rest can't lose."],
   tp2: ["Take profit 2 (TP2)", "The final target for the rest of the trade."],
   stop: ["Stop loss", "The price where the trade closes for a loss if it goes wrong. Always set it when the order fills."],
@@ -230,7 +277,7 @@ export const GLOSSARY = {
   insideday: ["Inside day", "A day whose high and low both stay inside the day before. It often comes before a breakout, so orders go above its high and below its low."],
   heikin: ["Heikin Ashi", "Candles averaged from normal candles. They smooth out noise, so trends show as runs of one colour."],
   pf: ["Profit factor", "Money won on winning trades divided by money lost on losing ones. Above 1 makes money; above 1.3 is good."],
-  drawdown: ["Biggest drop", "The largest fall from a high point in results to a later low, in R. It shows the worst run you'd have sat through."],
+  drawdown: ["Biggest drop", "The largest fall from a high point in results to a later low. It shows the worst run you'd have sat through."],
   ibs: ["US index rebounds", "Buys a US index after a sharp fall that closes near the day's low, then sells on the first close above the previous day's high."],
 };
 

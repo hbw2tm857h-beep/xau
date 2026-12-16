@@ -62,9 +62,18 @@ def month_bounds(year, month):
 def fmt(s):
     pf = "no losses" if s["pf"] is None else f"{s['pf']:.2f}"
     return (f"Trades **{s['n']}** · Winners **{s['wins']}** ({100 * s['wins'] / s['n']:.0f}%)\n"
-            f"Total **{s['total']:+.2f}R** · Average **{s['avg']:+.2f}R** per trade · Profit factor **{pf}**\n"
-            f"Best **{s['best']:+.2f}R** · Worst **{s['worst']:+.2f}R** · "
-            f"Biggest drop from a peak **{s['dd']:.2f}R** · Longest losing run **{s['streak']}**")
+            f"Profit factor **{pf}** · Longest losing run **{s['streak']}**")
+
+
+def market_line(m, rs):
+    """One market's month in pips (pips are only comparable within a market)."""
+    n = f"{len(rs)} trade{'s' if len(rs) != 1 else ''}"
+    if any(r[9] is None for r in rs):
+        return f"{n} · {T.market_totals(rs)}"
+    ps = [r[9] for r in rs]
+    wins = sum(p > 0 for p in ps)
+    return (f"{m}: {n}, {wins} winner{'s' if wins != 1 else ''} · **{T.pip_text(sum(ps))}** · "
+            f"average {T.pip_text(sum(ps) / len(ps))} · best {T.pip_text(max(ps))} · worst {T.pip_text(min(ps))}")
 
 
 def report(journal, nursery, year, month):
@@ -75,20 +84,18 @@ def report(journal, nursery, year, month):
     if not rows:
         return f"{head}\nNo alerted trades closed this month.\n\n-# Every trade is in #track-record."
     s = stats([r[4] for r in rows])
-    exp = expected(nursery, strategy_keys(journal, nursery, start.isoformat(), end.isoformat()))
-    exp_line = (f"\nThe backtest expects **{exp:+.2f}R** per trade from these setups; this month averaged "
-                f"**{s['avg']:+.2f}R**.") if exp is not None else ""
     by_market = {}
     for r in rows:
-        by_market.setdefault(r[1], []).append(r[4])
-    markets = "\n".join(f"{m}: {len(v)} trade{'s' if len(v) != 1 else ''} · {sum(v):+.2f}R"
-                        for m, v in sorted(by_market.items(), key=lambda kv: -sum(kv[1])))
-    life = stats([r[4] for r in all_rows if r[0] < end.isoformat()])
-    return (f"{head}\n{fmt(s)}\n{T.pct_line(rows)}{exp_line}\n\n"
+        by_market.setdefault(r[1], []).append(r)
+    markets = "\n".join(market_line(m, v) for m, v in
+                        sorted(by_market.items(), key=lambda kv: -sum(x[4] for x in kv[1])))
+    life_rows = [r for r in all_rows if r[0] < end.isoformat()]
+    life = stats([r[4] for r in life_rows])
+    return (f"{head}\n{fmt(s)}\n{T.pct_line(rows)}\n\n"
             f"**By market**\n{markets}\n\n"
             f"**Since alerts went live on 14 November 2026**\n"
-            f"{life['n']} trades · {life['wins']} winners · {life['total']:+.2f}R · "
-            f"biggest drop {life['dd']:.2f}R\n\n-# Every trade, with entry and exit prices, is in #track-record.")
+            f"{life['n']} trades · {life['wins']} winners · {T.market_totals(life_rows)}\n{T.pct_line(life_rows)}\n\n"
+            f"{T.PIP_NOTE} Every trade, with entry and exit prices, is in #track-record.")
 
 
 def main():

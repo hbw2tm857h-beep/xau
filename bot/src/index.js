@@ -95,7 +95,7 @@ function aurumView(p, view) {
 const HELP = [
   "## LumnFx bot",
   "`/open` Trades and orders running right now.",
-  "`/stats` The live track record: win rate, total R, profit factor, biggest drop and the latest trades.",
+  "`/stats` The live track record: win rate, pips per market, profit factor and the latest trades.",
   "`/month` This month's results so far.",
   "`/history` Closed trades for one market.",
   "`/backtest` What testing expects from each strategy, beside live results.",
