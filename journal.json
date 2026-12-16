@@ -3760,5 +3760,17 @@
     "r": -1.051,
     "sig_time": "2026-12-15T14:00:00+00:00",
     "strategy": "srsmc_h1_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 77.044,
+    "entry_time": "2026-12-15T09:00:00+00:00",
+    "exit": 77.3597,
+    "exit_time": "2026-12-15T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.397,
+    "sig_time": "2026-12-15T09:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
