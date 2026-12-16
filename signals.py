@@ -219,7 +219,8 @@ CONFIG = {
          # (sp_feed.py), as signal cards it tracks itself. US index alerts have no stop
          # loss for a card, so they stay as posts.
          "routes": {"us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
-         "role_mentions": {}},
+         # their "Crypto & indices alerts" role, which members switch on with /alerts there
+         "role_mentions": {"us_ibs": "1582826687794651176", "ndx_noise": "1582826687794651176"}},
     ],
     # None: each webhook's own avatar (the LFX icon, set on the webhook in Discord).
     "discord_avatar_url": None,
