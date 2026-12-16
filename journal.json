@@ -4040,5 +4040,101 @@
     "risk": 71.11,
     "sig_time": "2026-12-15T22:00:00+00:00",
     "strategy": "inside_day"
+  },
+  {
+    "dir": 1,
+    "entry": 3651.81,
+    "entry_time": "2026-12-16T20:30:00+00:00",
+    "exit": 3646.77,
+    "exit_time": "2026-12-16T22:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.069,
+    "sig_time": "2026-12-16T20:30:00+00:00",
+    "strategy": "srsmc_m15_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 3632.2,
+    "entry_time": "2026-12-16T13:45:00+00:00",
+    "exit": 3665.22,
+    "exit_time": "2026-12-16T23:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.011,
+    "sig_time": "2026-12-16T13:45:00+00:00",
+    "strategy": "srsmc_m15_m1"
+  },
+  {
+    "dir": 1,
+    "entry": 3649.57,
+    "entry_time": "2026-12-16T22:00:00+00:00",
+    "exit": 3660.46,
+    "exit_time": "2026-12-16T23:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.521,
+    "sig_time": "2026-12-16T22:00:00+00:00",
+    "strategy": "srsmc_m15_m3"
+  },
+  {
+    "dir": -1,
+    "entry": 3668.87,
+    "entry_time": "2026-12-16T10:00:00+00:00",
+    "exit": 3669.25,
+    "exit_time": "2026-12-16T10:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.911,
+    "sig_time": "2026-12-16T10:00:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3656.71,
+    "entry_time": "2026-12-16T11:15:00+00:00",
+    "exit": 3660.12,
+    "exit_time": "2026-12-16T11:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.103,
+    "sig_time": "2026-12-16T11:15:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3643.25,
+    "entry_time": "2026-12-16T13:45:00+00:00",
+    "exit": 3658.17,
+    "exit_time": "2026-12-16T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.023,
+    "sig_time": "2026-12-16T13:45:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3622.66,
+    "entry_time": "2026-12-16T16:00:00+00:00",
+    "exit": 3642.79,
+    "exit_time": "2026-12-16T20:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.017,
+    "sig_time": "2026-12-16T16:00:00+00:00",
+    "strategy": "srsmc_h1_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 3630.25,
+    "entry_time": "2026-12-16T18:00:00+00:00",
+    "exit": 3635.64,
+    "exit_time": "2026-12-16T19:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.065,
+    "sig_time": "2026-12-16T18:00:00+00:00",
+    "strategy": "srsmc_h1_m4"
   }
 ]
