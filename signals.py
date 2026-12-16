@@ -53,6 +53,8 @@ from zoneinfo import ZoneInfo
 # --------------------------------------------------------------------------
 CONFIG = {
     "symbol": "XAU/USD",
+    # Discord shows results in pips: one pip is this much price ($0.10 on gold and Ether, $1 on Bitcoin)
+    "pip": 0.1,
     "h1_bars": 5000,              # live: one API call (~10 months of H1)
     "backtest_pages": 3,          # backtest fallback: 3 x 5000 Twelve Data H1 bars
     "history_csv": "data/xauusd_h1.csv",  # backtest uses this 10-year file if present
@@ -317,6 +319,7 @@ CONFIG = {
             "name": "BTC/USD", "ticker": "BTCUSD",
             "cfg": {
                 "trend_strategy": "btc_trend",
+                "pip": 1.0,
                 "all_hours": True,            # keep weekend candles: open trades are tracked through them
                 "signal_hours_only": True,    # ...but new setups only in gold's trading hours
                 "entry_buffer": 7.5,          # gold's $0.30 scaled by the H1 ATR ratio (~25x, last 12 months)
@@ -338,6 +341,7 @@ CONFIG = {
             "cfg": {
                 "trend": False,
                 "trend_strategy": "eth_trend",
+                "pip": 0.1,
                 "all_hours": True,            # 24/7: open trades are tracked through the weekend
                 "inside_day": True,
                 "ib_strategy": "eth_inside_day",
@@ -1610,6 +1614,24 @@ def px(v):
     return f"{v:,.2f}" if abs(v) >= 10 else f"{v:,.5f}"   # FX quotes under 10 need pips
 
 
+def pips_of(dist, cfg):
+    """A price distance in pips for this market."""
+    return dist / (cfg.get("pip") or 0.1)
+
+
+def pip_word(v, signed=True):
+    n = round(v)
+    return (f"{n:+,d}" if signed else f"{abs(n):,d}") + (" pip" if abs(n) == 1 else " pips")
+
+
+def r_pips(r, idea, cfg):
+    """A result in R as pips: R times the trade's risk (its stop distance), so costs
+    and any half closed at TP1 are included exactly as in the R figure."""
+    risk = (idea or {}).get("risk") or (abs(idea["entry"] - idea["stop"]) if (idea or {}).get("stop") is not None
+                                        and idea.get("entry") is not None else None)
+    return pip_word(pips_of(r * risk, cfg)) if risk else f"{r:+.2f}R"
+
+
 def side_word(d):
     return "BUY" if d == 1 else "SELL"
 
@@ -1669,7 +1691,7 @@ def fmt_signal(e, cfg, sizing):
         "",
         "*The plan*",
         f"• *Entry:* only if price trades {above} *{px(s['entry'])}* ({'buy' if d == 1 else 'sell'}-stop order)",
-        f"• *Stop:* *{px(s['stop'])}* ({s['risk']:.2f} from entry = 1R)",
+        f"• *Stop:* *{px(s['stop'])}* ({pip_word(pips_of(s['risk'], cfg), False)} from entry)",
     ]
     ls = lot_size(s["risk"], sizing, cfg)
     if ls:
@@ -1682,9 +1704,9 @@ def fmt_signal(e, cfg, sizing):
     if targets:
         if idea.get("partial") is not None:
             pct = int(cfg["partial_frac"] * 100)
-            lines.append(f"• *Take profit 1:* close {pct}% at *{px(idea['partial'])}* (+{cfg['partial_r']:g}R), "
+            lines.append(f"• *Take profit 1:* close {pct}% at *{px(idea['partial'])}* (+{pip_word(pips_of(cfg['partial_r'] * s['risk'], cfg), False)}), "
                          "then move the stop to entry")
-        lines.append(f"• *Take profit 2:* close the rest at *{px(idea['target'])}* (+{cfg['target_r']:g}R)")
+        lines.append(f"• *Take profit 2:* close the rest at *{px(idea['target'])}* (+{pip_word(pips_of(cfg['target_r'] * s['risk'], cfg), False)})")
     else:
         lines.append(f"• *Exit:* when a *{red}* 1-hour Heikin Ashi candle closes")
     lines.append(f"• *Cancelled if:* a {red} candle closes, or {cfg['entry_expiry_bars']} hours pass, "
@@ -1728,7 +1750,7 @@ def fmt_ib_event(e, cfg, sizing):
             "*The plan* (two orders, one cancels the other)",
             f"• *Buy-stop:* *{px(ib['hi'])}*, stop *{px(ib['lo'])}*",
             f"• *Sell-stop:* *{px(ib['lo'])}*, stop *{px(ib['hi'])}*",
-            f"• *Risk:* {risk:.2f} per side = 1R",
+            f"• *Risk:* {pip_word(pips_of(risk, cfg), False)} per side",
         ]
         half = dict(sizing, risk_pct=sizing["risk_pct"] * cfg.get("inside_day_risk_mult", 1.0)) if sizing else None
         ls = lot_size(risk, half, cfg)
@@ -1741,7 +1763,7 @@ def fmt_ib_event(e, cfg, sizing):
                          f"• *Size:* range too wide for {half['risk_pct']:g}% risk at the 0.01 lot minimum")
         lines += [
             "• *No take-profit:* close the trade at the next daily close (17:00 New York)"
-            + (f"; once it's {cfg['ib_breakeven_r']:g}R up we'll tell you to move the stop to entry"
+            + (f"; once it's {pip_word(pips_of(cfg['ib_breakeven_r'] * risk, cfg), False)} up we'll tell you to move the stop to entry"
                if cfg.get("ib_breakeven_r") else " whatever happens"),
             "• *Cancelled if:* neither side trades before that close",
             "",
@@ -1757,21 +1779,21 @@ def fmt_ib_event(e, cfg, sizing):
         return (f":dart: *Inside-day entry: Gold {sw}* at {px(ib['entry'])} (candle closing {uk_hm(e['t'])} UK). "
                 f"Delete the {other}-stop. Stop {px(ib['stop'])}; close at the daily close (17:00 New York).")
     if t == "ib_be":
-        return (f":shield: *Inside-day trade: Gold {sw} has reached +{e.get('level', 1):g}R.* Move your stop to entry "
+        return (f":shield: *Inside-day trade: Gold {sw} has reached {r_pips(e.get('level', 1), ib, cfg)}.* Move your stop to entry "
                 f"({px(ib['entry'])}) and let it run to the daily close (the tested rule), or take profit now if "
-                f"you're happy. Now about *{e.get('r', 0):+.2f}R*.")
+                f"you're happy. Now about *{r_pips(e.get('r', 0), ib, cfg)}*.")
     if t == "ib_profit":
-        return (f":moneybag: *Inside-day trade: Gold {sw} has reached +{e['level']:g}R.* Take profit now if you're "
+        return (f":moneybag: *Inside-day trade: Gold {sw} has reached {r_pips(e['level'], ib, cfg)}.* Take profit now if you're "
                 f"happy, or move your stop to entry ({px(ib['entry'])}) and let it run to the daily close. "
-                f"Now about *{e['r']:+.2f}R*. _Holding to the close is the tested rule._")
+                f"Now about *{r_pips(e['r'], ib, cfg)}*. _Holding to the close is the tested rule._")
     if t == "ib_stop":
         if ib.get("be"):
             return (f":shield: *Inside-day stopped at entry: Gold {sw}* at {px(e['price'])}. "
-                    f"Result *{e['r']:+.2f}R* after costs.")
-        return f":octagonal_sign: *Inside-day stopped out: Gold {sw}* at {px(e['price'])}. Result *{e['r']:+.2f}R* after costs."
+                    f"Result *{r_pips(e['r'], ib, cfg)}* after costs.")
+        return f":octagonal_sign: *Inside-day stopped out: Gold {sw}* at {px(e['price'])}. Result *{r_pips(e['r'], ib, cfg)}* after costs."
     if t == "ib_close":
         return (f":checkered_flag: *Inside-day trade: close the Gold {sw} now* (daily close, {px(e['price'])}). "
-                f"Result from entry {px(ib['entry'])}: *{e['r']:+.2f}R* after costs.")
+                f"Result from entry {px(ib['entry'])}: *{r_pips(e['r'], ib, cfg)}* after costs.")
     return None
 
 
@@ -1836,7 +1858,7 @@ def card(e, cfg, sizing):
             f"*Sell-stop:* {px(lo)}, stop loss {px(hi)}",
             "-# When one fills, delete the other. There's no take-profit: the trade closes at the daily close "
             "(usually 22:00 UK)"
-            + (f", and the stop moves to entry once it's {cfg['ib_breakeven_r']:g}R up"
+            + (f", and the stop moves to entry once it's {pip_word(pips_of(cfg['ib_breakeven_r'] * abs(hi - lo), cfg), False)} up"
                if cfg.get("ib_breakeven_r") else "") + ". Delete both if neither fills by then.",
             *([n] if (cfg.get("anatomy_notes") and (n := anatomy_note(dict(idea, strategy="inside_day"), cfg))) else [])])
     if base == "ib_entry":
@@ -1845,7 +1867,7 @@ def card(e, cfg, sizing):
             f"You're in at *{px(idea['entry'])}*. *Delete the {other}.*",
             f"*Stop loss:* {px(idea['stop'])}{lots_bit(abs(idea['entry'] - idea['stop']))}",
             "*Exit:* at the daily close (usually 22:00 UK)"
-            + (f". Stop moves to entry once {cfg['ib_breakeven_r']:g}R up" if cfg.get("ib_breakeven_r") else "")])
+            + (f". Stop moves to entry once {pip_word(pips_of(cfg['ib_breakeven_r'] * abs(idea['entry'] - idea['stop']), cfg), False)} up" if cfg.get("ib_breakeven_r") else "")])
     if base == "partial":
         pct = int(cfg["partial_frac"] * 100)
         half = "half" if pct == 50 else f"{pct}%"
@@ -1854,7 +1876,7 @@ def card(e, cfg, sizing):
             f"*Close {half}* at {px(idea['partial'])} and *move your stop to {px(idea['entry'])}* (your entry).",
             f"The rest runs to take profit 2 at {px(idea['target'])}."])
     if base == "target":
-        return f"## Gold · {tag}{sw} · TP2 hit\nTrade closed at {px(e['price'])}: *{e['r']:+.2f}R*."
+        return f"## Gold · {tag}{sw} · TP2 hit\nTrade closed at {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
     if base in ("ib_be", "ib_profit"):
         tested = ("*Move your stop to entry* and let it run to the daily close (usually 22:00 UK). "
                   "That's the tested rule. Or take profit now if you're happy."
@@ -1865,21 +1887,21 @@ def card(e, cfg, sizing):
                   "Take profit now if you're happy, or *move your stop to entry* and let it run to the daily close "
                   "(usually 22:00 UK).")
         return "\n".join([
-            f"## Gold · {sw} · +{e.get('level', 1):g}R reached",
-            f"*Entry:* {px(idea['entry'])} · *Now:* about {px(e.get('price'))}, {e.get('r', 0):+.2f}R",
+            f"## Gold · {sw} · {r_pips(e.get('level', 1), idea, cfg)} reached",
+            f"*Entry:* {px(idea['entry'])} · *Now:* about {px(e.get('price'))}, {r_pips(e.get('r', 0), idea, cfg)}",
             tested,
             *([] if base == "ib_be" else ["-# Holding to the daily close is the tested rule: taking profit early "
                                           "made less on average (research round 51)."])])
     if base in ("stop", "ib_stop"):
         if idea.get("done"):
             return (f"## Gold · {tag}{sw} · closed at entry\nThe rest closed at {px(e['price'])} after TP1: "
-                    f"*{e['r']:+.2f}R* in total.")
+                    f"*{r_pips(e['r'], idea, cfg)}* in total.")
         if idea.get("be"):
-            return f"## Gold · {sw} · closed at entry\nStopped at your entry, {px(e['price'])}: *{e['r']:+.2f}R*."
-        return f"## Gold · {tag}{sw} · stopped out\nTrade closed at {px(e['price'])}: *{e['r']:+.2f}R*."
+            return f"## Gold · {sw} · closed at entry\nStopped at your entry, {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
+        return f"## Gold · {tag}{sw} · stopped out\nTrade closed at {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
     if base == "ib_close":
         return (f"## Gold · {sw} · close now\nThe daily close is here. Close the trade at about "
-                f"{px(e['price'])}: *{e['r']:+.2f}R*.")
+                f"{px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*.")
     if base == "ib_cancel":
         return "## Gold · breakout setup cancelled\nNeither order filled. *Delete both orders.* No trade."
     if base == "cancel":
@@ -1944,18 +1966,18 @@ def headline(e, cfg, sizing):
         return (f"*{tag}Gold {sw} · TP1 hit {px(idea['partial'])}*\n"
                 f"Close {pct}% and move your stop to entry ({px(idea['entry'])}). The rest runs to TP2 {px(idea['target'])}.")
     if base == "target":
-        return f"*{tag}Gold {sw} · TP2 hit {px(e['price'])}* · Closed {e['r']:+.2f}R"
+        return f"*{tag}Gold {sw} · TP2 hit {px(e['price'])}* · Closed {r_pips(e['r'], idea, cfg)}"
     if base in ("ib_be", "ib_profit"):
-        return (f"*Gold {sw} · +{e.get('level', 1):g}R reached* · Take profit if happy, or move your stop to entry "
+        return (f"*Gold {sw} · {r_pips(e.get('level', 1), idea, cfg)} reached* · Take profit if happy, or move your stop to entry "
                 f"({px(idea['entry'])}) and let it run to the daily close")
     if base in ("stop", "ib_stop"):
         if idea.get("done"):
-            return f"*{tag}Gold {sw} · Stopped at entry {px(e['price'])}* · Closed {e['r']:+.2f}R (TP1 banked)"
+            return f"*{tag}Gold {sw} · Stopped at entry {px(e['price'])}* · Closed {r_pips(e['r'], idea, cfg)} (TP1 banked)"
         if idea.get("be"):
-            return f"*Gold {sw} · Stopped at entry {px(e['price'])}* · Closed {e['r']:+.2f}R"
-        return f"*{tag}Gold {sw} · Stopped out {px(e['price'])}* · Closed {e['r']:+.2f}R"
+            return f"*Gold {sw} · Stopped at entry {px(e['price'])}* · Closed {r_pips(e['r'], idea, cfg)}"
+        return f"*{tag}Gold {sw} · Stopped out {px(e['price'])}* · Closed {r_pips(e['r'], idea, cfg)}"
     if base == "ib_close":
-        return f"*Gold {sw} · Close now at {px(e['price'])}* · Daily close reached · About {e['r']:+.2f}R"
+        return f"*Gold {sw} · Close now at {px(e['price'])}* · Daily close reached · About {r_pips(e['r'], idea, cfg)}"
     if base in ("cancel", "ib_cancel"):
         if cfg.get("confirmed_only"):
             if base == "ib_cancel":
@@ -1964,7 +1986,7 @@ def headline(e, cfg, sizing):
         lvl = f" {px(idea['entry'])}" if idea.get("entry") else ""
         return f"*{tag}Gold {sw} cancelled{lvl}* · Delete the pending order"
     if base == "exit":
-        return f"*{tag}Gold {sw} · Close now at {px(e['price'])}* · {e['r']:+.2f}R"
+        return f"*{tag}Gold {sw} · Close now at {px(e['price'])}* · {r_pips(e['r'], idea, cfg)}"
     return None
 
 
@@ -1991,10 +2013,10 @@ def fmt_h4_event(e, cfg, sizing):
     pct = int(cfg["h4_partial_frac"] * 100)
     return (tag + f"{icon} *{side_word(d)} SETUP: Gold (4-hour trigger)*\n"
             f"• *Entry:* {'buy' if d == 1 else 'sell'}-stop at *{px(idea['entry'])}*\n"
-            f"• *Stop:* *{px(idea['stop'])}* ({risk:.2f} = 1R)" + size + "\n"
+            f"• *Stop:* *{px(idea['stop'])}* ({pip_word(pips_of(risk, cfg), False)})" + size + "\n"
             f"• *Take profit 1:* close {pct}% at *{px(idea['partial'])}* "
-            f"(+{cfg['h4_partial_r']:g}R), stop to entry\n"
-            f"• *Take profit 2:* *{px(idea['target'])}* (+{cfg['h4_target_r']:g}R)\n"
+            f"(+{pip_word(pips_of(cfg['h4_partial_r'] * risk, cfg), False)}), stop to entry\n"
+            f"• *Take profit 2:* *{px(idea['target'])}* (+{pip_word(pips_of(cfg['h4_target_r'] * risk, cfg), False)})\n"
             f"• *Cancelled if:* price hasn't reached the entry within "
             f"{cfg['h4_expiry_bars']} hours\n"
             "_Research round 9: 526 trades 2008-2026, +0.14R per trade after costs. "
@@ -2022,30 +2044,30 @@ def fmt_event(e, cfg, sizing):
         return f":dart: *Entry triggered: Gold {sw}* at {px(idea['entry'])} (candle closing {uk_hm(e['t'])} UK).\n{plan}"
     if t == "partial":
         pct = int(cfg["partial_frac"] * 100)
-        return (f":moneybag: *Take profit 1 hit: Gold {sw}* at {px(idea['partial'])}. Close {pct}% (+{cfg['partial_r']:g}R "
+        return (f":moneybag: *Take profit 1 hit: Gold {sw}* at {px(idea['partial'])}. Close {pct}% ({r_pips(cfg['partial_r'], idea, cfg)} "
                 f"on that part) and move the stop to entry {px(idea['entry'])}. The rest is now risk-free and targets "
                 f"{px(idea['target'])}.")
     if t == "target":
-        return (f":trophy: *Take profit 2 hit: Gold {sw}* at {px(e['price'])}. Trade closed: *{e['r']:+.2f}R* "
+        return (f":trophy: *Take profit 2 hit: Gold {sw}* at {px(e['price'])}. Trade closed: *{r_pips(e['r'], idea, cfg)}* "
                 "after costs.")
     if t == "stop":
         if idea.get("done"):
             return (f":shield: *Gold {sw} closed at entry* {px(e['price'])} after take profit 1. "
-                    f"Trade result *{e['r']:+.2f}R* after costs.")
+                    f"Trade result *{r_pips(e['r'], idea, cfg)}* after costs.")
         return (f":octagonal_sign: *Stopped out: Gold {sw}* at {px(e['price'])}. "
-                f"Result *{e['r']:+.2f}R* after costs.")
+                f"Result *{r_pips(e['r'], idea, cfg)}* after costs.")
     if t == "exit":
         pts = (e["price"] - idea["entry"]) * d
         return (f":checkered_flag: *Exit signal: close the Gold {sw}*. A {red} 1-hour Heikin Ashi candle closed at "
                 f"{px(e['price'])} ({uk_hm(e['t'])} UK).\n"
-                f"Result from entry {px(idea['entry'])}: *{pts:+.2f} pts ({e['r']:+.2f}R)*")
+                f"Result from entry {px(idea['entry'])}: *{pts:+.2f} pts ({r_pips(e['r'], idea, cfg)})*")
     if t == "cancel":
         why = (f"the candles turned {red}" if e.get("why") == "flip"
                else f"{cfg['entry_expiry_bars']} hours passed")
         return (f":heavy_minus_sign: *Setup cancelled: Gold {sw}*. {why[0].upper() + why[1:]} before price reached "
                 f"{px(idea['entry'])}. No trade.")
     if t == "breakeven":
-        return f":shield: *Gold {sw} is +{cfg['breakeven_at_r']:g}R*: strategy moves the stop to entry {px(idea['entry'])}."
+        return f":shield: *Gold {sw} is {r_pips(cfg['breakeven_at_r'], idea, cfg)}*: strategy moves the stop to entry {px(idea['entry'])}."
     if t == "hold":
         col = "green" if d == 1 else "red"
         wick = "lower" if d == 1 else "upper"
@@ -2064,6 +2086,8 @@ def journal_add(journal, e):
         "exit_time": e["t"].isoformat(), "dir": idea["dir"], "grade": idea.get("grade"),
         "entry": idea["entry"], "exit": round(e["price"], 2), "r": round(e["r"], 3),
         "how": e["type"], "strategy": idea.get("strategy", "trend"),
+        # the stop distance, so the result can be shown in pips (track_record.trade_pips)
+        **({"risk": round(idea["risk"], 4)} if idea.get("risk") else {}),
         **({"anatomy": idea["anatomy"]} if idea.get("anatomy") else {}),
     })
 

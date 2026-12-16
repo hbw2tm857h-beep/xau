@@ -28,6 +28,67 @@ UA = {"User-Agent": "LumnFx track record", "Content-Type": "application/json"}
 MARKET = {"trend": ("Gold", "trend"), "inside_day": ("Gold", "breakout"), "h4_trend": ("Gold", "4H trend"),
           "btc_trend": ("BTC/USD", "trend"), "eth_inside_day": ("ETH/USD", "breakout")}
 IBS = {"SPY": "S&P 500", "QQQ": "Nasdaq 100", "DIA": "Dow", "IWM": "Russell 2000"}
+# Results are shown in pips: one pip is $0.10 on gold and Ether and $1 on Bitcoin (signals.py CONFIG "pip").
+PIP = {"trend": 0.1, "inside_day": 0.1, "h4_trend": 0.1, "btc_trend": 1.0, "eth_inside_day": 0.1}
+PIP_NOTE = "-# Pips after costs: $0.10 on gold and Ether, $1 on Bitcoin."
+# Stop distance (the trade's risk, in price) of the member trades that closed before the journal
+# stored it, read back from state.json's history. Pips = R x risk / pip, so costs and any half
+# closed at TP1 count exactly as they do in R. Keyed "signal time|strategy".
+RISK_BACKFILL = {
+    "2026-11-17T22:00:00+00:00|inside_day": 54.87, "2026-11-18T02:00:00+00:00|trend": 56.4103,
+    "2026-11-19T22:00:00+00:00|eth_inside_day": 81.29, "2026-11-20T17:00:00+00:00|btc_trend": 3569.6553,
+    "2026-11-20T17:00:00+00:00|trend": 56.2799, "2026-11-25T01:00:00+00:00|btc_trend": 774.2249,
+    "2026-11-25T12:00:00+00:00|btc_trend": 1138.7997, "2026-11-24T16:00:00+00:00|trend": 83.1441,
+    "2026-11-24T22:00:00+00:00|inside_day": 134.04, "2026-11-30T19:00:00+00:00|btc_trend": 1422.7014,
+    "2026-12-02T22:00:00+00:00|eth_inside_day": 50.4, "2026-12-04T03:00:00+00:00|btc_trend": 2880.2806,
+    "2026-12-04T22:00:00+00:00|eth_inside_day": 156.24, "2026-12-08T22:00:00+00:00|inside_day": 43.97,
+    "2026-12-10T22:00:00+00:00|eth_inside_day": 70.02, "2026-12-14T22:00:00+00:00|btc_trend": 837.1143,
+}
+
+
+def trade_pips(j):
+    """The trade's result in pips, or None where pips do not apply (US index trades
+    run on ETFs with no stop, so they are shown as a % move instead)."""
+    s = j.get("strategy", "trend")
+    risk = j.get("risk") or RISK_BACKFILL.get(f"{j.get('sig_time')}|{s}")
+    pip = PIP.get(s)
+    return j.get("r", 0) * risk / pip if risk and pip else None
+
+
+def pip_text(v):
+    n = round(v)
+    return f"{n:+,d} pip" + ("" if abs(n) == 1 else "s")
+
+
+def move_pct(j):
+    """The % move from entry to exit in the trade's direction, for trades with no pips."""
+    if j.get("entry") and j.get("exit"):
+        return (j["exit"] / j["entry"] - 1) * 100 * (j.get("dir") or 1)
+    return None
+
+
+def result_text(j):
+    """One trade's result as members see it: pips, or the % move for an index trade."""
+    p = trade_pips(j)
+    if p is not None:
+        return pip_text(p)
+    m = move_pct(j)
+    return f"{m:+.2f}%" if m is not None else f"{j.get('r', 0):+.2f}R"
+
+
+def market_totals(rs):
+    """Pips per market, biggest first: pips on different markets are different sizes, so they
+    are never added together. A market without pips (US indices) is totalled as a % move."""
+    by = {}
+    for r in rs:
+        by.setdefault(r[1], []).append(r)
+    parts = []
+    for m, xs in sorted(by.items(), key=lambda kv: -sum(x[4] for x in kv[1])):
+        if all(x[9] is not None for x in xs):
+            parts.append(f"{m} **{pip_text(sum(x[9] for x in xs))}**")
+        else:
+            parts.append(f"{m} **{sum(x[11] or 0 for x in xs):+.2f}%**")
+    return " · ".join(parts)
 
 
 def how(j):
@@ -85,7 +146,7 @@ def rows(journal, nursery):
             market, kind = MARKET.get(s, (s, ""))
         side = "BUY" if j.get("dir") == 1 else "SELL"
         out.append((j["exit_time"], market, side, kind, j["r"], how(j), price(j.get("entry")), price(j.get("exit")),
-                    j["r"] * risk_pct(s, nursery)))
+                    j["r"] * risk_pct(s, nursery), trade_pips(j), result_text(j), move_pct(j)))
     return sorted(out)
 
 
@@ -93,15 +154,14 @@ def render(rs, n=MAX_ROWS):
     head = f"## Live track record\nEvery trade closed since alerts went live on 14 November 2026.\n"
     if not rs:
         return head + "\nNo closed trades yet.\n\n-# Updated as trades close."
-    lines = [f"**{r:+.2f}R** · {m} {sd} {k} · {datetime.fromisoformat(t):%-d %b}\n"
+    lines = [f"**{res}** · {m} {sd} {k} · {datetime.fromisoformat(t):%-d %b}\n"
              f"-# Open {o} · Close {c} · {h}"
-             for t, m, sd, k, r, h, o, c, _ in reversed(rs[-n:])]
-    total = sum(r[4] for r in rs)
+             for t, m, sd, k, r, h, o, c, _, _, res, _ in reversed(rs[-n:])]
     wins = sum(r[4] > 0 for r in rs)
     more = f"\n-# Showing the latest {n} of {len(rs)} trades." if len(rs) > n else ""
     return (head + "\n" + "\n".join(lines) + "\n\n"
-            f"**{len(rs)} trade{'s' if len(rs) != 1 else ''}, {wins} winner{'s' if wins != 1 else ''} · {total:+.2f}R**\n"
-            f"{pct_line(rs)}\n{more}\n-# Updated as trades close.").replace("\n\n\n", "\n\n")
+            f"**{len(rs)} trade{'s' if len(rs) != 1 else ''}, {wins} winner{'s' if wins != 1 else ''}**\n"
+            f"{market_totals(rs)}\n{pct_line(rs)}\n{more}\n{PIP_NOTE} Updated as trades close.").replace("\n\n\n", "\n\n")
 
 
 MARKET_NAMES = {"btc": "BTC/USD", "eth": "ETH/USD"}

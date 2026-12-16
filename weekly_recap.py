@@ -22,17 +22,16 @@ def recap(journal, nursery, state, now):
     start = (now - timedelta(days=now.weekday())).date()
     head = f"## Week in review · {start:%-d %b} to {now:%-d %b}"
     if week:
-        total = sum(r[4] for r in week)
         wins = sum(r[4] > 0 for r in week)
-        lines = [f"**{r:+.2f}R** · {m} {sd} {k} · {datetime.fromisoformat(t):%a %-d %b}"
-                 for t, m, sd, k, r, h, o, c, _ in week]
-        body = (f"**{len(week)} trade{'s' if len(week) != 1 else ''} closed, {wins} winner{'s' if wins != 1 else ''}"
-                f" · {total:+.2f}R**\n{T.pct_line(week)}\n\n" + "\n".join(lines))
+        lines = [f"**{res}** · {m} {sd} {k} · {datetime.fromisoformat(t):%a %-d %b}"
+                 for t, m, sd, k, r, h, o, c, _, _, res, _ in week]
+        body = (f"**{len(week)} trade{'s' if len(week) != 1 else ''} closed, {wins} winner{'s' if wins != 1 else ''}**"
+                f"\n{T.market_totals(week)}\n{T.pct_line(week)}\n\n" + "\n".join(lines))
     else:
         body = "No trades closed this week."
     still = T.open_rows(state, nursery) if hasattr(T, "open_rows") else []
     tail = ("\n\n**Still open**\n" + "\n".join(x.split("\n")[0] for x in still)) if still else ""
-    return f"{head}\n{body}{tail}\n\n-# Every trade is in #track-record."
+    return f"{head}\n{body}{tail}\n\n{T.PIP_NOTE} Every trade is in #track-record."
 
 
 def main():
