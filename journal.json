@@ -3948,5 +3948,41 @@
     "r": -1.226,
     "sig_time": "2026-12-16T08:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 1.07178,
+    "entry_time": "2026-12-16T09:00:00+00:00",
+    "exit": 1.07062,
+    "exit_time": "2026-12-16T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.411,
+    "sig_time": "2026-12-16T09:00:00+00:00",
+    "strategy": "eurusd_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 173.731,
+    "entry_time": "2026-12-16T09:00:00+00:00",
+    "exit": 173.436,
+    "exit_time": "2026-12-16T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.633,
+    "sig_time": "2026-12-16T09:00:00+00:00",
+    "strategy": "eurjpy_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 76.306,
+    "entry_time": "2026-12-16T09:00:00+00:00",
+    "exit": 76.635,
+    "exit_time": "2026-12-16T11:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.174,
+    "sig_time": "2026-12-16T09:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
