@@ -74,7 +74,7 @@
     "target": 3411.73,
     "triggered": true
   },
-  "h4_last_end": "2026-12-16T06:00:00+00:00",
+  "h4_last_end": "2026-12-16T10:00:00+00:00",
   "ib": {
     "anatomy": {
       "d1": -1,
@@ -83,15 +83,20 @@
       "h4_structure": 0,
       "tf_conflict": false
     },
+    "dir": -1,
+    "entry": 3654.97,
+    "entry_time": "2026-12-16T10:00:00+00:00",
     "hi": 3726.08,
     "lo": 3654.97,
     "prev_hi": 3749.85,
     "prev_lo": 3654.13,
     "range_atr": 0.643,
+    "risk": 71.11,
     "setup_day_end": "2026-12-15T22:00:00+00:00",
     "sig_time": "2026-12-15T22:00:00+00:00",
+    "stop": 3726.08,
     "strategy": "inside_day",
-    "triggered": false
+    "triggered": true
   },
   "ibs": {
     "DIA": {
@@ -157,7 +162,9 @@
       "h4_structure": 0,
       "tf_conflict": false
     },
+    "booked": 0.5,
     "dir": -1,
+    "done": 0.5,
     "entry": 3675.77,
     "entry_time": "2026-12-16T09:00:00+00:00",
     "grade": "B",
@@ -165,20 +172,20 @@
     "risk": 21.2603,
     "session": true,
     "sig_time": "2026-12-16T07:00:00+00:00",
-    "stop": 3697.03,
+    "stop": 3675.77,
     "strategy": "trend",
     "target": 3633.24,
     "triggered": true
   },
   "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-  "last_h1": "2026-12-16T08:00:00+00:00",
+  "last_h1": "2026-12-16T09:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
-    "posts": 0,
+    "posts": 1,
     "skipped": 0,
-    "started": "2026-12-16T09:06:14.226809+00:00"
+    "started": "2026-12-16T10:06:14.653971+00:00"
   },
   "markets": {
     "btc": {
@@ -186,14 +193,14 @@
       "fail_count": 0,
       "idea": null,
       "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-      "last_h1": "2026-12-16T08:00:00+00:00"
+      "last_h1": "2026-12-16T09:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
       "last_daily_k_end": "2026-12-15T22:00:00+00:00",
-      "last_h1": "2026-12-16T08:00:00+00:00"
+      "last_h1": "2026-12-16T09:00:00+00:00"
     }
   },
   "near_miss": {
@@ -216,7 +223,7 @@
       "last_exit": "2026-12-15T11:00:00+00:00"
     },
     "gold_m15": {
-      "last_exit": "2026-12-15T00:30:00+00:00"
+      "last_exit": "2026-12-16T09:30:00+00:00"
     }
   },
   "noise": {
