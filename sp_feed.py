@@ -7,7 +7,9 @@ and posts whatever is new or changed (new signal cards, fills, TP1, stop moves,
 closes, cancelled orders) under its own name, so its buttons, /open, /stats, /mystats
 and track record cover these trades. Sending the whole list every time makes it safe
 to repeat: nothing is posted twice, and a missed run is caught up by the next one.
-Standard library only.
+Each trade also carries its messages already written by signals.py's own Discord cards
+(``texts``: new, filled, tp1, move, close, cancel), so the bot posts exactly what LumnFx
+members see, results in pips included. Standard library only.
 
     python3 sp_feed.py            # send (needs SP_FEED_URL and SP_ADMIN_KEY)
     python3 sp_feed.py --dry-run  # print the list instead
@@ -18,6 +20,8 @@ import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import signals as S
+import track_record as T
 from track_record import ALERTED, how
 
 MARKET = {"trend": "gold", "inside_day": "gold", "btc_trend": "btc", "eth_inside_day": "eth"}
@@ -26,6 +30,67 @@ BOOKS = {"btc": "btc", "eth": "eth"}       # state["markets"] key: market
 DAYS_CLOSED = 10
 IB_NOTE = "Breakout trade: no take profit, it closes at the end of the day unless the stop is hit first."
 PAIR_NOTE = "One of two breakout orders: when one fills, the other is cancelled."
+
+
+CFG = {"gold": S.CONFIG, "btc": S.market_cfg("btc"), "eth": S.market_cfg("eth")}
+
+
+def render(market, e):
+    """One LumnFx Discord card for this market, or None if the event has none."""
+    cfg = CFG[market]
+    text = S.card(e, cfg, None)
+    return S.to_discord(S.relabel(text, cfg)) if text else None
+
+
+def be_text(market, p):
+    """Stop to entry on a breakout trade, in the LumnFx card style (the feed doesn't know the
+    price at the moment it was reached, so no running result)."""
+    side = S.side_word(p["dir"])
+    return S.to_discord(S.relabel(
+        f"## Gold · {side} · stop to entry\n*Move your stop to entry* ({S.px(p['entry'])}) and let it run to the daily "
+        "close (usually 22:00 UK). That's the tested rule.", CFG[market]))
+
+
+def texts_open(market, key, p, d=None):
+    """The messages a live or pending trade can still need."""
+    t = {}
+    if key == "ib":
+        if not p.get("triggered"):
+            t["new"] = render(market, {"type": "ib_signal", "idea": p})
+            t["cancel"] = render(market, {"type": "ib_cancel", "idea": p})
+            side = dict(p, dir=d, entry=p["hi"] if d == 1 else p["lo"], stop=p["lo"] if d == 1 else p["hi"])
+            t["filled"] = render(market, {"type": "ib_entry", "idea": side})
+        else:
+            t["filled"] = render(market, {"type": "ib_entry", "idea": p})
+            t["move"] = be_text(market, p)
+    else:
+        t["new"] = render(market, {"type": "signal" if not p.get("triggered") else "entry", "idea": p})
+        t["filled"] = render(market, {"type": "entry", "idea": p})
+        t["tp1"] = render(market, {"type": "partial", "idea": p})
+        t["cancel"] = render(market, {"type": "cancel", "idea": p})
+    return {k: v for k, v in t.items() if v}
+
+
+def close_text(market, j):
+    """The LumnFx closing card for a journal trade, from how it closed."""
+    s, h, r = j.get("strategy", "trend"), j.get("how"), j.get("r", 0)
+    idea = {"dir": j.get("dir"), "entry": j.get("entry"), "strategy": s,
+            "risk": j.get("risk") or T.RISK_BACKFILL.get(f"{j.get('sig_time')}|{s}")}
+    if h == "target":
+        kind = "target"
+    elif h in ("stop", "h4_stop"):
+        kind = "stop"
+        if r > -0.5:
+            idea["done"] = 0.5
+    elif h == "ib_stop":
+        kind = "ib_stop"
+        if r > -0.5:
+            idea["be"] = True
+    elif h == "ib_close":
+        kind = "ib_close"
+    else:
+        return None
+    return render(market, {"type": kind, "idea": idea, "price": j.get("exit"), "r": r})
 
 
 def tiers_of(nursery):
@@ -52,7 +117,8 @@ def open_items(state, tiers):
             if key == "ib" and not p.get("triggered"):
                 for d, entry, stop in ((1, p["hi"], p["lo"]), (-1, p["lo"], p["hi"])):
                     out.append(dict(base, id=fid(s, p["sig_time"], d), side=d, entry=entry, stop=stop, stop0=stop,
-                                    status="pending", note=f"{PAIR_NOTE} {IB_NOTE}"))
+                                    status="pending", note=f"{PAIR_NOTE} {IB_NOTE}", pair=f"{s}:{p['sig_time']}",
+                                    texts=texts_open(market, key, p, d)))
                 continue
             d = p["dir"]
             item = dict(base, id=fid(s, p["sig_time"], d), side=d, entry=p["entry"], stop=p["stop"],
@@ -64,6 +130,9 @@ def open_items(state, tiers):
                             tp1=p.get("partial"), tp2=p.get("target"), tp1_hit=bool(p.get("done")))
             if item["status"] == "open" and abs(item["stop"] - item["entry"]) < 1e-9 and key == "ib":
                 item["note_move"] = "Move your stop to entry: this trade can't lose now."
+            if key == "ib":
+                item["pair"] = f"{s}:{p['sig_time']}"
+            item["texts"] = texts_open(market, key, p)
             out.append(item)
     return out
 
@@ -75,8 +144,10 @@ def closed_items(journal, tiers, now):
         s = j.get("strategy", "trend")
         if s not in MARKET or tiers.get(s) not in ALERTED or j.get("pre_tracking") or (j.get("exit_time") or "") < since:
             continue
+        close = close_text(MARKET[s], j)
         out.append({"id": fid(s, j.get("sig_time"), j.get("dir")), "market": MARKET[s], "side": j.get("dir"),
-                    "status": "closed", "exit": j.get("exit"), "r": round(j.get("r", 0), 2), "how": how(j)})
+                    "status": "closed", "exit": j.get("exit"), "r": round(j.get("r", 0), 2), "how": how(j),
+                    "result": T.result_text(j), **({"texts": {"close": close}} if close else {})})
     return out
 
 
