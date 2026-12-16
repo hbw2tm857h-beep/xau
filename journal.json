@@ -4020,5 +4020,25 @@
     "r": -1.055,
     "sig_time": "2026-12-16T16:05:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": -1,
+      "h4_structure": 0,
+      "tf_conflict": false
+    },
+    "dir": -1,
+    "entry": 3654.97,
+    "entry_time": "2026-12-16T10:00:00+00:00",
+    "exit": 3657.83,
+    "exit_time": "2026-12-16T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "r": -0.045,
+    "risk": 71.11,
+    "sig_time": "2026-12-15T22:00:00+00:00",
+    "strategy": "inside_day"
   }
 ]
