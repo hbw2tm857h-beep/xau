@@ -189,7 +189,7 @@ showSweep  = input.bool(true, "Latest sweep (spring, upthrust, turtle soup)", gr
 showDiv    = input.bool(true, "Latest RSI divergence", group = G_STY, display = display.none)
 showDay    = input.bool(true, "Today's reach: how likely each level is to trade before the day ends", group = G_STY, tooltip = "A ladder far to the right of price. On each side: today's high (low), and a quarter, half and three quarters of an average day's range beyond it, each with the chance price trades there before the day ends. Bolder, more solid lines are likelier; under 5% is not drawn; a dashed line has been reached. Read every sixth of the day from the market's own history and checked on years it never saw (research/desk_reach_ladder.py).", display = display.none)
 showAsia   = input.bool(true, "Asia range and London's chance of taking it", group = G_STY, tooltip = "The Asia session's high and low (00:00-06:00 UTC) as two hairlines, dashed once taken. During London (07:00-10:00 UTC) the corner line gives the chance London trades beyond each, read from where London opened inside the Asia range (lower, middle or upper third) and how big the range is against the average day. Tables from 2008-2022 history, checked on 2019-2022 (research/desk_famous.py): calibrated within 5 points on gold, EURUSD, GBPUSD, USDJPY and AUDUSD; other markets show the range without chances. On charts of an hour or less.", display = display.none)
-showVp     = input.bool(true, "Session volume profile", group = G_STY, tooltip = "Each of the last few sessions' volume by price, drawn from the session's start (blue: minutes that closed up, red: down), with its point of control (the busiest price) as a hairline and its value area (the middle 70% of the volume) in stronger rows. Today's profile is still forming, and its POC, VAH and VAL are titled on the right. Built from 1-minute candles, close to a tick profile, so it works on any chart up to the 4-hour and covers today plus the last two or three sessions. Tested on gold, Ether and four US indices (research/desk_vprofile.py): a day's levels hold no more often than random prices, so they are context, not support or resistance. The Value row still reads last week's value area, the one reading that held: a day that opens outside it and closes an hour back inside reached the far edge on about 1 day in 4, less than its distance alone says.", display = display.none)
+showVp     = input.bool(true, "Session volume profile", group = G_STY, tooltip = "Each of the last few sessions' volume by price, drawn from the session's start (blue: minutes that closed up, red: down), shaded like a heatmap: the more buying or selling at a price, the brighter that side glows, and thin prices fade. Its point of control (the busiest price) is a hairline. Today's profile is still forming, and its POC, VAH and VAL are titled on the right. Built from 1-minute candles, close to a tick profile, so it works on any chart up to the 4-hour and covers today plus the last two or three sessions. Tested on gold, Ether and four US indices (research/desk_vprofile.py): a day's levels hold no more often than random prices, so they are context, not support or resistance. The Value row still reads last week's value area, the one reading that held: a day that opens outside it and closes an hour back inside reached the far edge on about 1 day in 4, less than its distance alone says.", display = display.none)
 
 G_FLOW = "Flow ribbons: are buyers or sellers in control?"
 showFlow  = input.bool(false, "Show the flow ribbons on the 21 EMA", group = G_FLOW, tooltip = "The 21 EMA is the anchor. When momentum and volume pressure push up together, a band in the buyers colour grows above the line; when they push down, a band in the sellers colour grows below it. The thicker the band, the stronger the push. No band means no side in control.", display = display.none)
@@ -1625,7 +1625,14 @@ SVP_COL = #787B86
 var vpBoxes  = array.new_box()
 var vpLines  = array.new_line()
 var vpLabels = array.new_label()
-// one session's rows from hours a to b of the hourly pack: volume by row, the up-hours' share,
+// heatmap shading: a side's volume at a row against the session's busiest side-row (0 to 1) as a
+// transparency, so the heaviest buying or selling glows and thin prices fade; earlier sessions
+// stay dimmer than today's. The curve lifts the middle so mid-volume rows still read.
+svpHeat(float x, bool live) =>
+    float lo = live ? 8.0 : 40.0
+    float hi = live ? 92.0 : 95.0
+    int(math.round(lo + (hi - lo) * (1.0 - math.pow(math.max(math.min(x, 1.0), 0.0), 0.6))))
+// one session's rows from minutes a to b: volume by row, the up-minutes' share,
 // the row size, the bottom, and the POC and value edges (the rows around the POC holding 70%)
 svpRows(int a, int b) =>
     float sTop = svH.get(a)
@@ -1701,6 +1708,10 @@ drawVp(array<label> wRight) =>
                 if wE > wFrom
                     [wRows, wUpR, wStep, wB0, wPoc, wVah, wVal] = svpRows(wAs.get(wJ), wBs.get(wJ))
                     float wMx = wRows.max()
+                    // the busiest single side (buying or selling) at any row, which sets full heat
+                    float wSideMx = 0.0
+                    for wR = 0 to SVP_ROWS - 1
+                        wSideMx := math.max(wSideMx, math.max(wUpR.get(wR), wRows.get(wR) - wUpR.get(wR)))
                     float wTopRow = na
                     if wMx > 0 and wStep > 0
                         for wR = 0 to SVP_ROWS - 1
@@ -1708,20 +1719,21 @@ drawVp(array<label> wRight) =>
                             float wY0 = wB0 + wStep * wR
                             float wY1 = wY0 + wStep
                             if wV > 0 and wY1 <= wTop and wY0 >= wBot
-                                bool wInVa = wY0 >= wVal - wStep * 0.01 and wY1 <= wVah + wStep * 0.01
-                                int wTr = wLive ? (wInVa ? 55 : 78) : (wInVa ? 70 : 86)
+                                float wUpV = wUpR.get(wR)
+                                int wTrUp = svpHeat(wSideMx > 0 ? wUpV / wSideMx : 0.0, wLive)
+                                int wTrDn = svpHeat(wSideMx > 0 ? (wV - wUpV) / wSideMx : 0.0, wLive)
                                 int wAll = int(SVP_WIDTH_MS * wV / wMx)
                                 int wUp = int(SVP_WIDTH_MS * wUpR.get(wR) / wMx)
                                 float wYt = wY1 - wStep * 0.25
                                 wTopRow := math.max(nz(wTopRow, wY1), wY1)
                                 if wUp > 0
-                                    vpBoxes.push(box.new(wS, wYt, wS + wUp, wY0, xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(BLUE, wTr)))
+                                    vpBoxes.push(box.new(wS, wYt, wS + wUp, wY0, xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(BLUE, wTrUp)))
                                 if wAll > wUp
-                                    vpBoxes.push(box.new(wS + wUp, wYt, wS + wAll, wY0, xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(RED, wTr)))
+                                    vpBoxes.push(box.new(wS + wUp, wYt, wS + wAll, wY0, xloc = xloc.bar_time, border_color = CLEAR, bgcolor = color.new(RED, wTrDn)))
                         if wPoc <= wTop and wPoc >= wBot
                             vpLines.push(line.new(wS, wPoc, wE, wPoc, xloc = xloc.bar_time, color = color.new(SVP_COL, wLive ? 0 : 25), width = wLive ? 2 : 1))
                         if wLive and not na(wTopRow)
-                            vpLabels.push(label.new(wS, wTopRow, "Session volume", xloc = xloc.bar_time, style = label.style_label_lower_left, color = CLEAR, textcolor = SVP_COL, size = size.tiny, text_formatting = TFMT, tooltip = "Each session's volume by price from 1-minute candles: blue for minutes that closed up, red for down; stronger rows are the session's value area (the middle 70%), the hairline its point of control. Today's profile is still forming. A day's levels held no more often than random prices in tests (research/desk_vprofile.py): read them as where the session did its business, not as support or resistance."))
+                            vpLabels.push(label.new(wS, wTopRow, "Session volume", xloc = xloc.bar_time, style = label.style_label_lower_left, color = CLEAR, textcolor = SVP_COL, size = size.tiny, text_formatting = TFMT, tooltip = "Each session's volume by price from 1-minute candles: blue for minutes that closed up, red for down, each brighter the more of it traded at that price, like a heatmap; the hairline is its point of control and VAH/VAL bound the middle 70% of the volume. Today's profile is still forming. A day's levels held no more often than random prices in tests (research/desk_vprofile.py): read them as where the session did its business, not as support or resistance."))
                     // today's POC and value edges, titled in the right column
                     if wLive and wMx > 0
                         float[] wYs = array.from(wVah, wPoc, wVal)
