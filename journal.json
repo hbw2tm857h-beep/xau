@@ -3808,5 +3808,25 @@
     "r": 1.921,
     "sig_time": "2026-12-16T08:50:00+00:00",
     "strategy": "ict_silver_bullet"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": -1,
+      "h4_structure": 0,
+      "tf_conflict": false
+    },
+    "dir": -1,
+    "entry": 3675.77,
+    "entry_time": "2026-12-16T09:00:00+00:00",
+    "exit": 3633.24,
+    "exit_time": "2026-12-16T14:00:00+00:00",
+    "grade": "B",
+    "how": "target",
+    "r": 1.484,
+    "risk": 21.2603,
+    "sig_time": "2026-12-16T07:00:00+00:00",
+    "strategy": "trend"
   }
 ]
