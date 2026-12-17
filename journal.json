@@ -4161,5 +4161,17 @@
     "risk": 1276.7431,
     "sig_time": "2026-12-16T15:00:00+00:00",
     "strategy": "btc_trend"
+  },
+  {
+    "dir": 1,
+    "entry": 3658.52,
+    "entry_time": "2026-12-17T00:00:00+00:00",
+    "exit": 3678.23,
+    "exit_time": "2026-12-17T02:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.563,
+    "sig_time": "2026-12-17T00:00:00+00:00",
+    "strategy": "srsmc_m15_m3"
   }
 ]
