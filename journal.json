@@ -7,6 +7,7 @@
     "exit_time": "2026-11-18T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 3719.19,
     "r": 2.032,
     "sig_time": "2026-11-17T22:00:00+00:00",
     "strategy": "inside_day"
@@ -19,6 +20,7 @@
     "exit_time": "2026-11-19T16:00:00+00:00",
     "grade": "B",
     "how": "target",
+    "peak": 3673.73,
     "r": 1.494,
     "sig_time": "2026-11-18T02:00:00+00:00",
     "strategy": "trend"
@@ -55,6 +57,7 @@
     "exit_time": "2026-11-20T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 1581.47,
     "r": 1.422,
     "sig_time": "2026-11-19T22:00:00+00:00",
     "strategy": "eth_inside_day"
@@ -67,6 +70,7 @@
     "exit_time": "2026-11-21T13:00:00+00:00",
     "grade": "A",
     "how": "stop",
+    "peak": 55130.0,
     "r": 0.492,
     "sig_time": "2026-11-20T17:00:00+00:00",
     "strategy": "btc_trend"
@@ -79,6 +83,7 @@
     "exit_time": "2026-11-23T02:00:00+00:00",
     "grade": "B",
     "how": "stop",
+    "peak": 3503.98,
     "r": -1.006,
     "sig_time": "2026-11-20T17:00:00+00:00",
     "strategy": "trend"
@@ -221,6 +226,7 @@
     "exit_time": "2026-11-25T09:00:00+00:00",
     "grade": "B",
     "how": "stop",
+    "peak": 58633.12,
     "r": 0.461,
     "sig_time": "2026-11-25T01:00:00+00:00",
     "strategy": "btc_trend"
@@ -257,6 +263,7 @@
     "exit_time": "2026-11-25T16:00:00+00:00",
     "grade": null,
     "how": "h4_target",
+    "peak": 3426.48,
     "r": 1.496,
     "sig_time": "2026-11-24T10:00:00+00:00",
     "strategy": "h4_trend"
@@ -269,6 +276,7 @@
     "exit_time": "2026-11-25T16:00:00+00:00",
     "grade": "A",
     "how": "stop",
+    "peak": 57300.38,
     "r": 0.474,
     "sig_time": "2026-11-25T12:00:00+00:00",
     "strategy": "btc_trend"
@@ -281,6 +289,7 @@
     "exit_time": "2026-11-25T21:00:00+00:00",
     "grade": "B",
     "how": "stop",
+    "peak": 3426.48,
     "r": 0.496,
     "sig_time": "2026-11-24T16:00:00+00:00",
     "strategy": "trend"
@@ -305,6 +314,7 @@
     "exit_time": "2026-11-25T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 3426.48,
     "r": -0.316,
     "sig_time": "2026-11-24T22:00:00+00:00",
     "strategy": "inside_day"
@@ -353,6 +363,7 @@
     "exit_time": "2026-12-01T00:00:00+00:00",
     "grade": "A",
     "how": "stop",
+    "peak": 57873.0,
     "r": -1.021,
     "sig_time": "2026-11-30T19:00:00+00:00",
     "strategy": "btc_trend"
@@ -486,6 +497,7 @@
     "exit_time": "2026-12-03T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 1480.0,
     "r": 0.183,
     "sig_time": "2026-12-02T22:00:00+00:00",
     "strategy": "eth_inside_day"
@@ -978,6 +990,7 @@
     "exit_time": "2026-12-04T23:00:00+00:00",
     "grade": "B",
     "how": "target",
+    "peak": 44800.0,
     "r": 1.49,
     "sig_time": "2026-12-04T03:00:00+00:00",
     "strategy": "btc_trend"
@@ -1026,6 +1039,7 @@
     "exit_time": "2026-12-05T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 1243.2,
     "r": 0.985,
     "sig_time": "2026-12-04T22:00:00+00:00",
     "strategy": "eth_inside_day"
@@ -2113,6 +2127,7 @@
     "exit_time": "2026-12-09T16:00:00+00:00",
     "grade": null,
     "how": "ib_stop",
+    "peak": 3736.98,
     "r": -1.008,
     "sig_time": "2026-12-08T22:00:00+00:00",
     "strategy": "inside_day"
@@ -2809,6 +2824,7 @@
     "exit_time": "2026-12-11T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 1411.77,
     "r": 0.006,
     "sig_time": "2026-12-10T22:00:00+00:00",
     "strategy": "eth_inside_day"
@@ -3229,6 +3245,7 @@
     "exit_time": "2026-12-15T05:00:00+00:00",
     "grade": "B",
     "how": "target",
+    "peak": 44462.28,
     "r": 1.464,
     "sig_time": "2026-12-14T22:00:00+00:00",
     "strategy": "btc_trend"
@@ -3824,6 +3841,7 @@
     "exit_time": "2026-12-16T14:00:00+00:00",
     "grade": "B",
     "how": "target",
+    "peak": 3626.6,
     "r": 1.484,
     "risk": 21.2603,
     "sig_time": "2026-12-16T07:00:00+00:00",
@@ -4036,6 +4054,7 @@
     "exit_time": "2026-12-16T22:00:00+00:00",
     "grade": null,
     "how": "ib_close",
+    "peak": 3613.89,
     "r": -0.045,
     "risk": 71.11,
     "sig_time": "2026-12-15T22:00:00+00:00",
@@ -4157,6 +4176,7 @@
     "exit_time": "2026-12-17T01:00:00+00:00",
     "grade": "A",
     "how": "stop",
+    "peak": 42507.0,
     "r": -1.023,
     "risk": 1276.7431,
     "sig_time": "2026-12-16T15:00:00+00:00",
