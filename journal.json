@@ -4433,5 +4433,69 @@
     "r": -1.005,
     "sig_time": "2026-12-16T16:00:00+00:00",
     "strategy": "srsmc_h1_c1"
+  },
+  {
+    "dir": 1,
+    "entry": 658.66,
+    "entry_time": "2026-12-17T15:30:00+00:00",
+    "exit": 667.54,
+    "exit_time": "2026-12-17T21:00:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": 2.621,
+    "sig_time": "2026-12-17T15:30:00+00:00",
+    "strategy": "ndx_noise"
+  },
+  {
+    "dir": 1,
+    "entry": 703.5,
+    "entry_time": "2026-12-10T21:00:00+00:00",
+    "exit": 719.05,
+    "exit_time": "2026-12-17T21:00:00+00:00",
+    "grade": null,
+    "how": "ibs_exit",
+    "r": 1.203,
+    "sig_time": "2026-12-10T21:00:00+00:00",
+    "strategy": "us_ibs",
+    "symbol": "SPY"
+  },
+  {
+    "dir": 1,
+    "entry": 632.6,
+    "entry_time": "2026-12-10T21:00:00+00:00",
+    "exit": 667.54,
+    "exit_time": "2026-12-17T21:00:00+00:00",
+    "grade": null,
+    "how": "ibs_exit",
+    "r": 2.108,
+    "sig_time": "2026-12-10T21:00:00+00:00",
+    "strategy": "us_ibs",
+    "symbol": "QQQ"
+  },
+  {
+    "dir": 1,
+    "entry": 491.58,
+    "entry_time": "2026-12-10T21:00:00+00:00",
+    "exit": 490.06,
+    "exit_time": "2026-12-17T21:00:00+00:00",
+    "grade": null,
+    "how": "ibs_exit",
+    "r": -0.197,
+    "sig_time": "2026-12-10T21:00:00+00:00",
+    "strategy": "us_ibs",
+    "symbol": "DIA"
+  },
+  {
+    "dir": 1,
+    "entry": 264.13,
+    "entry_time": "2026-12-10T21:00:00+00:00",
+    "exit": 264.88,
+    "exit_time": "2026-12-17T21:00:00+00:00",
+    "grade": null,
+    "how": "ibs_exit",
+    "r": 0.142,
+    "sig_time": "2026-12-10T21:00:00+00:00",
+    "strategy": "us_ibs",
+    "symbol": "IWM"
   }
 ]
