@@ -1633,6 +1633,58 @@ def r_pips(r, idea, cfg):
     return pip_word(pips_of(r * risk, cfg)) if risk else f"{r:+.2f}R"
 
 
+def note_peak(x, b):
+    """Keep the best price an open trade has reached (x["peak"]), from candle b.
+    A candle that also touches the stop is left out: its high and low come in an
+    unknown order, so its best price may have come after the stop. Only trades
+    already open before b are passed in, so the fill candle never counts either.
+    The closing alert shows it, so members see how far a trade got before it
+    turned."""
+    if not x or not x.get("triggered") or x.get("entry") is None:
+        return
+    d, stop = x["dir"], x.get("stop")
+    if stop is not None and ((b["l"] <= stop) if d == 1 else (b["h"] >= stop)):
+        return
+    best = b["h"] if d == 1 else b["l"]
+    if (best - x.get("peak", x["entry"])) * d > 0:
+        x["peak"] = round(best, 2)
+
+
+def peak_line(idea, cfg):
+    """One line on how far a closed trade got, or "" if it never got a pip ahead."""
+    pk, entry = idea.get("peak"), idea.get("entry")
+    if pk is None or entry is None:
+        return ""
+    move = pips_of((pk - entry) * idea["dir"], cfg)
+    return f"\nAt its best it was *{pip_word(move)}* ({px(pk)})." if round(move) >= 1 else ""
+
+
+PEAK_FROM = "2026-11-14"   # member alerts went live; older trades aren't backfilled
+
+
+def backfill_peaks(journal, h1, cfg):
+    """Fill in "peak" for this market's member trades closed before the bot kept it,
+    from the same hourly candles: the candles after the fill candle up to the close,
+    leaving out the closing candle of a stop-out (see note_peak)."""
+    names = {cfg.get("trend_strategy", "trend"), cfg.get("ib_strategy", "inside_day")}
+    if not cfg.get("market_name"):
+        names.add("h4_trend")
+    first = h1[0]["t"].isoformat() if h1 else None
+    for j in journal:
+        if ("peak" in j or j.get("strategy", "trend") not in names or not j.get("entry_time")
+                or (j.get("exit_time") or "") < PEAK_FROM or j["entry_time"] < first):
+            continue
+        t0, t1 = datetime.fromisoformat(j["entry_time"]), datetime.fromisoformat(j["exit_time"])
+        bars = [b for b in h1 if b["t"] >= t0 and b["t"] + H1 <= t1]
+        if bars and j.get("how") in ("stop", "ib_stop", "h4_stop"):
+            bars = bars[:-1]
+        if not bars and h1[-1]["t"] + H1 < t1:
+            continue   # the candles don't reach the close yet
+        d = j["dir"]
+        best = max((b["h"] if d == 1 else -b["l"]) for b in bars) * d if bars else j["entry"]
+        j["peak"] = round(best, 2) if (best - j["entry"]) * d > 0 else j["entry"]
+
+
 def side_word(d):
     return "BUY" if d == 1 else "SELL"
 
@@ -1896,13 +1948,15 @@ def card(e, cfg, sizing):
     if base in ("stop", "ib_stop"):
         if idea.get("done"):
             return (f"## Gold · {tag}{sw} · closed at entry\nThe rest closed at {px(e['price'])} after TP1: "
-                    f"*{r_pips(e['r'], idea, cfg)}* in total.")
+                    f"*{r_pips(e['r'], idea, cfg)}* in total." + peak_line(idea, cfg))
         if idea.get("be"):
-            return f"## Gold · {sw} · closed at entry\nStopped at your entry, {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
-        return f"## Gold · {tag}{sw} · stopped out\nTrade closed at {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
+            return (f"## Gold · {sw} · closed at entry\nStopped at your entry, {px(e['price'])}: "
+                    f"*{r_pips(e['r'], idea, cfg)}*." + peak_line(idea, cfg))
+        return (f"## Gold · {tag}{sw} · stopped out\nTrade closed at {px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*."
+                + peak_line(idea, cfg))
     if base == "ib_close":
         return (f"## Gold · {sw} · close now\nThe daily close is here. Close the trade at about "
-                f"{px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*.")
+                f"{px(e['price'])}: *{r_pips(e['r'], idea, cfg)}*." + peak_line(idea, cfg))
     if base == "ib_cancel":
         return "## Gold · breakout setup cancelled\nNeither order filled. *Delete both orders.* No trade."
     if base == "cancel":
@@ -2089,6 +2143,8 @@ def journal_add(journal, e):
         "how": e["type"], "strategy": idea.get("strategy", "trend"),
         # the stop distance, so the result can be shown in pips (track_record.trade_pips)
         **({"risk": round(idea["risk"], 4)} if idea.get("risk") else {}),
+        # the best price it reached while open (note_peak), shown next to the result
+        **({"peak": idea["peak"]} if idea.get("peak") is not None else {}),
         **({"anatomy": idea["anatomy"]} if idea.get("anatomy") else {}),
     })
 
@@ -3574,6 +3630,7 @@ def run_live(state, journal, h1_raw, now, cfg, sizing=None, news_fn=None, nurser
     F = Features(h1, cfg)
     last_t = h1[-1]["t"].isoformat()
     last_k = F.d_idx[-1]
+    backfill_peaks(journal, h1, cfg)
 
     if "last_h1" not in state:
         state["last_h1"] = last_t
@@ -3597,6 +3654,8 @@ def run_live(state, journal, h1_raw, now, cfg, sizing=None, news_fn=None, nurser
         if news is None and news_fn and any(evaluate(F, i, d, dict(cfg, filters={}), None) for d in (1, -1)):
             news = news_fn() or []
         before = state_label(state)
+        for key in ("idea", "ib", "h4"):
+            note_peak(state.get(key), h1[i])
         evs = (step(F, i, state, cfg, news) + ib_step(F, i, state, cfg)
                + h4_step(F, i, state, cfg))
         if (cfg.get("anatomy_notes") or cfg.get("anatomy_skip_h4_conflict")) and not cfg.get("market_name"):

@@ -75,7 +75,8 @@ def close_text(market, j):
     """The LumnFx closing card for a journal trade, from how it closed."""
     s, h, r = j.get("strategy", "trend"), j.get("how"), j.get("r", 0)
     idea = {"dir": j.get("dir"), "entry": j.get("entry"), "strategy": s,
-            "risk": j.get("risk") or T.RISK_BACKFILL.get(f"{j.get('sig_time')}|{s}")}
+            "risk": j.get("risk") or T.RISK_BACKFILL.get(f"{j.get('sig_time')}|{s}"),
+            **({"peak": j["peak"]} if j.get("peak") is not None else {})}
     if h == "target":
         kind = "target"
     elif h in ("stop", "h4_stop"):
@@ -147,7 +148,8 @@ def closed_items(journal, tiers, now):
         close = close_text(MARKET[s], j)
         out.append({"id": fid(s, j.get("sig_time"), j.get("dir")), "market": MARKET[s], "side": j.get("dir"),
                     "status": "closed", "exit": j.get("exit"), "r": round(j.get("r", 0), 2), "how": how(j),
-                    "result": T.result_text(j), **({"texts": {"close": close}} if close else {})})
+                    "result": T.result_text(j), **({"peak": T.peak_text(j)} if T.peak_text(j) else {}),
+                    **({"texts": {"close": close}} if close else {})})
     return out
 
 
