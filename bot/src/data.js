@@ -37,6 +37,14 @@ function tradePips(j) {
   const risk = j.risk || RISK_BACKFILL[`${j.sig_time}|${s}`];
   return risk && PIP[s] ? (j.r || 0) * risk / PIP[s] : null;
 }
+// How far the trade got at its best ("+412 pips"), or null when that isn't known, it never got
+// a pip ahead, or it closed at its target. Matches track_record.peak_text.
+function peakText(j) {
+  const pip = PIP[j.strategy || "trend"];
+  if (!pip || j.peak == null || j.entry == null || j.how === "target") return null;
+  const n = Math.round((j.peak - j.entry) * (j.dir || 1) / pip);
+  return n >= 1 ? pipText(n) : null;
+}
 export function pipText(v) {
   const n = Math.round(v);
   return `${n >= 0 ? "+" : "-"}${Math.abs(n).toLocaleString("en-GB")} pip${Math.abs(n) === 1 ? "" : "s"}`;
@@ -104,7 +112,7 @@ export function rows(journal, nursery) {
     const [market, kind] = s === "us_ibs" ? [IBS[j.symbol] || j.symbol || "US index", "rebound"] : MARKET[s] || [s, ""];
     out.push({ s, t: j.exit_time, market, side: j.dir === 1 ? "BUY" : "SELL", kind, r: j.r, how: how(j),
       open: px(j.entry), close: px(j.exit), pct: j.r * riskPct(s, nursery),
-      pips: tradePips(j), res: resultText(j), mv: movePct(j) });
+      pips: tradePips(j), res: resultText(j), mv: movePct(j), peak: peakText(j) });
   }
   return out.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
 }
@@ -179,7 +187,7 @@ const ukTime = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "
 const ukDay = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: UKZ });
 
 function tradeLine(r) {
-  return `**${r.res}** · ${r.market} ${r.side} ${r.kind} · ${day(r.t)}\n-# Open ${r.open} · Close ${r.close} · ${r.how}`;
+  return `**${r.res}** · ${r.market} ${r.side} ${r.kind} · ${day(r.t)}\n-# Open ${r.open} · Close ${r.close} · ${r.how}${r.peak ? ` · peaked at ${r.peak}` : ""}`;
 }
 
 function summary(rs) {

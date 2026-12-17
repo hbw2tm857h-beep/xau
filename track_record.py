@@ -76,6 +76,16 @@ def result_text(j):
     return f"{m:+.2f}%" if m is not None else f"{j.get('r', 0):+.2f}R"
 
 
+def peak_text(j):
+    """How far the trade got at its best, as members see it ("+412 pips"), or None
+    when that isn't known, it never got a pip ahead, or it closed at its target."""
+    pip, pk = PIP.get(j.get("strategy", "trend")), j.get("peak")
+    if not pip or pk is None or j.get("entry") is None or j.get("how") == "target":
+        return None
+    n = round((pk - j["entry"]) * (j.get("dir") or 1) / pip)
+    return pip_text(n) if n >= 1 else None
+
+
 def market_totals(rs):
     """Pips per market, biggest first: pips on different markets are different sizes, so they
     are never added together. A market without pips (US indices) is totalled as a % move."""
@@ -146,7 +156,7 @@ def rows(journal, nursery):
             market, kind = MARKET.get(s, (s, ""))
         side = "BUY" if j.get("dir") == 1 else "SELL"
         out.append((j["exit_time"], market, side, kind, j["r"], how(j), price(j.get("entry")), price(j.get("exit")),
-                    j["r"] * risk_pct(s, nursery), trade_pips(j), result_text(j), move_pct(j)))
+                    j["r"] * risk_pct(s, nursery), trade_pips(j), result_text(j), move_pct(j), peak_text(j)))
     return sorted(out)
 
 
@@ -155,8 +165,8 @@ def render(rs, n=MAX_ROWS):
     if not rs:
         return head + "\nNo closed trades yet.\n\n-# Updated as trades close."
     lines = [f"**{res}** · {m} {sd} {k} · {datetime.fromisoformat(t):%-d %b}\n"
-             f"-# Open {o} · Close {c} · {h}"
-             for t, m, sd, k, r, h, o, c, _, _, res, _ in reversed(rs[-n:])]
+             f"-# Open {o} · Close {c} · {h}" + (f" · peaked at {pk}" if pk else "")
+             for t, m, sd, k, r, h, o, c, _, _, res, _, pk in reversed(rs[-n:])]
     wins = sum(r[4] > 0 for r in rs)
     more = f"\n-# Showing the latest {n} of {len(rs)} trades." if len(rs) > n else ""
     return (head + "\n" + "\n".join(lines) + "\n\n"
