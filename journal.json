@@ -4557,5 +4557,17 @@
     "r": -1.013,
     "sig_time": "2026-12-17T15:00:00+00:00",
     "strategy": "srsmc_h1_c1"
+  },
+  {
+    "dir": 1,
+    "entry": 1.27846,
+    "entry_time": "2026-12-17T09:00:00+00:00",
+    "exit": 1.27562,
+    "exit_time": "2026-12-17T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.081,
+    "sig_time": "2026-12-17T09:00:00+00:00",
+    "strategy": "gbpusd_orb"
   }
 ]
