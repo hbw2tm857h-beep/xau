@@ -4265,5 +4265,17 @@
     "r": 0.27,
     "sig_time": "2026-12-16T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": -1,
+    "entry": 3670.27,
+    "entry_time": "2026-12-17T15:10:00+00:00",
+    "exit": 3675.72,
+    "exit_time": "2026-12-17T15:20:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.064,
+    "sig_time": "2026-12-17T15:10:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
