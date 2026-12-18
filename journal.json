@@ -4857,5 +4857,29 @@
     "r": -1.012,
     "sig_time": "2026-12-18T13:45:00+00:00",
     "strategy": "gold_m15"
+  },
+  {
+    "dir": -1,
+    "entry": 3639.03,
+    "entry_time": "2026-12-18T14:00:00+00:00",
+    "exit": 3647.17,
+    "exit_time": "2026-12-18T16:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.043,
+    "sig_time": "2026-12-18T14:00:00+00:00",
+    "strategy": "srsmc_m15_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 3639.03,
+    "entry_time": "2026-12-18T14:00:00+00:00",
+    "exit": 3660.41,
+    "exit_time": "2026-12-18T18:15:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.016,
+    "sig_time": "2026-12-18T14:00:00+00:00",
+    "strategy": "srsmc_m15_m1"
   }
 ]
