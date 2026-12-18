@@ -33,7 +33,7 @@
       "last_exit": "2026-12-16T11:00:00+00:00"
     }
   },
-  "fail_count": 0,
+  "fail_count": 1,
   "guardrails": {
     "inside_day": {
       "dd": 1.37,
@@ -182,7 +182,7 @@
     "fail_count": 0,
     "last_exit": "2026-12-18T21:00:00+00:00"
   },
-  "scorecard_week": "2026-W50",
+  "scorecard_week": "2026-W51",
   "srsmc": {
     "fail_count": 0,
     "last_candle": "2026-12-18T19:00:00+00:00",
