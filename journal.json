@@ -4893,5 +4893,41 @@
     "r": 0.788,
     "sig_time": "2026-12-18T16:30:00+00:00",
     "strategy": "ndx_noise"
+  },
+  {
+    "dir": -1,
+    "entry": 3656.99,
+    "entry_time": "2026-12-18T12:15:00+00:00",
+    "exit": 3639.53,
+    "exit_time": "2026-12-18T13:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.96,
+    "sig_time": "2026-12-18T12:15:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3649.24,
+    "entry_time": "2026-12-18T16:15:00+00:00",
+    "exit": 3650.1,
+    "exit_time": "2026-12-18T16:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.404,
+    "sig_time": "2026-12-18T16:15:00+00:00",
+    "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 3658.0,
+    "entry_time": "2026-12-18T18:30:00+00:00",
+    "exit": 3656.66,
+    "exit_time": "2026-12-18T18:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.261,
+    "sig_time": "2026-12-18T18:30:00+00:00",
+    "strategy": "srsmc_m15_m4"
   }
 ]
