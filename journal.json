@@ -4713,5 +4713,77 @@
     "r": -0.173,
     "sig_time": "2026-12-17T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": 1,
+    "entry": 3673.77,
+    "entry_time": "2026-12-18T08:10:00+00:00",
+    "exit": 3666.93,
+    "exit_time": "2026-12-18T08:50:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.051,
+    "sig_time": "2026-12-18T08:10:00+00:00",
+    "strategy": "ict_2022"
+  },
+  {
+    "dir": 1,
+    "entry": 3673.77,
+    "entry_time": "2026-12-18T08:10:00+00:00",
+    "exit": 3669.12,
+    "exit_time": "2026-12-18T08:35:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.075,
+    "sig_time": "2026-12-18T08:10:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": -1,
+    "entry": 3783.86,
+    "entry_time": "2026-12-08T08:00:00+00:00",
+    "exit": 3783.86,
+    "exit_time": "2026-12-08T10:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.049,
+    "sig_time": "2026-12-08T08:00:00+00:00",
+    "strategy": "ict_unicorn"
+  },
+  {
+    "dir": 1,
+    "entry": 3673.77,
+    "entry_time": "2026-12-18T08:10:00+00:00",
+    "exit": 3666.93,
+    "exit_time": "2026-12-18T08:50:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.051,
+    "sig_time": "2026-12-18T08:10:00+00:00",
+    "strategy": "ict_unicorn"
+  },
+  {
+    "dir": -1,
+    "entry": 3783.86,
+    "entry_time": "2026-12-08T08:00:00+00:00",
+    "exit": 3783.86,
+    "exit_time": "2026-12-08T10:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.049,
+    "sig_time": "2026-12-08T08:00:00+00:00",
+    "strategy": "ict_judas"
+  },
+  {
+    "dir": 1,
+    "entry": 3673.77,
+    "entry_time": "2026-12-18T08:10:00+00:00",
+    "exit": 3666.93,
+    "exit_time": "2026-12-18T08:50:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.051,
+    "sig_time": "2026-12-18T08:10:00+00:00",
+    "strategy": "ict_judas"
   }
 ]
