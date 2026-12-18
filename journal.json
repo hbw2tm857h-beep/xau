@@ -4881,5 +4881,17 @@
     "r": -1.016,
     "sig_time": "2026-12-18T14:00:00+00:00",
     "strategy": "srsmc_m15_m1"
+  },
+  {
+    "dir": 1,
+    "entry": 673.77,
+    "entry_time": "2026-12-18T16:30:00+00:00",
+    "exit": 677.83,
+    "exit_time": "2026-12-18T21:00:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": 0.788,
+    "sig_time": "2026-12-18T16:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
