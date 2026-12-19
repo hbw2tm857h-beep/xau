@@ -30,6 +30,9 @@
 //   * Today's reach: one call a day, frozen once made: the side of today's range likely to break, and how far
 //     such days went, from a table tested on data it never saw (research/DESK_DAYMAP.md). Worked out
 //     on the last candle only, to stay inside the free plan's time limit.
+//   * Counterweights: the dollar index, US 10- and 2-year yields and oil, live, laid on this chart's
+//     scale from the period's open and resized to its candles; the ones that usually move against
+//     gold are flipped, so they ride with the candles while that link holds.
 // Colours follow Bradley's own TradingView settings.
 
 //@version=6
@@ -200,6 +203,29 @@ flowSm    = input.int(3, "Smoothing (candles)", minval = 1, maxval = 20, group =
 flowDead  = input.float(0.25, "Flip only past (dead zone)", minval = 0, maxval = 0.5, step = 0.05, group = G_FLOW, tooltip = "The flow keeps its side until the reading clears this level on the other side, so brief crossings that undo themselves do not flip it. 0 flips at every crossing; higher is steadier but slower.", display = display.none)
 flowBull  = input.color(color.new(#2962FF, 100), "Buyers", group = G_FLOW, inline = "fc", display = display.none)
 flowBear  = input.color(color.new(#F23645, 100), "Sellers", group = G_FLOW, inline = "fc", tooltip = "The chart's own blue and red, as on the candles", display = display.none)
+
+G_MAC = "Counterweights: the dollar, yields and oil on gold's scale"
+showMac  = input.bool(true, "Show the counterweights", group = G_MAC, tooltip = "Each market is drawn as a hairline on this chart's own price scale, starting from this chart's price at the open of the period below. Its move since then is resized to this chart's typical candle (so a quiet market and a busy one take up comparable room) and, when Flip is on, turned upside down. A flipped market that really moves against gold therefore travels with the candles; where the two part ways, one of them is out of step. The line is solid while the link over the last candles is strong and fades as it weakens; the title on the right gives the market's own move, and its hover note the link (r) over those candles. Live from the same candle as the chart, with no lookahead.", display = display.none)
+macGoldOnly = input.bool(true, "Only on gold charts", group = G_MAC, tooltip = "Draws the counterweights only when the chart is gold (XAU pairs, GOLD CFDs, COMEX gold futures, GLD and IAU) and hides them on every other market.", display = display.none)
+macFrom  = input.string("Auto", "Measured from", options = ["Auto", "Today's open", "This week's open", "This month's open"], group = G_MAC, tooltip = "Auto: today's open on charts under 1 hour, the week's open up to the 4-hour, the month's on the daily and the year's above it.", display = display.none)
+macLen   = input.int(100, "Sizing and link read over (candles)", minval = 20, maxval = 500, group = G_MAC, display = display.none)
+mac1On   = input.bool(true, "", group = G_MAC, inline = "m1", display = display.none)
+mac1Sym  = input.symbol("TVC:DXY", "", group = G_MAC, inline = "m1", display = display.none)
+mac1Col  = input.color(#AB47BC, "", group = G_MAC, inline = "m1", display = display.none)
+mac1Flip = input.bool(true, "Flip", group = G_MAC, inline = "m1", tooltip = "The US dollar index: gold is priced in dollars, so a stronger dollar usually weighs on it.", display = display.none)
+mac2On   = input.bool(true, "", group = G_MAC, inline = "m2", display = display.none)
+mac2Sym  = input.symbol("TVC:US10Y", "", group = G_MAC, inline = "m2", display = display.none)
+mac2Col  = input.color(#26A69A, "", group = G_MAC, inline = "m2", display = display.none)
+mac2Flip = input.bool(true, "Flip", group = G_MAC, inline = "m2", tooltip = "The US 10-year yield: gold pays nothing, so higher yields raise the cost of holding it. Real (inflation-adjusted) yields are the stronger driver, but they are only published daily, so the nominal yield stands in live.", display = display.none)
+mac3On   = input.bool(true, "", group = G_MAC, inline = "m3", display = display.none)
+mac3Sym  = input.symbol("TVC:US02Y", "", group = G_MAC, inline = "m3", display = display.none)
+mac3Col  = input.color(#4FC3F7, "", group = G_MAC, inline = "m3", display = display.none)
+mac3Flip = input.bool(true, "Flip", group = G_MAC, inline = "m3", tooltip = "The US 2-year yield: the market's read of the Fed's next moves, quickest to react to data and Fed speakers.", display = display.none)
+mac4On   = input.bool(true, "", group = G_MAC, inline = "m4", display = display.none)
+mac4Sym  = input.symbol("TVC:USOIL", "", group = G_MAC, inline = "m4", display = display.none)
+mac4Col  = input.color(#A1887F, "", group = G_MAC, inline = "m4", display = display.none)
+mac4Flip = input.bool(false, "Flip", group = G_MAC, inline = "m4", tooltip = "WTI crude. Unlike the others, oil has mostly moved with gold, not against it (both rise on inflation fears and Middle East risk), so it is not flipped. Its hover note shows which way the link runs right now.", display = display.none)
+macCndl  = input.bool(true, "Draw the first market as faint candles", group = G_MAC, display = display.none)
 
 // ---------------------------------------------------------------- shared
 atr14 = ta.sma(ta.tr(true), 14)
@@ -1300,6 +1326,108 @@ plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = d
 
 plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
 plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
+
+// ---------------------------------------------------------------- counterweights: the dollar, yields and oil on gold's scale
+// Each market's move since the period's open, resized by the ratio of this chart's candle-to-candle
+// spread to the market's own (standard deviation of returns over macLen candles), is laid on this
+// chart's price from the same open; Flip turns it upside down. Requests use the chart's timeframe,
+// no lookahead and no gaps, so the last candle is live and history never repaints.
+// gold charts: spot XAU pairs, GOLD CFDs, COMEX gold futures (GC, MGC) and the GLD and IAU funds
+string macTk   = str.upper(syminfo.ticker)
+string macRoot = str.upper(syminfo.root)
+bool   macOnGold = str.contains(macTk, "XAU") or str.contains(macTk, "GOLD") or macRoot == "GC" or macRoot == "MGC" or macTk == "GLD" or macTk == "IAU"
+bool   macOn   = showMac and (macOnGold or not macGoldOnly)
+string macAuto = chartSec < 3600 ? "D" : chartSec < 86400 ? "W" : chartSec < 604800 ? "M" : "12M"
+string macPick = macFrom == "Today's open" ? "D" : macFrom == "This week's open" ? "W" : macFrom == "This month's open" ? "M" : macAuto
+string macTf   = timeframe.in_seconds(macPick) <= chartSec ? macAuto : macPick
+bool   macNew  = timeframe.change(macTf)
+float  macRet  = close / close[1] - 1
+float  macSdG  = ta.stdev(macRet, macLen)
+var float macBase = na
+if macNew or na(macBase)
+    macBase := open
+
+// one market laid on the chart's scale: [mapped open, high, low, close, link r, change since the open, last value]
+macMap(float aO, float aH, float aL, float aC, bool flip) =>
+    var float aBase = na
+    float r  = aC / aC[1] - 1
+    float sd = ta.stdev(r, macLen)
+    float rr = ta.correlation(r, macRet, macLen)
+    if macNew or (na(aBase) and not na(aC))
+        aBase := nz(aO, aC)
+    float kk = sd > 0 and aBase > 0 ? (flip ? -1.0 : 1.0) * macSdG / sd : na
+    float mO = macBase * (1 + (aO / aBase - 1) * kk)
+    float mH = macBase * (1 + (aH / aBase - 1) * kk)
+    float mL = macBase * (1 + (aL / aBase - 1) * kk)
+    float mC = macBase * (1 + (aC / aBase - 1) * kk)
+    [mO, math.max(mH, mL), math.min(mH, mL), mC, rr, aC - aBase, aC]
+
+[m1o0, m1h0, m1l0, m1c0] = request.security(mac1Sym, timeframe.period, [open, high, low, close], gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
+m2c0 = request.security(mac2Sym, timeframe.period, close, gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
+m3c0 = request.security(mac3Sym, timeframe.period, close, gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
+m4c0 = request.security(mac4Sym, timeframe.period, close, gaps = barmerge.gaps_off, ignore_invalid_symbol = true)
+[m1o, m1h, m1l, m1c, m1r, m1d, m1v] = macMap(m1o0, m1h0, m1l0, m1c0, mac1Flip)
+[m2o, m2h, m2l, m2c, m2r, m2d, m2v] = macMap(m2c0[1], m2c0, m2c0, m2c0, mac2Flip)
+[m3o, m3h, m3l, m3c, m3r, m3d, m3v] = macMap(m3c0[1], m3c0, m3c0, m3c0, mac3Flip)
+[m4o, m4h, m4l, m4c, m4r, m4d, m4v] = macMap(m4c0[1], m4c0, m4c0, m4c0, mac4Flip)
+
+// the line is solid while the link agrees with Flip (r -0.6 or stronger flipped, +0.6 unflipped) and fades to 85% as it vanishes
+macTone(color c, float r, bool flip) =>
+    float agree = nz(flip ? -r : r)
+    color.new(c, math.round(85 - 65 * math.min(math.max(agree, 0) / 0.6, 1)))
+// a break at each new period, so one period's line never joins the next
+macShow(bool on, float v) => macOn and on and not macNew ? v : na
+
+plotcandle(macOn and mac1On and macCndl and not macNew ? m1o : na, m1h, m1l, m1c, "Counterweight 1 candles", m1c >= m1o ? color.new(mac1Col, 82) : color.new(mac1Col, 92), color.new(mac1Col, 80), bordercolor = color.new(mac1Col, 70), display = display.pane)
+plot(macShow(mac1On and not macCndl, m1c), "Counterweight 1", macTone(mac1Col, m1r, mac1Flip), 1, plot.style_linebr, display = display.pane)
+plot(macShow(mac2On, m2c), "Counterweight 2", macTone(mac2Col, m2r, mac2Flip), 1, plot.style_linebr, display = display.pane)
+plot(macShow(mac3On, m3c), "Counterweight 3", macTone(mac3Col, m3r, mac3Flip), 1, plot.style_linebr, display = display.pane)
+plot(macShow(mac4On, m4c), "Counterweight 4", macTone(mac4Col, m4r, mac4Flip), 1, plot.style_linebr, display = display.pane)
+
+// titles on the right: the market's own move since the open (yields in basis points), kept apart
+macName(string s) =>
+    string[] p = str.split(s, ":")
+    array.get(p, array.size(p) - 1)
+macIsYield(string n) => str.match(n, "^[A-Z]{2}\\d{2}Y$") != ""
+macTitle(string sym, float d, float v) =>
+    string n = macName(sym)
+    float  b = v - d
+    n + " " + (macIsYield(n) ? (d >= 0 ? "+" : "") + str.tostring(math.round(d * 100)) + "bp" : (d >= 0 ? "+" : "") + str.tostring(b != 0 ? d / b * 100 : 0, "0.00") + "%")
+macTip(string sym, float v, float r, bool flip) =>
+    string n = macName(sym)
+    string link = na(r) ? "not enough candles yet" : r <= -0.3 ? "moving against gold" : r >= 0.3 ? "moving with gold" : "no clear link"
+    n + " " + str.tostring(v) + ". Link with this chart over the last " + str.tostring(macLen) + " candles: r " + str.tostring(r, "0.00") + " (" + link + ")" + (flip ? "; drawn upside down, so it rides with the candles when it moves against gold." : "; drawn the right way up.")
+
+macBlank() => label.new(bar_index, close, "", style = label.style_label_left, color = CLEAR, textcolor = CLEAR, size = size.tiny)
+var label[] macLbls = array.from(macBlank(), macBlank(), macBlank(), macBlank())
+if barstate.islast
+    bool[]   ons  = array.from(macOn and mac1On, macOn and mac2On, macOn and mac3On, macOn and mac4On)
+    float[]  ys   = array.from(m1c, m2c, m3c, m4c)
+    string[] txts = array.from(macTitle(mac1Sym, m1d, m1v), macTitle(mac2Sym, m2d, m2v), macTitle(mac3Sym, m3d, m3v), macTitle(mac4Sym, m4d, m4v))
+    string[] tips = array.from(macTip(mac1Sym, m1v, m1r, mac1Flip), macTip(mac2Sym, m2v, m2r, mac2Flip), macTip(mac3Sym, m3v, m3r, mac3Flip), macTip(mac4Sym, m4v, m4r, mac4Flip))
+    color[]  cols = array.from(mac1Col, mac2Col, mac3Col, mac4Col)
+    // titles closer than a line of text are pushed up, lowest first
+    int[] ord = array.sort_indices(ys, order.ascending)
+    float prev = na
+    for j = 0 to 3
+        int   i = array.get(ord, j)
+        float y = array.get(ys, i)
+        label l = array.get(macLbls, i)
+        if not array.get(ons, i) or na(y)
+            label.set_text(l, "")
+            label.set_tooltip(l, "")
+        else
+            if not na(prev) and y - prev < textGap
+                y := prev + textGap
+            prev := y
+            label.set_xy(l, bar_index + 3, y)
+            label.set_text(l, array.get(txts, i))
+            label.set_tooltip(l, array.get(tips, i))
+            label.set_style(l, label.style_label_left)
+            label.set_color(l, CLEAR)
+            label.set_textcolor(l, array.get(cols, i))
+            label.set_size(l, size.tiny)
+            label.set_text_formatting(l, TFMT)
 
 // ---------------------------------------------------------------- last week's value area
 // Not drawn since the session profile replaced it on the chart (16 Dec 2026); it still feeds the
