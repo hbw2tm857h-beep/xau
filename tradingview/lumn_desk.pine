@@ -206,6 +206,7 @@ flowBear  = input.color(color.new(#F23645, 100), "Sellers", group = G_FLOW, inli
 
 G_MAC = "Counterweights: the dollar, yields and oil on gold's scale"
 showMac  = input.bool(true, "Show the counterweights", group = G_MAC, tooltip = "Each market is drawn as a hairline on this chart's own price scale, starting from this chart's price at the open of the period below. Its move since then is resized to this chart's typical candle (so a quiet market and a busy one take up comparable room) and, when Flip is on, turned upside down. A flipped market that really moves against gold therefore travels with the candles; where the two part ways, one of them is out of step. The line is solid while the link over the last candles is strong and fades as it weakens; the title on the right gives the market's own move, and its hover note the link (r) over those candles. Live from the same candle as the chart, with no lookahead.", display = display.none)
+macGoldOnly = input.bool(true, "Only on gold charts", group = G_MAC, tooltip = "Draws the counterweights only when the chart is gold (XAU pairs, GOLD CFDs, COMEX gold futures, GLD and IAU) and hides them on every other market.", display = display.none)
 macFrom  = input.string("Auto", "Measured from", options = ["Auto", "Today's open", "This week's open", "This month's open"], group = G_MAC, tooltip = "Auto: today's open on charts under 1 hour, the week's open up to the 4-hour, the month's on the daily and the year's above it.", display = display.none)
 macLen   = input.int(100, "Sizing and link read over (candles)", minval = 20, maxval = 500, group = G_MAC, display = display.none)
 mac1On   = input.bool(true, "", group = G_MAC, inline = "m1", display = display.none)
@@ -1331,6 +1332,11 @@ plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledow
 // spread to the market's own (standard deviation of returns over macLen candles), is laid on this
 // chart's price from the same open; Flip turns it upside down. Requests use the chart's timeframe,
 // no lookahead and no gaps, so the last candle is live and history never repaints.
+// gold charts: spot XAU pairs, GOLD CFDs, COMEX gold futures (GC, MGC) and the GLD and IAU funds
+string macTk   = str.upper(syminfo.ticker)
+string macRoot = str.upper(syminfo.root)
+bool   macOnGold = str.contains(macTk, "XAU") or str.contains(macTk, "GOLD") or macRoot == "GC" or macRoot == "MGC" or macTk == "GLD" or macTk == "IAU"
+bool   macOn   = showMac and (macOnGold or not macGoldOnly)
 string macAuto = chartSec < 3600 ? "D" : chartSec < 86400 ? "W" : chartSec < 604800 ? "M" : "12M"
 string macPick = macFrom == "Today's open" ? "D" : macFrom == "This week's open" ? "W" : macFrom == "This month's open" ? "M" : macAuto
 string macTf   = timeframe.in_seconds(macPick) <= chartSec ? macAuto : macPick
@@ -1370,9 +1376,9 @@ macTone(color c, float r, bool flip) =>
     float agree = nz(flip ? -r : r)
     color.new(c, math.round(85 - 65 * math.min(math.max(agree, 0) / 0.6, 1)))
 // a break at each new period, so one period's line never joins the next
-macShow(bool on, float v) => showMac and on and not macNew ? v : na
+macShow(bool on, float v) => macOn and on and not macNew ? v : na
 
-plotcandle(showMac and mac1On and macCndl and not macNew ? m1o : na, m1h, m1l, m1c, "Counterweight 1 candles", m1c >= m1o ? color.new(mac1Col, 82) : color.new(mac1Col, 92), color.new(mac1Col, 80), bordercolor = color.new(mac1Col, 70), display = display.pane)
+plotcandle(macOn and mac1On and macCndl and not macNew ? m1o : na, m1h, m1l, m1c, "Counterweight 1 candles", m1c >= m1o ? color.new(mac1Col, 82) : color.new(mac1Col, 92), color.new(mac1Col, 80), bordercolor = color.new(mac1Col, 70), display = display.pane)
 plot(macShow(mac1On and not macCndl, m1c), "Counterweight 1", macTone(mac1Col, m1r, mac1Flip), 1, plot.style_linebr, display = display.pane)
 plot(macShow(mac2On, m2c), "Counterweight 2", macTone(mac2Col, m2r, mac2Flip), 1, plot.style_linebr, display = display.pane)
 plot(macShow(mac3On, m3c), "Counterweight 3", macTone(mac3Col, m3r, mac3Flip), 1, plot.style_linebr, display = display.pane)
@@ -1395,7 +1401,7 @@ macTip(string sym, float v, float r, bool flip) =>
 macBlank() => label.new(bar_index, close, "", style = label.style_label_left, color = CLEAR, textcolor = CLEAR, size = size.tiny)
 var label[] macLbls = array.from(macBlank(), macBlank(), macBlank(), macBlank())
 if barstate.islast
-    bool[]   ons  = array.from(showMac and mac1On, showMac and mac2On, showMac and mac3On, showMac and mac4On)
+    bool[]   ons  = array.from(macOn and mac1On, macOn and mac2On, macOn and mac3On, macOn and mac4On)
     float[]  ys   = array.from(m1c, m2c, m3c, m4c)
     string[] txts = array.from(macTitle(mac1Sym, m1d, m1v), macTitle(mac2Sym, m2d, m2v), macTitle(mac3Sym, m3d, m3v), macTitle(mac4Sym, m4d, m4v))
     string[] tips = array.from(macTip(mac1Sym, m1v, m1r, mac1Flip), macTip(mac2Sym, m2v, m2r, mac2Flip), macTip(mac3Sym, m3v, m3r, mac3Flip), macTip(mac4Sym, m4v, m4r, mac4Flip))
