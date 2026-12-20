@@ -4,6 +4,44 @@ Newest first. Written automatically by `python -m aurum cycle`.
 
 
 
+## Cycle 2026-12-20 10:09 UTC
+
+- Data extended from 2026-12-11 21:00 to 2026-12-18 21:00 (+62 reconstructed trades).
+- +535 hypotheses tested (total 4,242; trials counted 4,850,546).
+- **validated**: LONG bb_squeeze_breakout when range20_atr in [3.248, 3.837) AND room_fwd_htf in [0.79, 2.153) [exit: opposite] (new)
+- **validated**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: confirm_close] (new)
+- **weak_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: target_3r] (new)
+- **weak_holdout**: SHORT burst_pullback when rel_dist_ema50 in [1.678, 2.961) AND adx < 31.349 [exit: retest_limit] (new)
+- **weak_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 (new)
+- **weak_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: breakeven_1r] (new)
+- **contradicted_holdout**: LONG any setup when rel_dist_ema50 in [0.94, 2.652) AND dist_round50 >= 5.356 [exit: time_exit_12h] (new)
+- **contradicted_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: time_exit_12h] (new)
+- **contradicted_holdout**: LONG any setup when rel_dist_ema50 in [0.94, 2.652) AND dist_round50 >= 5.356 [exit: retest_limit] (new)
+- **contradicted_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: partial_1r_trail] (new)
+- **contradicted_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: trail_2atr] (new)
+- **contradicted_holdout**: LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: target_1r] (new)
+- Reality Check (studentised) p = 0.378; best: SHORT range_breakout when er10 >= 0.52 AND rel_mtf_votes >= 1.0 [exit: trail_3atr_after_1r]; Romano-Wolf survivors: 0.
+- Forward: LONG any setup when ml_sel == True [exit: trail_3atr_after_1r] -> n=21, avg R -0.415, accumulating (21/30 trades)
+- Forward: SHORT range_breakout when adx < 18.513 AND rel_h4_dist_ema20 in [-0.236, 0.764) -> n=1, avg R -1.024, accumulating (1/30 trades)
+- Forward: SHORT range_breakout when adx < 18.513 AND rel_h4_dist_ema20 in [-0.236, 0.764) [exit: target_3r] -> n=1, avg R -1.024, accumulating (1/30 trades)
+- Forward: SHORT range_breakout when adx < 18.513 AND rel_h4_dist_ema20 in [-0.236, 0.764) [exit: confirm_close] -> n=1, avg R -1.212, accumulating (1/30 trades)
+- Forward: SHORT range_breakout when adx < 18.513 AND rel_h4_dist_ema20 in [-0.236, 0.764) [exit: trail_2atr] -> n=1, avg R -0.475, accumulating (1/30 trades)
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=6, avg R -0.616, accumulating (6/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=34, avg R -0.5, forward_failed
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=6, avg R -0.291, accumulating (6/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=34, avg R -0.335, forward_failed
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: partial_1r_trail] -> n=6, avg R -0.491, accumulating (6/30 trades)
+- Forward: LONG any setup when range20_atr in [3.248, 3.837) AND rel_mom24 in [0.889, 2.404) [exit: trail_3atr_after_1r] -> n=4, avg R -1.062, accumulating (4/30 trades)
+- Forward: LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: target_3r] -> n=1, avg R -1.019, accumulating (1/30 trades)
+- Forward: LONG momentum_bar when rel_dist_ema200 in [0.527, 4.89) AND rel_usd_chg20 in [-0.006, 0.008) [exit: trail_3atr_after_1r] -> n=1, avg R -1.019, accumulating (1/30 trades)
+
+Next in the queue:
+- LONG any setup when rel_pos50 in [0.647, 0.919) AND stop_atr in [1.55, 2.225)
+- SHORT breakout when rel_pos50 in [0.647, 0.919) AND stop_atr in [1.55, 2.225)
+- SHORT any setup when rel_ema50_slope < -0.224 AND rel_dist_ema50 < 0.95
+- LONG momentum_bar when rel_ema50_slope < -0.224 AND rel_dist_ema50 < 0.95
+- SHORT any setup when rel_mom6 >= 2.07 AND room_fwd_htf in [0.732, 1.848)
+
 ## Cycle 2026-12-13 18:22 UTC
 
 - Data extended from 2026-11-27 18:00 to 2026-12-11 21:00 (+114 reconstructed trades).

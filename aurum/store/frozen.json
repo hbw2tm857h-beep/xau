@@ -1105,5 +1105,187 @@
   "status_at_freeze": "validated",
   "frozen_at": "2026-12-11 22:00:00",
   "frozen_on": "2026-12-13"
+ },
+ {
+  "hyp_id": "H8f89b52e73",
+  "spec": {
+   "setup": "bb_squeeze_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "range20_atr",
+     "op": "between",
+     "v": [
+      3.2481,
+      3.8372
+     ]
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7905,
+      2.1532
+     ]
+    }
+   ],
+   "exit": "opposite",
+   "origin": "contradiction",
+   "rationale": "The original idea loses reliably; test the inverse trade.",
+   "parent": "H86c5ca326e"
+  },
+  "definition": "LONG bb_squeeze_breakout when range20_atr in [3.248, 3.837) AND room_fwd_htf in [0.79, 2.153) [exit: opposite]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "Hef67497352",
+  "spec": {
+   "setup": "burst_pullback",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema50",
+     "op": "between",
+     "v": [
+      1.6784,
+      2.961
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 31.3487
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "mutation",
+   "rationale": "Add look-alike discriminator adx.",
+   "parent": "H187891842f"
+  },
+  "definition": "SHORT burst_pullback when rel_dist_ema50 in [1.678, 2.961) AND adx < 31.349 [exit: retest_limit]",
+  "status_at_freeze": "weak_holdout",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "H92b3033ff3",
+  "spec": {
+   "setup": "session_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "base",
+   "origin": "mined_pair",
+   "rationale": "Pair-scan cell t=2.55, lift +0.431R on discovery."
+  },
+  "definition": "LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041",
+  "status_at_freeze": "weak_holdout",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "H75d0e94947",
+  "spec": {
+   "setup": "session_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "H92b3033ff3"
+  },
+  "definition": "LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: target_3r]",
+  "status_at_freeze": "weak_holdout",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "Haf401f380e",
+  "spec": {
+   "setup": "session_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "breakeven_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'breakeven_1r'.",
+   "parent": "H92b3033ff3"
+  },
+  "definition": "LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: breakeven_1r]",
+  "status_at_freeze": "weak_holdout",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "Hef2ea6538c",
+  "spec": {
+   "setup": "session_breakout",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "confirm_close",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'confirm_close'.",
+   "parent": "H92b3033ff3"
+  },
+  "definition": "LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND adx < 19.041 [exit: confirm_close]",
+  "status_at_freeze": "validated",
+  "frozen_at": "2026-12-18 22:00:00",
+  "frozen_on": "2026-12-20"
  }
 ]
