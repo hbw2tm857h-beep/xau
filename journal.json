@@ -5397,5 +5397,17 @@
     "r": -1.064,
     "sig_time": "2026-12-21T10:05:00+00:00",
     "strategy": "ict_judas"
+  },
+  {
+    "dir": 1,
+    "entry": 27928.9,
+    "entry_time": "2026-12-21T04:00:00+00:00",
+    "exit": 27796.5,
+    "exit_time": "2026-12-21T15:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.021,
+    "sig_time": "2026-12-21T04:00:00+00:00",
+    "strategy": "ndx_breakout"
   }
 ]
