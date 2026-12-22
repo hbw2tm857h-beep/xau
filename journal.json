@@ -5409,5 +5409,29 @@
     "r": -1.021,
     "sig_time": "2026-12-21T04:00:00+00:00",
     "strategy": "ndx_breakout"
+  },
+  {
+    "dir": -1,
+    "entry": 3614.77,
+    "entry_time": "2026-12-21T18:15:00+00:00",
+    "exit": 3628.9,
+    "exit_time": "2026-12-21T23:30:00+00:00",
+    "grade": null,
+    "how": "m15_close",
+    "r": -1.025,
+    "sig_time": "2026-12-21T18:15:00+00:00",
+    "strategy": "gold_m15"
+  },
+  {
+    "dir": 1,
+    "entry": 46442.96,
+    "entry_time": "2026-12-21T00:00:00+00:00",
+    "exit": 45047.52,
+    "exit_time": "2026-12-22T00:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.442,
+    "sig_time": "2026-12-21T00:00:00+00:00",
+    "strategy": "btc_monday"
   }
 ]
