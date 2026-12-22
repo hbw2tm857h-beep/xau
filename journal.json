@@ -5433,5 +5433,41 @@
     "r": -0.442,
     "sig_time": "2026-12-21T00:00:00+00:00",
     "strategy": "btc_monday"
+  },
+  {
+    "dir": 1,
+    "entry": 3617.72,
+    "entry_time": "2026-12-21T20:45:00+00:00",
+    "exit": 3625.77,
+    "exit_time": "2026-12-21T23:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.913,
+    "sig_time": "2026-12-21T20:45:00+00:00",
+    "strategy": "srsmc_m15_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 3614.7,
+    "entry_time": "2026-12-21T20:15:00+00:00",
+    "exit": 3626.28,
+    "exit_time": "2026-12-21T23:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.03,
+    "sig_time": "2026-12-21T20:15:00+00:00",
+    "strategy": "srsmc_m15_m1"
+  },
+  {
+    "dir": 1,
+    "entry": 3621.06,
+    "entry_time": "2026-12-21T23:45:00+00:00",
+    "exit": 3615.31,
+    "exit_time": "2026-12-22T00:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.061,
+    "sig_time": "2026-12-21T23:45:00+00:00",
+    "strategy": "srsmc_m15_m3"
   }
 ]
