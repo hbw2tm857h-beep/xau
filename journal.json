@@ -6150,5 +6150,18 @@
     "r": -1.097,
     "sig_time": "2026-12-23T09:00:00+00:00",
     "strategy": "gbpusd_orb"
+  },
+  {
+    "dir": 1,
+    "entry": 670.19,
+    "entry_time": "2026-12-22T14:30:00+00:00",
+    "exit": 677.21,
+    "exit_time": "2026-12-23T21:00:00+00:00",
+    "grade": null,
+    "how": "gap_exit",
+    "r": 0.448,
+    "sig_time": "2026-12-22T14:30:00+00:00",
+    "strategy": "us_gap_fill",
+    "symbol": "QQQ"
   }
 ]
