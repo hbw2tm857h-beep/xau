@@ -6235,5 +6235,29 @@
     "r": -1.141,
     "sig_time": "2026-12-23T17:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3606.59,
+    "entry_time": "2026-12-23T19:25:00+00:00",
+    "exit": 3607.57,
+    "exit_time": "2026-12-23T19:35:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.357,
+    "sig_time": "2026-12-23T19:25:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": 1,
+    "entry": 3614.81,
+    "entry_time": "2026-12-23T20:25:00+00:00",
+    "exit": 3621.72,
+    "exit_time": "2026-12-23T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.541,
+    "sig_time": "2026-12-23T20:25:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
