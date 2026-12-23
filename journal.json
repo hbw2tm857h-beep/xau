@@ -6006,5 +6006,17 @@
     "r": -1.189,
     "sig_time": "2026-12-23T05:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3605.31,
+    "entry_time": "2026-12-23T08:30:00+00:00",
+    "exit": 3608.61,
+    "exit_time": "2026-12-23T09:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.106,
+    "sig_time": "2026-12-23T08:30:00+00:00",
+    "strategy": "ict_silver_bullet"
   }
 ]
