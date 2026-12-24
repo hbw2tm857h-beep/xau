@@ -1,6 +1,6 @@
 # The Sentinel's live record
 
-Updated 24 Dec 2026 01:29 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 327 observations settled. Unproven: nothing here changes the alerts.
+Updated 24 Dec 2026 10:25 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 342 observations settled. Unproven: nothing here changes the alerts.
 
 | Variant | Reads | Won | Average R | Total R |
 |---|---|---|---|---|
@@ -42,16 +42,16 @@ Minute-to-minute moves in gold's spot price, and the bid-ask spread on Swissquot
 | h23 | 213 | $0.85 | $4.03 | $0.50 | $0.64 |
 | news | 80 | $2.86 | $41.23 | $0.55 | $2.87 |
 
-## Level crossings (726)
+## Level crossings (750)
 
 How far past a level the first minute beyond it landed: an upper bound on a stop order's slippage.
 
 | Level | Crossings | Median overshoot | 90th percentile | Near news |
 |---|---|---|---|---|
-| channel | 254 | $0.68 | $2.27 | 7 |
-| day | 107 | $0.60 | $1.75 | 2 |
-| fvg | 187 | $0.84 | $2.52 | 6 |
-| structure | 165 | $0.83 | $2.60 | 2 |
+| channel | 266 | $0.68 | $2.13 | 7 |
+| day | 110 | $0.62 | $1.75 | 2 |
+| fvg | 188 | $0.84 | $2.52 | 6 |
+| structure | 173 | $0.83 | $2.54 | 2 |
 | trade_entry | 10 | $0.80 | $1.38 | 0 |
 | trade_stop | 1 | $0.54 | $0.54 | 0 |
 | trade_target | 2 | $7.12 | $3.23 | 1 |
