@@ -1,7 +1,5 @@
 {
-  "announced": {
-    "inside_day|2026-12-23T22:00:00+00:00|ib_entry|1": "2026-12-23T22:16:20.251381+00:00"
-  },
+  "announced": {},
   "factory": {
     "eurjpy_orb": {
       "fail_count": 0,
@@ -38,10 +36,10 @@
   "fail_count": 0,
   "guardrails": {
     "inside_day": {
-      "dd": 1.37,
+      "dd": 1.19,
       "level": "ok",
-      "n": 4,
-      "streak": 3
+      "n": 5,
+      "streak": 0
     },
     "trend": {
       "dd": 0.0,
@@ -73,31 +71,8 @@
     "target": 3411.73,
     "triggered": true
   },
-  "h4_last_end": "2026-12-24T18:00:00+00:00",
-  "ib": {
-    "anatomy": {
-      "d1": -1,
-      "h1": -1,
-      "h4": -1,
-      "h4_structure": -1,
-      "tf_conflict": false
-    },
-    "dir": 1,
-    "entry": 3625.76,
-    "entry_time": "2026-12-23T23:00:00+00:00",
-    "hi": 3625.76,
-    "lo": 3568.75,
-    "peak": 3663.22,
-    "prev_hi": 3630.03,
-    "prev_lo": 3567.61,
-    "range_atr": 0.585,
-    "risk": 57.01,
-    "setup_day_end": "2026-12-23T22:00:00+00:00",
-    "sig_time": "2026-12-23T22:00:00+00:00",
-    "stop": 3568.75,
-    "strategy": "inside_day",
-    "triggered": true
-  },
+  "h4_last_end": "2026-12-24T22:00:00+00:00",
+  "ib": null,
   "ibs": {
     "DIA": {
       "alerted": "2026-12-10T21:00:00+00:00",
@@ -154,30 +129,30 @@
     "last_run": "2026-12-24T18:56:06.698777+00:00"
   },
   "idea": null,
-  "last_daily_k_end": "2026-12-23T22:00:00+00:00",
-  "last_h1": "2026-12-24T20:00:00+00:00",
+  "last_daily_k_end": "2026-12-24T22:00:00+00:00",
+  "last_h1": "2026-12-24T21:00:00+00:00",
   "last_run": {
     "failed": [],
     "late": 0,
     "mode": "run",
-    "posts": 0,
+    "posts": 1,
     "skipped": 0,
-    "started": "2026-12-24T21:06:16.367581+00:00"
+    "started": "2026-12-24T22:06:19.842570+00:00"
   },
   "markets": {
     "btc": {
       "announced": {},
       "fail_count": 0,
       "idea": null,
-      "last_daily_k_end": "2026-12-23T22:00:00+00:00",
-      "last_h1": "2026-12-24T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-24T22:00:00+00:00",
+      "last_h1": "2026-12-24T21:00:00+00:00"
     },
     "eth": {
       "announced": {},
       "fail_count": 0,
       "ib": null,
-      "last_daily_k_end": "2026-12-23T22:00:00+00:00",
-      "last_h1": "2026-12-24T20:00:00+00:00"
+      "last_daily_k_end": "2026-12-24T22:00:00+00:00",
+      "last_h1": "2026-12-24T21:00:00+00:00"
     }
   },
   "near_miss": {
@@ -255,7 +230,5 @@
       "last_exit": "2026-12-03T12:25:30.665646+00:00"
     }
   },
-  "threads": {
-    "Gold|inside_day|2026-12-23T22:00:00+00:00": "1585420827871158312"
-  }
+  "threads": {}
 }

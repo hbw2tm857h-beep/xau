@@ -6523,5 +6523,26 @@
     "r": -1.041,
     "sig_time": "2026-12-24T15:00:00+00:00",
     "strategy": "ndx_breakout"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": -1,
+      "h4_structure": -1,
+      "tf_conflict": false
+    },
+    "dir": 1,
+    "entry": 3625.76,
+    "entry_time": "2026-12-23T23:00:00+00:00",
+    "exit": 3636.16,
+    "exit_time": "2026-12-24T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "peak": 3663.22,
+    "r": 0.176,
+    "risk": 57.01,
+    "sig_time": "2026-12-23T22:00:00+00:00",
+    "strategy": "inside_day"
   }
 ]
