@@ -6511,5 +6511,17 @@
     "r": -0.068,
     "sig_time": "2026-12-24T16:05:00+00:00",
     "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 28063.2,
+    "entry_time": "2026-12-24T15:00:00+00:00",
+    "exit": 27994.6,
+    "exit_time": "2026-12-24T18:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.041,
+    "sig_time": "2026-12-24T15:00:00+00:00",
+    "strategy": "ndx_breakout"
   }
 ]

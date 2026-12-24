@@ -4,34 +4,34 @@
   },
   "factory": {
     "eurjpy_orb": {
-      "fail_count": 1,
-      "last_candle": "2026-12-24T02:00:00+00:00",
+      "fail_count": 0,
+      "last_candle": "2026-12-24T18:00:00+00:00",
       "last_exit": "2026-12-16T13:00:00+00:00"
     },
     "eurusd_orb": {
       "fail_count": 0,
-      "last_candle": "2026-12-24T11:00:00+00:00",
+      "last_candle": "2026-12-24T18:00:00+00:00",
       "last_exit": "2026-12-16T13:00:00+00:00"
     },
     "gbpusd_orb": {
-      "fail_count": 1,
-      "last_candle": "2026-12-24T02:00:00+00:00",
+      "fail_count": 0,
+      "last_candle": "2026-12-24T18:00:00+00:00",
       "last_exit": "2026-12-23T12:00:00+00:00"
     },
     "gold_orb": {
-      "fail_count": 1,
-      "last_candle": "2026-12-24T02:00:00+00:00",
+      "fail_count": 0,
+      "last_candle": "2026-12-24T18:00:00+00:00",
       "last_exit": "2026-12-22T15:00:00+00:00"
     },
-    "last_run": "2026-12-24T12:19:04.088723+00:00",
+    "last_run": "2026-12-24T19:30:45.268004+00:00",
     "ndx_breakout": {
-      "fail_count": 1,
-      "last_candle": "2026-12-24T02:00:00+00:00",
-      "last_exit": "2026-12-21T15:00:00+00:00"
+      "fail_count": 0,
+      "last_candle": "2026-12-24T18:00:00+00:00",
+      "last_exit": "2026-12-24T18:00:00+00:00"
     },
     "wti_orb": {
-      "fail_count": 1,
-      "last_candle": "2026-12-24T02:00:00+00:00",
+      "fail_count": 0,
+      "last_candle": "2026-12-24T18:00:00+00:00",
       "last_exit": "2026-12-22T15:00:00+00:00"
     }
   },
