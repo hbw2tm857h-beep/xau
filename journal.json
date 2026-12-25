@@ -6628,5 +6628,17 @@
     "r": -0.007,
     "sig_time": "2026-12-24T15:00:00+00:00",
     "strategy": "gold_fixes"
+  },
+  {
+    "dir": 1,
+    "entry": 3640.08,
+    "entry_time": "2026-12-25T13:00:00+00:00",
+    "exit": 3639.34,
+    "exit_time": "2026-12-25T13:30:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.474,
+    "sig_time": "2026-12-25T13:00:00+00:00",
+    "strategy": "srsmc_m15_m3"
   }
 ]
