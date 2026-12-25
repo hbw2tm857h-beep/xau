@@ -11,7 +11,6 @@ journal.json and nursery.json. Standard library only.
 import json
 import os
 import sys
-import urllib.request
 from datetime import datetime, timezone
 
 import track_record as T
@@ -111,14 +110,7 @@ def main():
     if "--dry-run" in sys.argv:
         print(text)
         return
-    hook = os.environ.get("DISCORD_WEBHOOK_ANNOUNCEMENTS", "").strip()
-    if not hook:
-        print("DISCORD_WEBHOOK_ANNOUNCEMENTS is not set; nothing posted.")
-        return
-    body = json.dumps({"content": text[:2000], "username": "LumnFx", "allowed_mentions": {"parse": []}}).encode()
-    urllib.request.urlopen(urllib.request.Request(hook, data=body, method="POST", headers={
-        "Content-Type": "application/json", "User-Agent": "LumnFx monthly report"}), timeout=20)
-    print("Monthly report posted.")
+    T.announce(text, "LumnFx monthly report")
 
 
 if __name__ == "__main__":
