@@ -31,4 +31,5 @@ jobs:
         if: steps.once.outputs.done != 'yes'
         env:
           DISCORD_WEBHOOK_ANNOUNCEMENTS: ${{ secrets.DISCORD_WEBHOOK_ANNOUNCEMENTS }}
+          SP_WEBHOOK_ANNOUNCEMENTS: ${{ secrets.SP_WEBHOOK_ANNOUNCEMENTS }}
         run: python3 weekly_recap.py

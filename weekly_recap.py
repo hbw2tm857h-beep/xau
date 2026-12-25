@@ -8,7 +8,6 @@ reading of journal.json, nursery.json and state.json. Standard library only.
 import json
 import os
 import sys
-import urllib.request
 from datetime import datetime, timedelta, timezone
 
 import track_record as T
@@ -43,14 +42,7 @@ def main():
     if "--dry-run" in sys.argv:
         print(text)
         return
-    hook = os.environ.get("DISCORD_WEBHOOK_ANNOUNCEMENTS", "").strip()
-    if not hook:
-        print("DISCORD_WEBHOOK_ANNOUNCEMENTS is not set; nothing posted.")
-        return
-    body = json.dumps({"content": text, "username": "LumnFx", "allowed_mentions": {"parse": []}}).encode()
-    urllib.request.urlopen(urllib.request.Request(hook, data=body, method="POST", headers={
-        "Content-Type": "application/json", "User-Agent": "LumnFx weekly recap"}), timeout=20)
-    print("Weekly recap posted.")
+    T.announce(text, "LumnFx weekly recap")
 
 
 if __name__ == "__main__":

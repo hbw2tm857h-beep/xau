@@ -21,6 +21,9 @@ OPEN_MESSAGE_ID = "1573559130092871782"   # the "Open now" post in the same chan
 # The same two posts in partner servers' track-record channels, each made by that
 # server's own webhook: (secret name, record post, open-now post).
 MIRRORS = [("SP_WEBHOOK_TRACK", "1580879580229804083", "1580879581446012991")]   # Safe Printin' VIP
+# Partner servers' #announcements webhooks that get the weekly recap and monthly report too.
+# Each webhook carries that server's own name and icon, so no username is sent.
+ANNOUNCE_MIRRORS = ["SP_WEBHOOK_ANNOUNCEMENTS"]                                   # Safe Printin' VIP
 ALERTED = ("live", "shadow")           # tiers whose trades are posted to members
 MAX_ROWS = 20                          # keep the post under Discord's 2,000 characters
 UA = {"User-Agent": "LumnFx track record", "Content-Type": "application/json"}
@@ -264,6 +267,25 @@ def main():
         except Exception as e:  # noqa: BLE001 - a partner server must never stop LumnFx's own post
             print(f"{secret}: mirror failed: {e}", file=sys.stderr)
 
+
+def announce(text, agent):
+    """Post an #announcements message: LumnFx's own server, then each partner server.
+    A partner failing never stops LumnFx's post or the other partners."""
+    posts = [("DISCORD_WEBHOOK_ANNOUNCEMENTS", {"username": "LumnFx"})] + [(m, {}) for m in ANNOUNCE_MIRRORS]
+    for secret, extra in posts:
+        hook = os.environ.get(secret, "").strip()
+        if not hook:
+            print(f"{secret} is not set; nothing posted there.")
+            continue
+        body = json.dumps({"content": text[:2000], "allowed_mentions": {"parse": []}, **extra}).encode()
+        try:
+            urllib.request.urlopen(urllib.request.Request(hook, data=body, method="POST", headers={
+                "Content-Type": "application/json", "User-Agent": agent}), timeout=20)
+            print(f"{secret}: posted.")
+        except Exception as e:  # noqa: BLE001
+            if secret == "DISCORD_WEBHOOK_ANNOUNCEMENTS":
+                raise
+            print(f"{secret}: not posted ({e}).")
 
 if __name__ == "__main__":
     main()
