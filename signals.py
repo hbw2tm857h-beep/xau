@@ -194,6 +194,7 @@ CONFIG = {
         "btc_trend": "DISCORD_WEBHOOK_BTC", "eth_inside_day": "DISCORD_WEBHOOK_ETH",
         "us_ibs": "DISCORD_WEBHOOK_US_IBS", "ndx_noise": "DISCORD_WEBHOOK_US_IBS",
         "reports": "DISCORD_WEBHOOK_REPORTS",
+        "reversal": "DISCORD_WEBHOOK_REPORTS",      # the watch's reversal reads: staff only
         "candidates": "DISCORD_WEBHOOK_CANDIDATES",
     },
     # Silent candidates post their own cards to a staff-only channel, so their
@@ -218,7 +219,8 @@ CONFIG = {
          # Gold, Bitcoin and Ether trades reach Safe Printin' through its own bot instead
          # (sp_feed.py), as signal cards it tracks itself. US index alerts have no stop
          # loss for a card, so they stay as posts.
-         "routes": {"us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE"},
+         # Reversal reads go to their ┃staff-chat, where the mentors decide on exits.
+         "routes": {"us_ibs": "SP_WEBHOOK_MORE", "ndx_noise": "SP_WEBHOOK_MORE", "reversal": "SP_WEBHOOK_STAFF"},
          # their "Crypto & indices alerts" role, which members switch on with /alerts there
          "role_mentions": {"us_ibs": "1582826687794651176", "ndx_noise": "1582826687794651176"}},
     ],
@@ -3812,7 +3814,8 @@ def watch_events(st, bars5, cfg, now):
 def watch_market(st, bars5, cfg, now, sizing, nursery):
     """Post what the watch found that hasn't been posted yet."""
     out = []
-    for e in watch_events(st, bars5, cfg, now):
+    events = watch_events(st, bars5, cfg, now)
+    for e in events:
         k = announce_key(e)
         if k in (st.get("announced") or {}):
             continue
@@ -3824,6 +3827,102 @@ def watch_market(st, bars5, cfg, now, sizing, nursery):
         if m:
             out.append(m)
             st.setdefault("announced", {})[k] = now.isoformat()
+    if not any(e["type"].endswith(("stop", "target", "close")) for e in events):
+        out += reversal_alerts(st, bars5, cfg, now, nursery)
+    return out
+
+
+# The mentors watch open trades and call members out near the best of a move, so every
+# watch pass also reads each open, in-profit trade for signs that the move is turning.
+# This is a staff read, not a tested rule: it goes to the staff channels only.
+REVERSAL = {"min_best_r": 0.5,      # only trades that have been at least this far ahead
+            "giveback": 0.4,        # share of the best profit given back that counts as a sign
+            "swing_bars": 6,        # a 5-minute close beyond the last 30 minutes' extreme
+            "repost_minutes": 60}   # the same level is not posted again within this time
+KIND = {"trend": "trend", "h4_trend": "4H trend", "inside_day": "breakout", "btc_trend": "trend",
+        "eth_inside_day": "breakout"}
+
+
+def reversal_read(p, bars5, cfg, now):
+    """Signs that an open trade's move is turning, from closed 5-minute candles:
+    (signs, close, best) or None when the trade isn't open, has never been
+    REVERSAL["min_best_r"] ahead, or is no longer in profit."""
+    if not p or not p.get("triggered") or p.get("entry") is None or not p.get("entry_time"):
+        return None
+    d, entry = p["dir"], p["entry"]
+    risk = p.get("risk") or (abs(entry - p["stop"]) if p.get("stop") is not None else None)
+    bars = [b for b in bars5 if b["t"] + timedelta(minutes=5) <= now]
+    if not cfg.get("all_hours"):
+        bars = [b for b in bars if market_open(b["t"])]
+    if not risk or len(bars) < 22:
+        return None
+    since = [b for b in bars if b["t"] >= datetime.fromisoformat(p["entry_time"])]
+    best = max([p.get("peak", entry)] + [b["h"] if d == 1 else b["l"] for b in since], key=lambda v: v * d)
+    close = bars[-1]["c"]
+    best_move, now_move = (best - entry) * d, (close - entry) * d
+    if best_move < REVERSAL["min_best_r"] * risk or now_move <= 0:
+        return None
+    signs = []
+    back = (best_move - now_move) / best_move
+    if back >= REVERSAL["giveback"]:
+        signs.append(f"It has given back {back:.0%} of its best profit.")
+    prior = bars[-1 - REVERSAL["swing_bars"]:-1]
+    edge = min(b["l"] for b in prior) if d == 1 else max(b["h"] for b in prior)
+    if (close - edge) * d < 0:
+        signs.append(f"A 5-minute candle closed {'below' if d == 1 else 'above'} the last 30 minutes' "
+                     f"{'low' if d == 1 else 'high'} ({px(edge)}).")
+    closes = [b["c"] for b in bars]
+    fast, slow = ema_last(closes, 9), ema_last(closes, 21)
+    if fast is not None and slow is not None and (fast - slow) * d < 0:
+        signs.append(f"The fast average (EMA 9) is {'under' if d == 1 else 'over'} the slow one (EMA 21) "
+                     "on 5 minutes.")
+    for b in bars[-3:]:
+        body, rng = abs(b["c"] - b["o"]), b["h"] - b["l"]
+        wick = b["h"] - max(b["o"], b["c"]) if d == 1 else min(b["o"], b["c"]) - b["l"]
+        tip = b["h"] if d == 1 else b["l"]
+        if rng > 0 and wick >= 0.5 * rng and wick >= 2 * body and (best - tip) * d <= 0.1 * best_move:
+            signs.append(f"A rejection wick at the top of the move ({px(tip)}).")
+            break
+    return signs, close, best
+
+
+def reversal_alerts(st, bars5, cfg, now, nursery):
+    """Staff messages for open trades whose reversal risk has risen since the last read."""
+    seen = st.setdefault("reversal_watch", {})
+    out = []
+    for key in ("idea", "ib", "h4"):
+        p = st.get(key)
+        strategy = (p or {}).get("strategy") or {"idea": "trend", "ib": "inside_day", "h4": "h4_trend"}[key]
+        if not p or alert_tier(nursery, strategy) == "candidate" or p.get("unannounced"):
+            continue
+        read = reversal_read(p, bars5, cfg, now)
+        tag = f"{strategy}|{p.get('sig_time')}"
+        level = 0 if not read else 2 if len(read[0]) >= 3 else 1 if len(read[0]) == 2 else 0
+        last = seen.get(tag) or {}
+        if level == 0:
+            if last:
+                seen[tag] = dict(last, level=0)
+            continue
+        recent = last.get("t") and now - datetime.fromisoformat(last["t"]) < timedelta(minutes=REVERSAL["repost_minutes"])
+        if level <= last.get("level", 0) or (recent and level <= last.get("posted", 0)):
+            continue
+        signs, close, best = read
+        d, entry = p["dir"], p["entry"]
+        word = "high" if level == 2 else "rising"
+        market = cfg.get("market_name", "Gold")
+        out.append(Msg("\n".join([
+            f":warning: *Reversal watch · {market} {side_word(d)} {KIND.get(strategy, strategy)}*",
+            f"In from {px(entry)} · now about {px(close)} (*{pip_word(pips_of((close - entry) * d, cfg))}*) · "
+            f"best {px(best)} (*{pip_word(pips_of((best - entry) * d, cfg))}*)",
+            f"Risk of a turn: *{word}* ({len(signs)} of 4 signs)",
+            *[f"• {x}" for x in signs],
+            "_A read of 5-minute candles for the mentors, not a tested rule. Your call whether to tell "
+            "members to take profit._"]), route="reversal"))
+        seen[tag] = {"level": level, "posted": level, "t": now.isoformat()}
+    open_tags = {f"{(st.get(k) or {}).get('strategy') or {'idea': 'trend', 'ib': 'inside_day', 'h4': 'h4_trend'}[k]}|"
+                 f"{(st.get(k) or {}).get('sig_time')}" for k in ("idea", "ib", "h4") if st.get(k)}
+    for tag in [t for t in seen if t not in open_tags]:
+        del seen[tag]
     return out
 
 
@@ -3834,7 +3933,7 @@ def has_open(st):
 def run_watch(state, now, api_key, sizing, nursery, fetch=None):
     """One pass of the watch over gold and the extra markets. A failure is
     printed and skipped: the hourly run still covers everything."""
-    fetch = fetch or (lambda sym: td_time_series(api_key, sym, 24, interval="5min"))
+    fetch = fetch or (lambda sym: td_time_series(api_key, sym, 72, interval="5min"))
     out = []
     for st, cfg in [(state, CONFIG)] + [(state.setdefault("markets", {}).setdefault(k, {}), market_cfg(k))
                                        for k in CONFIG.get("markets", {})]:

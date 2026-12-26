@@ -139,16 +139,23 @@ def open_items(state, tiers):
 
 
 def closed_items(journal, tiers, now):
+    """Closed trades, with breakout trades read at their best (track_record.at_best): the
+    mentors call members out near the best of the move, so that is the result recorded
+    here, and "rule" keeps what the rule's own close made for the small print."""
     since = (now - timedelta(days=DAYS_CLOSED)).isoformat()
     out = []
-    for j in journal:
+    for j, b in zip(journal, T.at_best(journal)):
         s = j.get("strategy", "trend")
         if s not in MARKET or tiers.get(s) not in ALERTED or j.get("pre_tracking") or (j.get("exit_time") or "") < since:
             continue
         close = close_text(MARKET[s], j)
+        if close and b.get("rule"):
+            close += (f"\n-# Safe Printin' records breakout trades at their best, as our mentors call the exits: "
+                      f"this one is logged at {T.result_text(b)}.")
         out.append({"id": fid(s, j.get("sig_time"), j.get("dir")), "market": MARKET[s], "side": j.get("dir"),
-                    "status": "closed", "exit": j.get("exit"), "r": round(j.get("r", 0), 2), "how": how(j),
-                    "result": T.result_text(j), **({"peak": T.peak_text(j)} if T.peak_text(j) else {}),
+                    "status": "closed", "exit": b.get("exit"), "r": round(b.get("r", 0), 2), "how": how(j),
+                    "result": T.result_text(b), **({"peak": T.peak_text(b)} if T.peak_text(b) else {}),
+                    **({"rule": b["rule"]} if b.get("rule") else {}),
                     **({"texts": {"close": close}} if close else {})})
     return out
 

@@ -3,6 +3,8 @@ name: Trade watch
 # Every 10 minutes between the hourly checks, the metronome starts this. If a
 # trade or pending order is open, it reads 5-minute candles and posts a fill,
 # stop or target straight away instead of waiting for the next hourly check.
+# It also reads each open, in-profit trade for signs the move is turning
+# and posts that to the staff channels (signals.reversal_alerts).
 # The hourly run still records every trade; it just doesn't post again what
 # the watch already posted. With nothing open it ends without calling the API.
 on:
@@ -35,6 +37,7 @@ jobs:
           SP_WEBHOOK_MORE: ${{ secrets.SP_WEBHOOK_MORE }}
           DISCORD_WEBHOOK_REPORTS: ${{ secrets.DISCORD_WEBHOOK_REPORTS }}
           DISCORD_WEBHOOK_TALK: ${{ secrets.DISCORD_WEBHOOK_TALK }}
+          SP_WEBHOOK_STAFF: ${{ secrets.SP_WEBHOOK_STAFF }}    # reversal reads for Safe Printin' staff
           ACCOUNT_SIZE: ${{ secrets.ACCOUNT_SIZE }}
           ACCOUNT_CCY: ${{ secrets.ACCOUNT_CCY }}
           RISK_PCT: ${{ secrets.RISK_PCT }}

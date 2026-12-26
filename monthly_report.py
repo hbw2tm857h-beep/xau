@@ -107,10 +107,11 @@ def main():
         now = datetime.now(UTC)
         year, month = (now.year, now.month - 1) if now.month > 1 else (now.year - 1, 12)
     text = report(journal, nursery, year, month)
+    mirror = report(T.at_best(journal), nursery, year, month)
     if "--dry-run" in sys.argv:
-        print(text)
+        print(text + ("\n\n--- partner servers ---\n" + mirror if mirror != text else ""))
         return
-    T.announce(text, "LumnFx monthly report")
+    T.announce(text, "LumnFx monthly report", mirror)
 
 
 if __name__ == "__main__":
