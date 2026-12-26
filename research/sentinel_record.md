@@ -1,6 +1,6 @@
 # The Sentinel's live record
 
-Updated 25 Dec 2026 18:44 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 349 observations settled. Unproven: nothing here changes the alerts.
+Updated 26 Dec 2026 01:12 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 395 observations settled. Unproven: nothing here changes the alerts.
 
 | Variant | Reads | Won | Average R | Total R |
 |---|---|---|---|---|
@@ -8,30 +8,30 @@ Updated 25 Dec 2026 18:44 UTC by `sentinel_log.py`. Rules and the review are fix
 | v2_pullback_choch | 0 | 0 | – | – |
 | v3_retest | 1 | 0 | -1.019 | -1.02 |
 | v4_hourly_agrees | 0 | 0 | – | – |
-| v5_no_level | 23 | 9 | +0.171 | +3.93 |
+| v5_no_level | 24 | 10 | +0.205 | +4.92 |
 
-## Costs (13 days)
+## Costs (14 days)
 
 Minute-to-minute moves in gold's spot price, and the bid-ask spread on Swissquote's public feed (from 3 Dec 2026; minutes on the gold-api fallback have no spread).
 
 | When (UTC hour) | Minutes | Average jump | Largest | Average spread | Widest |
 |---|---|---|---|---|---|
-| h00 | 401 | $1.04 | $4.52 | $0.50 | $0.64 |
-| h01 | 540 | $1.49 | $7.68 | $0.50 | $0.64 |
-| h02 | 540 | $1.18 | $6.41 | $0.50 | $0.50 |
-| h03 | 540 | $0.89 | $5.33 | $0.50 | $0.50 |
-| h04 | 540 | $0.70 | $4.48 | $0.50 | $0.64 |
-| h05 | 540 | $1.05 | $7.80 | $0.50 | $0.64 |
-| h06 | 539 | $0.81 | $4.30 | $0.50 | $0.64 |
-| h07 | 540 | $0.93 | $5.38 | $0.50 | $0.64 |
-| h08 | 540 | $0.95 | $3.80 | $0.50 | $0.64 |
-| h09 | 590 | $0.90 | $11.17 | $0.50 | $0.64 |
-| h10 | 600 | $0.79 | $4.23 | $0.50 | $0.64 |
-| h11 | 600 | $0.70 | $4.24 | $0.50 | $0.64 |
-| h12 | 600 | $0.84 | $4.58 | $0.50 | $0.64 |
-| h13 | 633 | $1.79 | $41.23 | $0.51 | $2.87 |
-| h14 | 615 | $1.70 | $10.30 | $0.50 | $0.64 |
-| h15 | 458 | $1.51 | $9.43 | $0.50 | $0.64 |
+| h00 | 420 | $1.01 | $4.52 | $0.50 | $0.64 |
+| h01 | 600 | $1.45 | $7.68 | $0.50 | $0.64 |
+| h02 | 600 | $1.18 | $6.41 | $0.50 | $0.50 |
+| h03 | 600 | $0.87 | $5.33 | $0.50 | $0.50 |
+| h04 | 600 | $0.69 | $4.48 | $0.50 | $0.64 |
+| h05 | 600 | $1.01 | $7.80 | $0.50 | $0.64 |
+| h06 | 599 | $0.82 | $4.30 | $0.50 | $0.64 |
+| h07 | 600 | $0.90 | $5.38 | $0.50 | $0.64 |
+| h08 | 600 | $0.93 | $3.80 | $0.50 | $0.64 |
+| h09 | 650 | $0.87 | $11.17 | $0.50 | $0.64 |
+| h10 | 660 | $0.76 | $4.23 | $0.50 | $0.64 |
+| h11 | 660 | $0.69 | $4.24 | $0.50 | $0.64 |
+| h12 | 660 | $0.81 | $4.58 | $0.50 | $0.64 |
+| h13 | 693 | $1.73 | $41.23 | $0.51 | $2.87 |
+| h14 | 675 | $1.65 | $10.30 | $0.50 | $0.64 |
+| h15 | 517 | $1.45 | $9.43 | $0.50 | $0.64 |
 | h16 | 417 | $1.07 | $6.50 | $0.50 | $0.64 |
 | h17 | 313 | $0.87 | $5.02 | $0.50 | $0.64 |
 | h18 | 300 | $0.82 | $3.48 | $0.50 | $0.50 |
