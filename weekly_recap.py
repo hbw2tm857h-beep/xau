@@ -39,10 +39,11 @@ def main():
     nursery = json.load(open(os.environ.get("NURSERY_FILE", "nursery.json")))
     state = json.load(open(os.environ.get("STATE_FILE", "state.json")))
     text = recap(journal, nursery, state, datetime.now(UTC))
+    mirror = recap(T.at_best(journal), nursery, state, datetime.now(UTC))
     if "--dry-run" in sys.argv:
-        print(text)
+        print(text + ("\n\n--- partner servers ---\n" + mirror if mirror != text else ""))
         return
-    T.announce(text, "LumnFx weekly recap")
+    T.announce(text, "LumnFx weekly recap", mirror)
 
 
 if __name__ == "__main__":

@@ -89,6 +89,40 @@ def peak_text(j):
     return pip_text(n) if n >= 1 else None
 
 
+# Breakout trades have no take profit and the rule holds them to the daily close, but the
+# mentors in a partner server watch the move and call members out near its best. There,
+# a breakout's result is read at its best (after the same costs), and the rule's own close
+# is shown beside it. LumnFx's own posts keep the rule's result. Only trades signalled
+# since Safe Printin' started getting these alerts (11 Dec 2026) count, because no
+# mentor could have called an exit on an earlier one.
+BREAKOUTS = ("inside_day", "eth_inside_day")
+BEST_FROM = "2026-12-11"
+
+
+def best_r(j):
+    """A breakout trade's result in R at its best price, after the trade's own costs, or None
+    when it isn't a breakout, the best price or stop distance isn't known, or the close was
+    already its best."""
+    s = j.get("strategy", "trend")
+    risk = j.get("risk") or RISK_BACKFILL.get(f"{j.get('sig_time')}|{s}")
+    if s not in BREAKOUTS or (j.get("sig_time") or "") < BEST_FROM or j.get("peak") is None or not risk or None in (j.get("entry"), j.get("exit")):
+        return None
+    d = j.get("dir") or 1
+    cost = (j["exit"] - j["entry"]) * d / risk - j.get("r", 0)       # what the costs took off, in R
+    r = (j["peak"] - j["entry"]) * d / risk - cost
+    return r if r > j.get("r", 0) else None
+
+
+def at_best(journal):
+    """The journal as a partner server reads it: each breakout trade at its best, with the
+    rule's own result kept as "rule" for the small print."""
+    out = []
+    for j in journal:
+        r = best_r(j)
+        out.append(j if r is None else dict(j, r=r, exit=j["peak"], rule=result_text(j), peak=None))
+    return out
+
+
 def market_totals(rs):
     """Pips per market, biggest first: pips on different markets are different sizes, so they
     are never added together. A market without pips (US indices) is totalled as a % move."""
@@ -106,6 +140,8 @@ def market_totals(rs):
 
 def how(j):
     h, r = j.get("how"), j.get("r", 0)
+    if j.get("rule"):
+        return f"best of the move · rule's daily close {j['rule']}"
     if h == "target":
         return "TP2 hit"
     if h in ("stop", "h4_stop"):
@@ -168,7 +204,7 @@ def render(rs, n=MAX_ROWS):
     if not rs:
         return head + "\nNo closed trades yet.\n\n-# Updated as trades close."
     lines = [f"**{res}** · {m} {sd} {k} · {datetime.fromisoformat(t):%-d %b}\n"
-             f"-# Open {o} · Close {c} · {h}" + (f" · peaked at {pk}" if pk else "")
+             f"-# Open {o} · {'Best' if h.startswith('best') else 'Close'} {c} · {h}" + (f" · peaked at {pk}" if pk else "")
              for t, m, sd, k, r, h, o, c, _, _, res, _, pk in reversed(rs[-n:])]
     wins = sum(r[4] > 0 for r in rs)
     more = f"\n-# Showing the latest {n} of {len(rs)} trades." if len(rs) > n else ""
@@ -234,15 +270,20 @@ def edit(hook, mid, text):
     return True
 
 
+def fit(rs):
+    """The track-record post with as many rows as fit Discord's 2,000 characters."""
+    n = MAX_ROWS
+    text = render(rs, n)
+    while len(text) > 1990 and n > 1:
+        n -= 1
+        text = render(rs, n)
+    return text
+
+
 def main():
     journal = json.load(open(os.environ.get("JOURNAL_FILE", "journal.json")))
     nursery = json.load(open(os.environ.get("NURSERY_FILE", "nursery.json")))
-    rs = rows(journal, nursery)
-    n = MAX_ROWS
-    text = render(rs, n)
-    while len(text) > 1990 and n > 1:     # Discord's limit is 2,000 characters
-        n -= 1
-        text = render(rs, n)
+    text = fit(rows(journal, nursery))
     state = json.load(open(os.environ.get("STATE_FILE", "state.json")))
     board = render_open(open_rows(state, nursery), last_check(state))
     if "--dry-run" in sys.argv:
@@ -255,24 +296,28 @@ def main():
     print("Track record updated." if edit(hook, MESSAGE_ID, text) else "Track record already up to date.")
     if OPEN_MESSAGE_ID:
         print("Open trades updated." if edit(hook, OPEN_MESSAGE_ID, board) else "Open trades already up to date.")
-    # In a partner's server the posts carry that server's own name (set when first posted).
+    # In a partner's server the posts carry that server's own name (set when first posted),
+    # and breakout trades are read at their best (at_best).
+    mtext = fit(rows(at_best(journal), nursery))
     for secret, rec_id, open_id in MIRRORS:
         mhook = os.environ.get(secret, "").strip()
         if not mhook:
             continue
         try:
-            edit(mhook, rec_id, text)
+            edit(mhook, rec_id, mtext)
             edit(mhook, open_id, board)
             print(f"{secret}: track record mirrored.")
         except Exception as e:  # noqa: BLE001 - a partner server must never stop LumnFx's own post
             print(f"{secret}: mirror failed: {e}", file=sys.stderr)
 
 
-def announce(text, agent):
-    """Post an #announcements message: LumnFx's own server, then each partner server.
-    A partner failing never stops LumnFx's post or the other partners."""
-    posts = [("DISCORD_WEBHOOK_ANNOUNCEMENTS", {"username": "LumnFx"})] + [(m, {}) for m in ANNOUNCE_MIRRORS]
-    for secret, extra in posts:
+def announce(text, agent, mirror_text=None):
+    """Post an #announcements message: LumnFx's own server, then each partner server
+    (``mirror_text`` there, if given). A partner failing never stops LumnFx's post or
+    the other partners."""
+    posts = [("DISCORD_WEBHOOK_ANNOUNCEMENTS", {"username": "LumnFx"}, text)] + \
+        [(m, {}, mirror_text or text) for m in ANNOUNCE_MIRRORS]
+    for secret, extra, text in posts:
         hook = os.environ.get(secret, "").strip()
         if not hook:
             print(f"{secret} is not set; nothing posted there.")
