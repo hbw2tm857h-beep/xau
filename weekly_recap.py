@@ -22,8 +22,9 @@ def recap(journal, nursery, state, now):
     head = f"## Week in review · {start:%-d %b} to {now:%-d %b}"
     if week:
         wins = sum(r[4] > 0 for r in week)
+        # a breakout read at its best (partner servers) keeps the rule's own close beside it
         lines = [f"**{res}** · {m} {sd} {k} · {datetime.fromisoformat(t):%a %-d %b}"
-                 + (f" · peaked at {pk}" if pk else "")
+                 + (f" · peaked at {pk}" if pk else "") + (f"\n-# {h}" if h.startswith("best") else "")
                  for t, m, sd, k, r, h, o, c, _, _, res, _, pk in week]
         body = (f"**{len(week)} trade{'s' if len(week) != 1 else ''} closed, {wins} winner{'s' if wins != 1 else ''}**"
                 f"\n{T.market_totals(week)}\n{T.pct_line(week)}\n\n" + "\n".join(lines))
