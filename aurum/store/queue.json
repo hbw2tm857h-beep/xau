@@ -1,4598 +1,5 @@
 [
  {
-  "hyp_id": "H6b52833cd6",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "Hce02bad708",
-  "priority": 50.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H046a090e57",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "H5f52ba767a",
-  "priority": 50.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Ha14ce4ba1e",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H4ce427b0c4",
-  "priority": 50.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "Hbe4da0345f",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "H3273e33319",
-  "priority": 50.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "H9a1434d26a",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema20",
-     "op": "between",
-     "v": [
-      1.0434,
-      1.8235
-     ]
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.9382,
-      2.501
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "H1d92e2e51d"
-  }
- },
- {
-  "hyp_id": "H455c07bf7a",
-  "priority": 50.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema20",
-     "op": "between",
-     "v": [
-      1.0434,
-      1.8235
-     ]
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.9382,
-      2.501
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H1d92e2e51d"
-  }
- },
- {
-  "hyp_id": "H4e03bd6675",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 4.7634
-    },
-    {
-     "f": "back_wick",
-     "op": "<",
-     "v": 0.1111
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "H3511ade144"
-  }
- },
- {
-  "hyp_id": "H31b6e2217b",
-  "priority": 50.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 4.7634
-    },
-    {
-     "f": "back_wick",
-     "op": "<",
-     "v": 0.1111
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H3511ade144"
-  }
- },
- {
-  "hyp_id": "Hf3516f5480",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.7144,
-      0.8336
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "H79aabc6f48"
-  }
- },
- {
-  "hyp_id": "Hdafb98eda6",
-  "priority": 50.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.7144,
-      0.8336
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H79aabc6f48"
-  }
- },
- {
-  "hyp_id": "H0925942473",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "vol_rel",
-     "op": "<",
-     "v": 1.2193
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bear"
-    }
-   ],
-   "exit": "base",
-   "origin": "mutation",
-   "rationale": "Does the condition generalise across all setups?",
-   "parent": "H3e9f1ae988"
-  }
- },
- {
-  "hyp_id": "Ha4ed1e3e21",
-  "priority": 50.0,
-  "spec": {
-   "setup": "bb_squeeze_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "vol_rel",
-     "op": "<",
-     "v": 1.2193
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bear"
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H3e9f1ae988"
-  }
- },
- {
-  "hyp_id": "H0f50c7c74e",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema20",
-     "op": "between",
-     "v": [
-      1.0434,
-      1.8235
-     ]
-    },
-    {
-     "f": "adx",
-     "op": "<",
-     "v": 19.0408
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H40a99bf73e"
-  }
- },
- {
-  "hyp_id": "Hdbd5b9db50",
-  "priority": 50.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema20",
-     "op": "between",
-     "v": [
-      1.0434,
-      1.8235
-     ]
-    },
-    {
-     "f": "adx",
-     "op": "<",
-     "v": 19.0408
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H1cda3fdc02"
-  }
- },
- {
-  "hyp_id": "H098766dee2",
-  "priority": 50.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema20",
-     "op": "between",
-     "v": [
-      1.0434,
-      1.8235
-     ]
-    },
-    {
-     "f": "adx",
-     "op": "<",
-     "v": 19.0408
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H872ca37a5d"
-  }
- },
- {
-  "hyp_id": "H666e93a4e9",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H19ba387824"
-  }
- },
- {
-  "hyp_id": "H1b86ad7277",
-  "priority": 50.0,
-  "spec": {
-   "setup": "*",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "base",
-   "origin": "contradiction",
-   "rationale": "Directional asymmetry probe: same condition, other side.",
-   "parent": "H190e11d6f9"
-  }
- },
- {
-  "hyp_id": "H64d50e5be6",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "Hdf3f461d80",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H4ad360aa83",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H5a3c0f14ae",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H9fd08f0a53",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H8a0b1c0a05",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "Ha4174983d4",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H18ee3ba2cb",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H68c18119e6",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H9bfc675ada",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "dist_round50",
-     "op": ">=",
-     "v": 5.3557
-    },
-    {
-     "f": "rel_rsi",
-     "op": "between",
-     "v": [
-      58.7131,
-      66.5796
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H81cd8f4c0a"
-  }
- },
- {
-  "hyp_id": "H8b35a5e965",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hef7d64ca38",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "H57e9805132",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hb3aa2d7fad",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hcd119678d3",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hbaa0e6461f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hf20a9f8267",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "H695e4f3df9",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hafb2755352",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "Hb949dc00e3",
-  "priority": 45.0,
-  "spec": {
-   "setup": "range_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.2356,
-      0.7644
-     ]
-    },
-    {
-     "f": "rel_mtf_votes",
-     "op": ">=",
-     "v": 1.0
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hae8413f59d"
-  }
- },
- {
-  "hyp_id": "H3b43d1fd57",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Hb8c7a48367",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "H65a8f03d49",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Hd222da7cbb",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Hfe98b4b10d",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "H10006b0dc7",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Hfb3fb993cb",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "H8b331480d4",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Hb197975812",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "H6a5c0d24b6",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd_htf",
-     "op": ">=",
-     "v": 2.1043
-    },
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H274aa43f4a"
-  }
- },
- {
-  "hyp_id": "Haefacb3a5f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "H48a6206b6e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "H543bc5d186",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hb4de7f2397",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hea75666035",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "H94cb180520",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hea0d768501",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "H59bb50ab9a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hbafbd8ff02",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hf25e06c42f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.5572,
-      0.8772
-     ]
-    },
-    {
-     "f": "rel_d_mom20",
-     "op": "between",
-     "v": [
-      -1.5673,
-      1.057
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hf6199369b9"
-  }
- },
- {
-  "hyp_id": "Hd984ad95f7",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H9d3c7efcd3",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H5314ac1c34",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H111d86c981",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H991e6cac45",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "Heffce3a8fc",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H227b5eca03",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H9b97245277",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "Hc06d6af86f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H6b325e42fd",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_dist_ema50",
-     "op": "between",
-     "v": [
-      1.6784,
-      2.961
-     ]
-    },
-    {
-     "f": "room_fwd",
-     "op": ">=",
-     "v": 1.0026
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "He719e7ace6"
-  }
- },
- {
-  "hyp_id": "H017072ebb6",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H475f2f3303",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H690b64d058",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H0cfa6d5b71",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "Ha40a5d1a8e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "Ha5b37a7f59",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H3b55f0dbfc",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H56fc92feb2",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H07a68bb995",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H9618d71c73",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_fwd",
-     "op": "between",
-     "v": [
-      0.2577,
-      0.7774
-     ]
-    },
-    {
-     "f": "rel_h4_dist_ema20",
-     "op": "between",
-     "v": [
-      -0.3444,
-      0.72
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hd1f1b5e86d"
-  }
- },
- {
-  "hyp_id": "H1a6e86922c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "Hfe8e79f019",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H627ae12710",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H928dc78efc",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H2bedf96799",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H1c668815f6",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H41fc494f7d",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H0fc6949a72",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "Hba6f0a8126",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H6d1d7d908c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_d_ext",
-     "op": "between",
-     "v": [
-      -0.9212,
-      0.8664
-     ]
-    },
-    {
-     "f": "rel_usd_chg20",
-     "op": "between",
-     "v": [
-      -0.0079,
-      0.0062
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H235e436700"
-  }
- },
- {
-  "hyp_id": "H2065857544",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "H7abd47a644",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "H8fe239b033",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "H3d7dd050b0",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "He74f6f5c68",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "H126a3ec376",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "H1de585f247",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "He9f781fc8f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "He70eadbdd9",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "Hfd72e28c9f",
-  "priority": 45.0,
-  "spec": {
-   "setup": "session_breakout",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "room_in_r",
-     "op": "between",
-     "v": [
-      0.1434,
-      0.4323
-     ]
-    },
-    {
-     "f": "room_in_r_htf",
-     "op": "<",
-     "v": 0.4695
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H4d009f52c5"
-  }
- },
- {
-  "hyp_id": "He4062d40c5",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H25562ac7e7",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "Hd7ab5bdf6c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H282e601c8c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "Hdc041cdc75",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H28a5d11e8e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H67e33f5689",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H25fb93654e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "Ha9a09ad826",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H1d99e30ef8",
-  "priority": 45.0,
-  "spec": {
-   "setup": "burst_pullback",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "bull"
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": ">=",
-     "v": 3.1517
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H089284ba8a"
-  }
- },
- {
-  "hyp_id": "H2b458fcbf8",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H57e86456b5",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H80e6ecbf92",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H6016bd2e3c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H98d914919a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "Hcee7e8a34e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "Hd18e1a4efc",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H2c4f7a04c2",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H306514e813",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H8350745c1b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_burst",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_h4_structure",
-     "op": "==",
-     "v": 1.0
-    },
-    {
-     "f": "rel_h4_mom6",
-     "op": "between",
-     "v": [
-      0.4452,
-      1.5669
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "He88cdf2209"
-  }
- },
- {
-  "hyp_id": "H24b231771b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Hb84106556a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Haa01382ea4",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Hc8fb9443f5",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Hc43c84685c",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "H5cc32d7851",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "H53e349544b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "H4145b303b4",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "H67598e1d3d",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Hc36199548b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "regime_trend",
-     "op": "==",
-     "v": "neutral"
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hcee3566214"
-  }
- },
- {
-  "hyp_id": "Hd2a84dd010",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H1916e4ecf1",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H4a2816ea43",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "Hd2022e31ea",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H83d1efa3b7",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "Ha27c0d76a2",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H4a0ba56123",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "Hac6aca708b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H9fb1df8d51",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H425961beef",
-  "priority": 45.0,
-  "spec": {
-   "setup": "breakout",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "rel_pos50",
-     "op": "between",
-     "v": [
-      0.6468,
-      0.9195
-     ]
-    },
-    {
-     "f": "stop_atr",
-     "op": "between",
-     "v": [
-      1.5502,
-      2.2249
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "H1b0fc000aa"
-  }
- },
- {
-  "hyp_id": "H94577a65c1",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Hc10f533865",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "H25a9fcefa1",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Hf32874848e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "H9d5fba0cd4",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "He958909165",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "H6afe3c920e",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "H664cfcd612",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Hb8f833619b",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Hfd815211ed",
-  "priority": 45.0,
-  "spec": {
-   "setup": "momentum_bar",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_ema50_slope",
-     "op": "<",
-     "v": -0.2235
-    },
-    {
-     "f": "rel_dist_ema50",
-     "op": "<",
-     "v": 0.9503
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hf90e9d1c7c"
-  }
- },
- {
-  "hyp_id": "Ha9d71b4c81",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H4ef0d5d611",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H955e90e831",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H528ce1ddc0",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H79688d71e1",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H545efa53d7",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "Hada7bb2400",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "Hd0557c0e40",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "Ha046cb5c9a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "H38fd204975",
-  "priority": 45.0,
-  "spec": {
-   "setup": "ma_cross",
-   "direction": -1,
-   "conditions": [
-    {
-     "f": "rel_mom6",
-     "op": ">=",
-     "v": 2.0698
-    },
-    {
-     "f": "room_fwd_htf",
-     "op": "between",
-     "v": [
-      0.7321,
-      1.8477
-     ]
-    }
-   ],
-   "exit": "partial_1r_trail",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'partial_1r_trail'.",
-   "parent": "Hbd5bf9184b"
-  }
- },
- {
-  "hyp_id": "Hfb8fa0c87a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "target_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_1r'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "H3228950c71",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "target_3r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'target_3r'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "Hcd353d64b5",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "breakeven_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'breakeven_1r'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "H1c2201bf5a",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "stop_1.5x",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'stop_1.5x'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "Hfb515b4825",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "time_exit_12h",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'time_exit_12h'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "Hd27d8610a5",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "retest_limit",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'retest_limit'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "H0be6a9ff31",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "confirm_close",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'confirm_close'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "Hde7224d12d",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "trail_2atr",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_2atr'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
-  "hyp_id": "Hfc5a852130",
-  "priority": 45.0,
-  "spec": {
-   "setup": "failed_break",
-   "direction": 1,
-   "conditions": [
-    {
-     "f": "atr_ratio",
-     "op": ">=",
-     "v": 1.1345
-    },
-    {
-     "f": "fwd_wick",
-     "op": "between",
-     "v": [
-      0.1323,
-      0.2764
-     ]
-    }
-   ],
-   "exit": "trail_3atr_after_1r",
-   "origin": "mutation",
-   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
-   "parent": "Haa29eabbb6"
-  }
- },
- {
   "hyp_id": "Hea38b8a1f0",
   "priority": 45.0,
   "spec": {
@@ -6645,6 +2052,942 @@
    "origin": "mutation",
    "rationale": "Same entry, exit 'partial_1r_trail'.",
    "parent": "H190e11d6f9"
+  }
+ },
+ {
+  "hyp_id": "H0ebcedcc91",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "target_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_1r'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "He305ced10d",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "Hb74648ff9f",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "breakeven_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'breakeven_1r'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "H87f0a2114f",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'stop_1.5x'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "H181b573228",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "time_exit_12h",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'time_exit_12h'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "H95465b5dcd",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'retest_limit'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "He4e846bc31",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "confirm_close",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'confirm_close'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "Hf016f45aba",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "trail_2atr",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_2atr'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "H56f18d2d88",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "trail_3atr_after_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "H49599a6711",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_pos50",
+     "op": "between",
+     "v": [
+      0.6468,
+      0.9195
+     ]
+    },
+    {
+     "f": "stop_atr",
+     "op": "between",
+     "v": [
+      1.5502,
+      2.2249
+     ]
+    }
+   ],
+   "exit": "partial_1r_trail",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'partial_1r_trail'.",
+   "parent": "H6b52833cd6"
+  }
+ },
+ {
+  "hyp_id": "Hf33684c86e",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "target_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_1r'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "H37215a4f5b",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "Hd382e2a1c7",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "breakeven_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'breakeven_1r'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "H383bd0765e",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'stop_1.5x'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "He83e5b8304",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "time_exit_12h",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'time_exit_12h'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "H2b79bad0a4",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'retest_limit'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "He9936a980d",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "confirm_close",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'confirm_close'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "Hbfe28a8db6",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "trail_2atr",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_2atr'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "H8d3ba3de8b",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "trail_3atr_after_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "Hec423e78e7",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_mom6",
+     "op": ">=",
+     "v": 2.0698
+    },
+    {
+     "f": "room_fwd_htf",
+     "op": "between",
+     "v": [
+      0.7321,
+      1.8477
+     ]
+    }
+   ],
+   "exit": "partial_1r_trail",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'partial_1r_trail'.",
+   "parent": "Ha14ce4ba1e"
+  }
+ },
+ {
+  "hyp_id": "Hc97706e8ae",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "target_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_1r'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H302c8517ae",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H3d39e32c73",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "breakeven_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'breakeven_1r'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H4766fd1599",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'stop_1.5x'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H2cbf93516f",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "time_exit_12h",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'time_exit_12h'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H2153042bcd",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'retest_limit'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H9dc314c154",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "confirm_close",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'confirm_close'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "Hed625d98ef",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "trail_2atr",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_2atr'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "H0fb5e57415",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "trail_3atr_after_1r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'trail_3atr_after_1r'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "Hdf07d2b0c8",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_dist_ema20",
+     "op": "between",
+     "v": [
+      1.0434,
+      1.8235
+     ]
+    },
+    {
+     "f": "adx",
+     "op": "<",
+     "v": 19.0408
+    }
+   ],
+   "exit": "partial_1r_trail",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'partial_1r_trail'.",
+   "parent": "H0f50c7c74e"
+  }
+ },
+ {
+  "hyp_id": "Heb62d1cdf7",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_ema50_slope",
+     "op": "<",
+     "v": -0.2235
+    },
+    {
+     "f": "regime_trend",
+     "op": "==",
+     "v": "neutral"
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "mutation",
+   "rationale": "Does the condition generalise across all setups?",
+   "parent": "Hc8fb9443f5"
+  }
+ },
+ {
+  "hyp_id": "H1275b452c1",
+  "priority": 45.0,
+  "spec": {
+   "setup": "momentum_bar",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_ema50_slope",
+     "op": "<",
+     "v": -0.2235
+    },
+    {
+     "f": "regime_trend",
+     "op": "==",
+     "v": "neutral"
+    }
+   ],
+   "exit": "stop_1.5x",
+   "origin": "contradiction",
+   "rationale": "Directional asymmetry probe: same condition, other side.",
+   "parent": "Hc8fb9443f5"
+  }
+ },
+ {
+  "hyp_id": "Hdbd11f082e",
+  "priority": 45.0,
+  "spec": {
+   "setup": "*",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_ema50_slope",
+     "op": "<",
+     "v": -0.2235
+    },
+    {
+     "f": "rel_dist_ema50",
+     "op": "<",
+     "v": 0.9503
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "mutation",
+   "rationale": "Does the condition generalise across all setups?",
+   "parent": "He958909165"
+  }
+ },
+ {
+  "hyp_id": "H8c05026f55",
+  "priority": 45.0,
+  "spec": {
+   "setup": "momentum_bar",
+   "direction": 1,
+   "conditions": [
+    {
+     "f": "rel_ema50_slope",
+     "op": "<",
+     "v": -0.2235
+    },
+    {
+     "f": "rel_dist_ema50",
+     "op": "<",
+     "v": 0.9503
+    }
+   ],
+   "exit": "retest_limit",
+   "origin": "contradiction",
+   "rationale": "Directional asymmetry probe: same condition, other side.",
+   "parent": "He958909165"
   }
  },
  {

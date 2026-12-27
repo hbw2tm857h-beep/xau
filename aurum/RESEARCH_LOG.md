@@ -4,6 +4,28 @@ Newest first. Written automatically by `python -m aurum cycle`.
 
 
 
+## Cycle 2026-12-27 10:51 UTC
+
+- Data extended from 2026-12-18 21:00 to 2026-12-24 17:00 (+43 reconstructed trades).
+- +300 hypotheses tested (total 4,542; trials counted 4,850,846).
+- **weak_holdout**: SHORT momentum_bar when rel_ema50_slope < -0.224 AND rel_dist_ema50 < 0.95 [exit: target_3r] (new)
+- **contradicted_holdout**: SHORT momentum_bar when rel_ema50_slope < -0.224 AND regime_trend == neutral [exit: stop_1.5x] (new)
+- **contradicted_holdout**: SHORT momentum_bar when rel_ema50_slope < -0.224 AND rel_dist_ema50 < 0.95 [exit: retest_limit] (new)
+- Reality Check (studentised) p = 0.400; best: SHORT range_breakout when er10 >= 0.52 AND rel_mtf_votes >= 1.0 [exit: trail_3atr_after_1r]; Romano-Wolf survivors: 0.
+- Forward: LONG any setup when ml_sel == True [exit: trail_3atr_after_1r] -> n=25, avg R -0.321, accumulating (25/30 trades)
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=7, avg R -0.428, accumulating (7/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_2atr] -> n=39, avg R -0.425, forward_failed
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=7, avg R -0.141, accumulating (7/30 trades)
+- Forward: LONG any setup when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: trail_3atr_after_1r] -> n=39, avg R -0.286, forward_failed
+- Forward: LONG breakout when rel_ema20_slope in [0.141, 0.466) AND dist_round50 < 2.385 [exit: partial_1r_trail] -> n=7, avg R -0.302, accumulating (7/30 trades)
+
+Next in the queue:
+- LONG failed_break when atr_ratio >= 1.135 AND fwd_wick in [0.132, 0.276) [exit: partial_1r_trail]
+- LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND room_fwd_htf in [0.938, 2.501) [exit: target_1r]
+- LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND room_fwd_htf in [0.938, 2.501) [exit: target_3r]
+- LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND room_fwd_htf in [0.938, 2.501) [exit: breakeven_1r]
+- LONG session_breakout when rel_dist_ema20 in [1.043, 1.823) AND room_fwd_htf in [0.938, 2.501) [exit: stop_1.5x]
+
 ## Cycle 2026-12-20 10:09 UTC
 
 - Data extended from 2026-12-11 21:00 to 2026-12-18 21:00 (+62 reconstructed trades).

@@ -1287,5 +1287,32 @@
   "status_at_freeze": "validated",
   "frozen_at": "2026-12-18 22:00:00",
   "frozen_on": "2026-12-20"
+ },
+ {
+  "hyp_id": "Hc10f533865",
+  "spec": {
+   "setup": "momentum_bar",
+   "direction": -1,
+   "conditions": [
+    {
+     "f": "rel_ema50_slope",
+     "op": "<",
+     "v": -0.2235
+    },
+    {
+     "f": "rel_dist_ema50",
+     "op": "<",
+     "v": 0.9503
+    }
+   ],
+   "exit": "target_3r",
+   "origin": "mutation",
+   "rationale": "Same entry, exit 'target_3r'.",
+   "parent": "Hf90e9d1c7c"
+  },
+  "definition": "SHORT momentum_bar when rel_ema50_slope < -0.224 AND rel_dist_ema50 < 0.95 [exit: target_3r]",
+  "status_at_freeze": "weak_holdout",
+  "frozen_at": "2026-12-24 18:00:00",
+  "frozen_on": "2026-12-27"
  }
 ]
