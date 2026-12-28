@@ -6688,5 +6688,26 @@
     "r": 0.374,
     "sig_time": "2026-12-25T08:45:00+00:00",
     "strategy": "srsmc_m15_m4"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": 1,
+      "h4": -1,
+      "h4_structure": 0,
+      "tf_conflict": true
+    },
+    "dir": -1,
+    "entry": 3635.04,
+    "entry_time": "2026-12-28T00:00:00+00:00",
+    "exit": 3640.95,
+    "exit_time": "2026-12-28T02:00:00+00:00",
+    "grade": null,
+    "how": "ib_stop",
+    "peak": 3615.83,
+    "r": -1.059,
+    "risk": 5.91,
+    "sig_time": "2026-12-25T22:00:00+00:00",
+    "strategy": "inside_day"
   }
 ]
