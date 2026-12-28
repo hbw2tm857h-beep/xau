@@ -6902,5 +6902,65 @@
     "sig_time": "2026-12-28T14:30:00+00:00",
     "strategy": "us_gap_fill",
     "symbol": "QQQ"
+  },
+  {
+    "dir": 1,
+    "entry": 3590.95,
+    "entry_time": "2026-12-28T14:30:00+00:00",
+    "exit": 3593.35,
+    "exit_time": "2026-12-28T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.235,
+    "sig_time": "2026-12-28T14:30:00+00:00",
+    "strategy": "ict_2022"
+  },
+  {
+    "dir": 1,
+    "entry": 3590.77,
+    "entry_time": "2026-12-28T15:10:00+00:00",
+    "exit": 3585.16,
+    "exit_time": "2026-12-28T16:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.797,
+    "sig_time": "2026-12-28T15:10:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": 1,
+    "entry": 3590.95,
+    "entry_time": "2026-12-28T14:30:00+00:00",
+    "exit": 3593.35,
+    "exit_time": "2026-12-28T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.235,
+    "sig_time": "2026-12-28T14:30:00+00:00",
+    "strategy": "ict_unicorn"
+  },
+  {
+    "dir": 1,
+    "entry": 3590.77,
+    "entry_time": "2026-12-28T15:10:00+00:00",
+    "exit": 3585.16,
+    "exit_time": "2026-12-28T16:40:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.797,
+    "sig_time": "2026-12-28T15:10:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 3588.73,
+    "entry_time": "2026-12-28T18:30:00+00:00",
+    "exit": 3584.93,
+    "exit_time": "2026-12-28T18:50:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.092,
+    "sig_time": "2026-12-28T18:30:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
