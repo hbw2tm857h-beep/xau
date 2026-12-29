@@ -12,6 +12,7 @@
 //   /glossary  a trading term explained
 //   /alerts    choose which markets ping you (Gold, Crypto, US indices)
 //   /help      what the bot does
+//   /sentinel  public page: inside the Sentinel's mind (bot/src/sentinel.html)
 //   /aurum     staff only: Aurum's research views (aurum/store/discord.json), with a menu
 //
 // Data comes from the public repo's state.json, journal.json and nursery.json,
@@ -247,6 +248,7 @@ async function admin(req, env) {
 export { Brain } from "./brain.js";
 import { goldQuote } from "./brain.js";
 import DESK_PAGE from "./desk.html";
+import SENTINEL_PAGE from "./sentinel.html";
 import DESK_CHART from "./desk/chart.js";
 import DESK_INDICATORS from "./desk/indicators.js";
 
@@ -258,6 +260,11 @@ export default {
     const path = new URL(req.url).pathname;
     if (path === "/desk" || path === "/desk/") {
       return new Response(DESK_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache",
+        "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
+    }
+    // Inside the Sentinel's mind: public, like the record it reads from GitHub.
+    if (path === "/sentinel" || path === "/sentinel/") {
+      return new Response(SENTINEL_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache",
         "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer" } });
     }
     // live bid and ask for the desk's chart, every few seconds while the page is open

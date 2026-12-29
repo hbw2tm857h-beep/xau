@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Sentinel · Aurum</title>
+<meta name="description" content="Inside the Sentinel's mind: every turn it has seen on gold, the gates each one met, and what price did next.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@600&display=swap" rel="stylesheet">
+<style>
+  /* A view of the Sentinel's mind. What it senses comes in on the left (gold's
+     price line, every turn on it), runs through the layers it thinks in (the
+     posted rule's gates), and what it concluded leaves on the right. Every
+     mark is a dot or a fibre of light on a deep ground; motion is the record
+     being replayed, never decoration. */
+  :root {
+    --ground: #050816;
+    --ink: #e7e8f0;
+    --soft: #c4c7d6;
+    --muted: #8f94ab;
+    --faint: #565b75;
+    --line: rgba(255, 255, 255, .09);
+    --win: #9fd8b8;
+    --loss: #e69aa3;
+    --card: #0a0f23;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ground); color-scheme: dark; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink); overflow-x: hidden;
+    font: 400 15px/1.55 "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  .top {
+    display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 520px) 1fr; gap: 40px; align-items: end;
+    max-width: 1600px; margin: 0 auto; padding: 48px 40px 8px;
+  }
+  h1 { font: 600 clamp(32px, 3.3vw, 46px)/1.05 "IBM Plex Serif", Georgia, serif; letter-spacing: -.01em; margin: 0 0 10px; text-wrap: balance; }
+  .sub { margin: 0; font-size: 17px; color: var(--soft); }
+  h2 { font: 600 15px/1.3 "IBM Plex Serif", Georgia, serif; margin: 0 0 8px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .about p { margin: 0 0 8px; font-size: 14px; color: var(--soft); }
+  .about strong { color: var(--ink); font-weight: 600; }
+  .clock { justify-self: end; text-align: right; font-size: 13px; color: var(--muted); }
+  .clock b { display: block; color: var(--ink); font-weight: 500; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .clock .row { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+  .pill {
+    border: 1px solid rgba(255,255,255,.22); background: none; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+    min-height: 36px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
+  }
+  .pill:hover { border-color: rgba(255,255,255,.55); }
+  .pill svg { width: 10px; height: 10px; fill: currentColor; }
+  .live { display: inline-flex; align-items: center; gap: 7px; }
+  .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--win); }
+  @media (prefers-reduced-motion: no-preference) { .live i { animation: beat 2.4s ease-in-out infinite; } @keyframes beat { 50% { opacity: .3; } } }
+
+  .stage { position: relative; max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: 1fr 300px; gap: 0 32px; padding: 0 40px 0 0; }
+  .mind { position: relative; min-width: 0; }
+  .mind canvas { display: block; width: 100%; touch-action: pan-y; cursor: default; outline: none; }
+  .mind canvas.point { cursor: pointer; }
+  .mind canvas:focus-visible { outline: 2px solid #c9b9f0; outline-offset: -2px; }
+  .said { padding: 28px 0 40px; display: flex; flex-direction: column; gap: 14px; }
+  .said > p { margin: 0 0 6px; font-size: 14px; color: var(--soft); }
+  .out { border: 1px solid rgba(255,255,255,.13); border-radius: 8px; padding: 14px 16px; background: rgba(10,15,35,.6); transition: border-color .4s, box-shadow .4s; }
+  .out.flash { border-color: rgba(255,255,255,.6); box-shadow: 0 0 0 4px rgba(255,255,255,.05); }
+  .out h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; }
+  .out .note { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+  .out .big { font: 600 26px/1.1 "IBM Plex Serif", Georgia, serif; font-variant-numeric: tabular-nums; }
+  .out .row { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; font-size: 13px; color: var(--soft); }
+  .out canvas { display: block; width: 100%; height: 44px; margin-top: 8px; }
+  .pos { color: var(--win); } .neg { color: var(--loss); }
+  .foot { color: var(--faint); font-size: 12px; margin: 4px 0 0; }
+
+  .card {
+    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 6;
+    width: min(440px, calc(100vw - 32px)); max-height: min(46vh, 420px); overflow: auto;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    background: var(--card); border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 16px 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); transition: opacity .2s, transform .2s; font-size: 13.5px;
+  }
+  .card.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .card .k { display: flex; align-items: center; gap: 8px; margin: 0 36px 2px 0; }
+  .card .k i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .card h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .card .meta { margin: 0 0 12px; color: var(--muted); }
+  .seg { display: flex; gap: 4px; margin: 4px 0 6px; }
+  .seg span { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.13); }
+  .seg span.on { background: currentColor; }
+  .seg span.part { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .card .row { display: flex; justify-content: space-between; gap: 12px; color: var(--soft); }
+  .card .more { all: unset; cursor: pointer; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; display: inline-flex; gap: 6px; margin-top: 12px; padding: 6px 0; }
+  .card .more:focus-visible { outline: 2px solid #c9b9f0; outline-offset: 2px; }
+  .card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+  .card dt { color: var(--muted); } .card dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .card ol { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .card li button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .card li button:hover, .card li button:focus-visible { color: #fff; }
+  .card li small { color: var(--muted); }
+  .card .x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 22px; line-height: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .msg { color: var(--muted); padding: 120px 40px; }
+
+  @media (max-width: 1000px) {
+    .top { grid-template-columns: 1fr; gap: 18px; padding: 32px 16px 0; }
+    .clock { justify-self: start; text-align: left; }
+    .clock .row { justify-content: flex-start; }
+    .stage { grid-template-columns: 1fr; padding: 0 16px 140px; }
+    .said { padding-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Inside the Sentinel's mind</h1>
+    <p class="sub">Every turn it has seen on gold, and how it decided</p>
+  </div>
+  <div class="about">
+    <h2>About the view</h2>
+    <p>The Sentinel reads gold every minute. Each fibre is one 15-minute turn it saw, starting at its moment on the price line. It runs through the layers the posted rule thinks in. <strong>Most turns fall out at a grey seat. One passed all four gates.</strong></p>
+    <p>Select a node to come closer, then select it again to open it. Swipe or use the arrow keys to step from node to node.</p>
+  </div>
+  <div class="clock" aria-live="off">
+    <span id="clocklabel">Loading the record</span>
+    <b id="clock">–</b>
+    <div class="row">
+      <span class="live" id="live" hidden><i aria-hidden="true"></i><span id="liveprice"></span></span>
+      <button class="pill" id="play" type="button"><svg viewBox="0 0 10 10" aria-hidden="true"><path id="playicon" d="M1 0h3v10H1zM6 0h3v10H6z"/></svg><span id="playtext">Pause</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="mind" id="mind" aria-label="The Sentinel's mind">
+    <p class="msg" id="msg">Loading the record…</p>
+  </section>
+  <aside class="said" id="said" aria-label="What it concluded">
+    <h2>What it concluded</h2>
+    <p id="summary">–</p>
+    <div class="out" id="o-v1"></div>
+    <div class="out" id="o-v5"></div>
+    <div class="out" id="o-gap"></div>
+    <p class="foot" id="foot">Unproven: nothing here changes the alerts.</p>
+  </aside>
+</main>
+
+<div class="sr" id="nodelist" aria-label="Nodes"></div>
+<div class="card" id="card" role="dialog" aria-modal="false" aria-labelledby="cardtitle"></div>
+
+<script>
+(() => {
+  const RAW = "https://raw.githubusercontent.com/hbw2tm857h-beep/xau/main/data/sentinel/";
+  const $ = (id) => document.getElementById(id);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (x) => 1 - Math.pow(1 - x, 3);
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  const SESSIONS = { asia: "Asia", london: "London", new_york: "New York", late: "Late" };
+  const VARIANTS = { v1_pullback: "Posted rule", v2_pullback_choch: "CHoCH only", v3_retest: "Retests only", v4_hourly_agrees: "Hourly agrees", v5_no_level: "Control" };
+  // The gate each skip reason fails at; bot/src/reads.js checks them in this order.
+  const FAIL = { "against the trend": 2, "no level touched from the trade's side": 3, "stop too near or too far": 4, "under 1.5R of room": 5 };
+  const bucket = (m) => m < 1 ? "u1" : m < 2 ? "b12" : m < 4 ? "b24" : "o4";
+  // The layers the posted rule thinks in. of() names the node a turn passes
+  // through, or null once it has fallen out at an earlier gate.
+  const TIERS = [
+    { name: "Session", sub: "when it turned", cats: SESSIONS, of: (o) => o.session },
+    { name: "Turn", sub: "15-minute chart", cats: { turn: "Close past 3 candles", BOS: "Break of structure", CHoCH: "Change of character" }, of: (o) => o.turn },
+    { name: "Gate 1", sub: "trend agrees", cats: { pass: "Agrees", drop: "Against the trend" }, of: (o) => o.fail === 2 ? "drop" : "pass" },
+    { name: "Gate 2", sub: "at a level", cats: { channel: "Channel", fvg: "Fair value gap", day: "Day high or low", structure: "Structure", drop: "No level" }, of: (o) => o.fail < 3 ? null : o.fail === 3 ? "drop" : o.level_kind },
+    { name: "Gate 3", sub: "stop fits", cats: { pass: "Fits", drop: "Too near or too far" }, of: (o) => o.fail < 4 ? null : o.fail === 4 ? "drop" : "pass" },
+    { name: "Gate 4", sub: "room to run", cats: { pass: "Room", drop: "Under 1.5R" }, of: (o) => o.fail < 5 ? null : o.fail === 5 ? "drop" : "pass" },
+    { name: "Read", sub: "in #aurum", cats: { read: "Read" }, of: (o) => o.fail === 6 ? "read" : null },
+    { name: "Next 24 hours", sub: "best move its way", cats: { u1: "Under 1 ATR", b12: "1 to 2 ATR", b24: "2 to 4 ATR", o4: "4 ATR or more" }, of: (o) => bucket(o.mfe["24h"]) },
+  ];
+  const READ = 6, OUT = 7;
+  // Phones label nodes with these shorter names.
+  const SHORT = { asia: "Asia", london: "London", new_york: "NY", late: "Late", turn: "Close", BOS: "BOS", CHoCH: "CHoCH",
+    channel: "Channel", fvg: "FVG", day: "Day", structure: "Struct", pass: "Pass", drop: "Out", read: "Read",
+    u1: "<1", b12: "1–2", b24: "2–4", o4: "4+" };
+  // Wide screens: names beside the nodes, short enough not to reach the next layer.
+  const MID = { new_york: "New York", turn: "3-candle", BOS: "BOS", CHoCH: "CHoCH", day: "Day high/low", structure: "Structure", pass: "Passed", drop: "Out", fvg: "FVG" };
+  // Colour along the flow, as on the reference poster: rose where it senses,
+  // violet where it weighs, blue where it decides, pale where the world answers.
+  const RAMP = [[0, [231, 160, 166]], [.3, [210, 127, 165]], [.55, [164, 120, 201]], [.8, [124, 134, 217]], [1, [158, 199, 214]]];
+  const ramp = (t) => { t = clamp(t, 0, 1); for (let i = 1; i < RAMP.length; i++) if (t <= RAMP[i][0]) { const [a, ca] = RAMP[i - 1], [b, cb] = RAMP[i], f = (t - a) / (b - a); return ca.map((c, j) => Math.round(lerp(c, cb[j], f))); } return RAMP[RAMP.length - 1][1]; };
+  const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const GREY = [96, 102, 132];
+
+  const fmtDay = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const fmtTime = (s) => `${fmtDay(s)} ${new Date(s).toISOString().slice(11, 16)} UTC`;
+  const px = (x) => "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sgn = (x, d = 2) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d);
+  const median = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let obs = [], reads = [], cross = [], nodes = [], flat = [];
+  let bdpr = 1, cv, ctx, base, baseCtx, W = 0, H = 0, dpr = 1, vertical = false, geo = null;
+  let hover = null, focus = null, opened = false, traced = null, cam = { s: 1, x: 0, y: 0 }, camTo = { s: 1, x: 0, y: 0 };
+  let pulses = [], rings = [], dust = [], playing = !calm, replayIdx = 0, replayClock = 0, lastT = 0, pauseUntil = 0;
+  const pointer = { x: -1e4, y: -1e4, vx: 0, vy: 0, t: 0 };
+
+  async function jsonl(name) {
+    const r = await fetch(RAW + name + "?t=" + Math.floor(Date.now() / 300000), { cache: "no-store" });
+    if (!r.ok) throw new Error(name + " " + r.status);
+    return (await r.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  }
+
+  async function load() {
+    try {
+      const [o, r, c] = await Promise.all([jsonl("observations.jsonl"), jsonl("reads.jsonl"), jsonl("crossings.jsonl")]);
+      const byObs = {};
+      for (const x of r) (byObs[x.obs] ||= []).push(x);
+      obs = o.filter((x) => x.mfe && x.mfe["24h"] != null).map((x) => ({
+        ...x, ms: Date.parse(x.t), fail: x.skip == null ? 6 : (FAIL[x.skip] ?? 2), reads: byObs[x.id] || [],
+      })).sort((a, b) => a.ms - b.ms);
+      reads = r.filter((x) => x.closed); cross = c.map((x) => ({ ms: Date.parse(x.t), price: x.price, kind: x.level_kind }));
+      if (!obs.length) throw new Error("empty");
+      said();
+      setup();
+    } catch (e) {
+      $("msg").textContent = "The record could not be loaded. Try again in a minute.";
+      $("clocklabel").textContent = "Not connected";
+    }
+  }
+
+  // ---- what it concluded (the right-hand panels)
+  function said() {
+    const st = (v) => { const rs = reads.filter((r) => r.variant === v); const tot = rs.reduce((s, r) => s + r.R, 0); return { n: rs.length, won: rs.filter((r) => r.R > 0).length, tot, rs }; };
+    const v1 = st("v1_pullback"), v5 = st("v5_no_level"), passed = obs.filter((o) => o.fail === 6).length;
+    const cls = (x) => x > 0 ? "pos" : x < 0 ? "neg" : "";
+    $("summary").textContent = `${obs.length} turns seen since 3 Dec. ${passed} passed all four gates. The control, which skips the level gate, has taken ${v5.n} and is ${sgn(v5.tot)}R.`;
+    $("o-v1").innerHTML = `<h3>Posted rule</h3><p class="note">All four gates, posted as a read</p>
+      <div class="row"><span class="big ${cls(v1.tot)}">${v1.n ? sgn(v1.tot) + "R" : "–"}</span><span>${v1.n} read${v1.n === 1 ? "" : "s"}, ${v1.won} won</span></div>
+      <p class="note" style="margin:8px 0 0">Judged at 50 reads, ${Math.max(0, 50 - v1.n)} to go.</p>`;
+    $("o-v5").innerHTML = `<h3>Control</h3><p class="note">Any turn with the trend, no level</p>
+      <div class="row"><span class="big ${cls(v5.tot)}">${sgn(v5.tot)}R</span><span>${v5.n} reads, ${v5.won} won</span></div><canvas id="spark" aria-hidden="true"></canvas>`;
+    const fell = obs.filter((o) => o.fail < 6), at = (f) => median(obs.filter(f).map((o) => o.mfe["24h"])) ?? 0, ag = (f) => median(obs.filter(f).map((o) => o.mae["24h"])) ?? 0;
+    $("o-gap").innerHTML = `<h3>What the gates left behind</h3><p class="note">Typical move in the 24 hours after a turn</p>
+      <div class="row"><span>Fell at a gate</span><span>${at((o) => o.fail < 6).toFixed(1)} ATR its way, ${ag((o) => o.fail < 6).toFixed(1)} against</span></div>
+      <div class="row"><span>Passed gate 1</span><span>${at((o) => o.fail > 2).toFixed(1)} ATR its way, ${ag((o) => o.fail > 2).toFixed(1)} against</span></div>
+      <p class="note" style="margin:8px 0 0">${fell.length} of ${obs.length} turns fell out.</p>`;
+    $("foot").textContent = "Unproven: nothing here changes the alerts. Prices are spot gold sampled once a minute, so a wick inside a minute can be missed. Each read pays $0.35 of cost.";
+    spark(v5.rs);
+  }
+  function spark(rs) {
+    const c = $("spark"); if (!c) return;
+    const w = c.clientWidth, h = 44, d = Math.min(devicePixelRatio || 1, 2);
+    c.width = w * d; c.height = h * d; const g = c.getContext("2d"); g.scale(d, d);
+    let s = 0; const pts = [0, ...rs.sort((a, b) => Date.parse(a.closed) - Date.parse(b.closed)).map((r) => (s += r.R))];
+    const lo = Math.min(...pts), hi = Math.max(...pts), y = (v) => h - 4 - (v - lo) / ((hi - lo) || 1) * (h - 8);
+    g.fillStyle = "rgba(255,255,255,.18)"; for (let x = 0; x < w; x += 4) g.fillRect(x, y(0), 1.2, 1.2);
+    for (let i = 0; i < pts.length; i++) {
+      const x = i / (pts.length - 1) * (w - 4) + 2;
+      g.fillStyle = rgb(ramp(.4 + .6 * i / pts.length), .95); g.beginPath(); g.arc(x, y(pts[i]), 1.7, 0, 7); g.fill();
+    }
+  }
+
+  // ---- geometry. Laid out in flow space (u along the flow, v across it), then
+  // mapped to the screen: left to right on wide screens, top to bottom on phones.
+  function setup() {
+    const host = $("mind");
+    if (!cv) {
+      host.innerHTML = "";
+      cv = document.createElement("canvas"); cv.tabIndex = 0;
+      cv.setAttribute("role", "application");
+      cv.setAttribute("aria-label", "The Sentinel's mind. Arrow keys step between nodes, Enter comes closer and opens, Escape steps back.");
+      host.appendChild(cv); ctx = cv.getContext("2d");
+      base = document.createElement("canvas"); baseCtx = base.getContext("2d");
+      bind();
+    }
+    W = host.clientWidth; vertical = W < 760;
+    H = vertical ? 1500 : clamp(Math.round(W * .42), 500, 620);
+    dpr = Math.min(devicePixelRatio || 1, vertical ? 3 : 2);
+    // the still layer is drawn sharper than the screen, so it stays crisp when you come closer
+    bdpr = calm ? dpr : Math.min(dpr * 1.7, 3.4);
+    cv.width = W * dpr; cv.height = H * dpr; base.width = W * bdpr; base.height = H * bdpr;
+    cv.style.height = H + "px";
+    layout();
+    paintBase();
+    dust = Array.from({ length: vertical ? 140 : 240 }, () => ({ x: rand() * W, y: rand() * H, z: .3 + rand() * .7, ox: 0, oy: 0 }));
+    nodeList();
+    if (focus) zoomTo(focus);
+    if (!loop.on) { loop.on = true; requestAnimationFrame(loop); }
+  }
+
+  function layout() {
+    const N = obs.length;
+    // flow extents
+    const U = vertical ? H : W, V = vertical ? W : H;
+    const inSpan = vertical ? [24, 200] : [0, Math.min(340, W * .25)];
+    const u0 = inSpan[1] + (vertical ? 80 : 90), u1 = U - (vertical ? 80 : 120);
+    const us = TIERS.map((_, i) => lerp(u0, u1, i / (TIERS.length - 1)));
+    const vMid = V / 2 + (vertical ? 0 : 10), vPad = vertical ? 34 : 60;
+    const P = vertical ? (u, v) => [v, u] : (u, v) => [u, v];
+
+    // nodes: radius from the turns through them; seats for turns that fell out sit apart
+    nodes = TIERS.map((T, ti) => {
+      const list = Object.keys(T.cats).map((c) => ({ ti, c, label: T.cats[c], drop: c === "drop", ids: [] }));
+      for (const o of obs) { const c = T.of(o); if (c != null) list.find((n) => n.c === c).ids.push(o); }
+      const live = list.filter((n) => n.ids.length || (ti === READ));
+      const maxR = vertical ? 15 : 22;
+      for (const n of live) n.r = clamp(3.5 + Math.sqrt(n.ids.length) * (vertical ? .78 : 1.05), 4, maxR);
+      const gap = vertical ? 22 : 30;
+      const span = live.reduce((s, n) => s + n.r * 2, 0) + gap * (live.length - 1) + (live.some((n) => n.drop) ? gap : 0);
+      let v = vMid - Math.min(span, V - vPad * 2) / 2;
+      const squeeze = span > V - vPad * 2 ? (V - vPad * 2) / span : 1;
+      for (const n of live) {
+        if (n.drop) v += gap * squeeze;
+        n.u = us[ti]; n.v = v + n.r * squeeze; v += (n.r * 2 + gap) * squeeze;
+        [n.x, n.y] = P(n.u, n.v);
+        n.col = n.drop ? GREY : ti === READ ? [255, 255, 255] : ramp(ti / OUT);
+        n.rings = n.ids.length ? clamp(Math.ceil(Math.log2(n.ids.length + 1) / 1.6), 1, 4) : 0;
+      }
+      return live;
+    });
+    flat = nodes.flat();
+
+    // what it senses: gold's price line across the month, from every turn and crossing
+    const t0 = obs[0].ms, t1 = obs[obs.length - 1].ms;
+    const prices = [...obs.map((o) => ({ ms: o.ms, p: o.price })), ...cross.map((c) => ({ ms: c.ms, p: c.price }))].sort((a, b) => a.ms - b.ms);
+    const lo = Math.min(...prices.map((p) => p.p)), hi = Math.max(...prices.map((p) => p.p));
+    const band = vertical ? [W * .08, W * .92] : [V * .34, V * .74];
+    // the price line runs along time; time is u on wide screens, v on phones
+    const tAxis = (ms) => vertical ? lerp(16, W - 16, (ms - t0) / (t1 - t0 || 1)) : lerp(inSpan[0] + 24, inSpan[1] - 20, (ms - t0) / (t1 - t0 || 1));
+    const pAxis = (p) => vertical ? lerp(inSpan[1] - 10, inSpan[0] + 40, (p - lo) / (hi - lo || 1)) : lerp(band[1], band[0], (p - lo) / (hi - lo || 1));
+    const at = (ms, p) => vertical ? [tAxis(ms), pAxis(p)] : [tAxis(ms), pAxis(p)];
+    const line = prices.map((p) => at(p.ms, p.p));
+    const crossDots = cross.map((c) => ({ xy: at(c.ms, c.price), kind: c.kind }));
+
+    // order fibres inside each node by where they came from, so bundles stay untangled
+    const fib = new Map();
+    for (const o of obs) fib.set(o, { start: at(o.ms, o.price), pts: [] });
+    let prev = (o) => { const s = fib.get(o).start; return vertical ? s[0] : s[1]; };
+    for (let ti = 0; ti < TIERS.length; ti++) {
+      for (const n of nodes[ti]) {
+        n.ids.sort((a, b) => prev(a) - prev(b) || a.ms - b.ms);
+        const spread = n.r * (n.drop ? 1.1 : 1.5), k = n.ids.length;
+        n.ids.forEach((o, i) => { const off = k > 1 ? (i / (k - 1) - .5) * spread : 0; fib.get(o).pts[ti] = P(n.u, n.v + off); fib.get(o).v = n.v + off; });
+      }
+      const snap = new Map(obs.map((o) => [o, fib.get(o).v]));
+      prev = (o) => snap.get(o);
+    }
+    for (const o of obs) {
+      const f = fib.get(o);
+      const pts = [f.start, ...f.pts.filter(Boolean)];
+      const cut = Math.min(o.fail, READ) + 1;            // index of the last gate it reached, in pts
+      const gates = f.pts.map((p, i) => p ? i : -1).filter((i) => i >= 0);
+      const lastGateIdx = 1 + gates.indexOf(Math.min(o.fail, READ));
+      o.path = pts; o.alive = lastGateIdx; o.samples = sample(pts);
+      void cut;
+    }
+    const brain = nodes.slice(0, READ + 1).flat();
+    const bu = [us[0] - 50, us[READ] + 50], bv = [Math.min(...brain.map((n) => n.v - n.r)) - 36, Math.max(...brain.map((n) => n.v + n.r)) + 36];
+    geo = { us, P, line, crossDots, inSpan, band, bu, bv, t0, t1, tAxis, U, V };
+  }
+
+  // a fibre through its points, as smooth curves that leave and enter each node along the flow
+  function curve(g, pts, from = 0, to = pts.length - 1) {
+    g.moveTo(pts[from][0], pts[from][1]);
+    for (let i = from + 1; i <= to; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      if (vertical) { const m = (ay + by) / 2; g.bezierCurveTo(ax, m, bx, m, bx, by); }
+      else { const m = (ax + bx) / 2; g.bezierCurveTo(m, ay, m, by, bx, by); }
+    }
+  }
+  function sample(pts) {
+    const out = [];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+      const m = vertical ? (ay + by) / 2 : (ax + bx) / 2;
+      const c1 = vertical ? [ax, m] : [m, ay], c2 = vertical ? [bx, m] : [m, by];
+      const steps = 22;
+      for (let s = i === 1 ? 0 : 1; s <= steps; s++) {
+        const t = s / steps, q = 1 - t;
+        out.push([q * q * q * ax + 3 * q * q * t * c1[0] + 3 * q * t * t * c2[0] + t * t * t * bx,
+                  q * q * q * ay + 3 * q * q * t * c1[1] + 3 * q * t * t * c2[1] + t * t * t * by, i]);
+      }
+    }
+    return out;
+  }
+
+  // text with a halo of the ground behind it, so labels read over the fibres
+  function say(g, text, x, y, fill) {
+    g.save(); g.lineJoin = "round"; g.lineWidth = 4; g.strokeStyle = "rgba(5,8,22,.92)"; g.strokeText(text, x, y);
+    g.fillStyle = fill; g.fillText(text, x, y); g.restore();
+  }
+
+  // ---- the still layer: price line, fibres, the boundary of the mind, labels
+  function paintBase() {
+    const g = baseCtx;
+    g.setTransform(bdpr, 0, 0, bdpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    paintSenses(g);
+    paintBoundary(g);
+    g.save(); g.globalCompositeOperation = "lighter";
+    const alpha = vertical ? .085 : .07;
+    for (const o of obs) {
+      const p = o.path;
+      // alive part in the flow's colour, fading from rose to blue along the way
+      const a = p[0], b = p[o.alive];
+      const grad = g.createLinearGradient(a[0], a[1], b[0], b[1]);
+      const u0 = vertical ? a[1] / H : a[0] / W, u1 = vertical ? b[1] / H : b[0] / W;
+      grad.addColorStop(0, rgb(ramp(u0), alpha)); grad.addColorStop(1, rgb(ramp(u1), alpha * 1.4));
+      g.strokeStyle = grad; g.lineWidth = o.fail === 6 ? 2.2 : 1;
+      if (o.fail === 6) g.strokeStyle = "rgba(255,255,255,.9)";
+      g.beginPath(); curve(g, p, 0, o.alive); g.stroke();
+      // after it falls out: a thin grey fibre to what price did next
+      g.strokeStyle = o.fail === 6 ? "rgba(255,255,255,.7)" : rgb(GREY, .05); g.lineWidth = o.fail === 6 ? 1.6 : .8;
+      g.beginPath(); curve(g, p, o.alive, p.length - 1); g.stroke();
+    }
+    g.restore();
+    paintLabels(g);
+  }
+
+  function paintSenses(g) {
+    const { line, crossDots, inSpan, t0, t1, tAxis } = geo;
+    // price line as dots, the way the Genesys marks are built
+    for (const c of crossDots) { g.fillStyle = "rgba(255,255,255,.13)"; g.fillRect(c.xy[0] - .5, c.xy[1] - .5, 1, 1); }
+    g.strokeStyle = rgb(ramp(0), .28); g.lineWidth = .8; g.beginPath();
+    obs.forEach((o, i) => { const [x, y] = o.path[0]; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    for (const o of obs) { const [x, y] = o.path[0]; g.fillStyle = rgb(ramp(0), .85); g.beginPath(); g.arc(x, y, 1.1, 0, 7); g.fill(); }
+    g.font = "500 13px 'IBM Plex Sans', sans-serif"; g.fillStyle = "#e7e8f0";
+    if (vertical) {
+      g.fillText("What it senses", 16, inSpan[0] + 4);
+      g.font = "12px 'IBM Plex Sans', sans-serif"; g.fillStyle = "#8f94ab";
+      g.fillText(`Gold, ${fmtDay(t0)} to ${fmtDay(t1)}`, 16, inSpan[0] + 22);
+    } else {
+      const x = inSpan[0] + 24, y = geo.band[0] - 46;
+      g.fillText("What it senses", x, y);
+      g.font = "12px 'IBM Plex Sans', sans-serif"; g.fillStyle = "#8f94ab";
+      g.fillText(`Gold, ${fmtDay(t0)} to ${fmtDay(t1)}: every turn`, x, y + 18);
+      g.fillText(`and ${cross.length} level crossings`, x, y + 34);
+      g.fillStyle = "#565b75"; g.font = "11px 'IBM Plex Sans', sans-serif";
+      g.fillText(fmtDay(t0), tAxis(t0), geo.band[1] + 26);
+      g.textAlign = "right"; g.fillText(fmtDay(t1), tAxis(t1), geo.band[1] + 26); g.textAlign = "left";
+    }
+  }
+
+  function paintBoundary(g) {
+    // the mind's edge: a dashed ellipse around the layers it thinks in
+    const { bu, bv, P } = geo;
+    const [cx, cy] = P((bu[0] + bu[1]) / 2, (bv[0] + bv[1]) / 2);
+    const [rx, ry] = vertical ? [(bv[1] - bv[0]) / 2, (bu[1] - bu[0]) / 2] : [(bu[1] - bu[0]) / 2, (bv[1] - bv[0]) / 2];
+    g.save(); g.setLineDash([2, 6]); g.strokeStyle = "rgba(255,255,255,.2)"; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx, cy, rx + (vertical ? 4 : 10), ry + 10, 0, 0, 7); g.stroke(); g.restore();
+    geo.ell = { cx, cy, rx, ry };
+  }
+
+  function paintLabels(g) {
+    const { us } = geo;
+    const topV = Math.min(...flat.map((n) => n.v - n.r - n.rings * 3.2));
+    TIERS.forEach((T, ti) => {
+      if (!nodes[ti].length) return;
+      if (vertical) {
+        const y = us[ti] - (Math.max(...nodes[ti].map((n) => n.r + n.rings * 3.2)) + 14);
+        g.textAlign = "left";
+        g.font = "500 13px 'IBM Plex Sans', sans-serif"; say(g, T.name, 16, y, "#e7e8f0");
+        const w = g.measureText(T.name).width;
+        g.font = "12px 'IBM Plex Sans', sans-serif"; say(g, T.sub, 24 + w, y, "#8f94ab");
+      } else {
+        const y = topV - 34;
+        g.textAlign = "center";
+        g.font = "500 13px 'IBM Plex Sans', sans-serif"; say(g, T.name, us[ti], y, "#e7e8f0");
+        g.font = "12px 'IBM Plex Sans', sans-serif"; say(g, T.sub, us[ti], y + 16, "#8f94ab");
+      }
+    });
+    // node names centred beneath each node, with the number of turns under them
+    g.textAlign = "center";
+    for (const n of flat) {
+      if (!n.ids.length) continue;
+      if (vertical) {   // phones: a short name centred beneath the node
+        const y = n.y + n.r + n.rings * 3.2 + 13;
+        g.textAlign = "center";
+        g.font = "500 10.5px 'IBM Plex Sans', sans-serif"; say(g, SHORT[n.c] || n.label, n.x, y, n.drop ? "#9a9fb7" : "#e2e4ee");
+        g.font = "10.5px 'IBM Plex Sans', sans-serif"; say(g, String(n.ids.length), n.x, y + 13, "#8f94ab");
+      } else {          // wide screens: the name beside the node, its count under the name
+        const x = n.x + n.r + n.rings * 3.2 + 6;
+        g.textAlign = "left";
+        g.font = "500 11px 'IBM Plex Sans', sans-serif"; say(g, n.ti === OUT ? n.label : MID[n.c] || n.label, x, n.y - 1, n.drop ? "#9a9fb7" : "#e2e4ee");
+        g.font = "11px 'IBM Plex Sans', sans-serif"; say(g, String(n.ids.length), x, n.y + 12, "#8f94ab");
+      }
+    }
+    g.textAlign = "left";
+  }
+
+  // ---- the live layer
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+    if (document.hidden) return;
+    // camera eases toward its target (a node you came closer to)
+    const k = calm ? 1 : 1 - Math.pow(.0015, dt);
+    cam.s = lerp(cam.s, camTo.s, k); cam.x = lerp(cam.x, camTo.x, k); cam.y = lerp(cam.y, camTo.y, k);
+
+    if (playing && now > pauseUntil) replay(dt, now);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H / 2); ctx.scale(cam.s, cam.s); ctx.translate(-W / 2 - cam.x, -H / 2 - cam.y);
+    drawDust(dt);
+    const lit = litSet();
+    ctx.globalAlpha = lit ? .22 : 1;
+    ctx.drawImage(base, 0, 0, W, H);
+    ctx.globalAlpha = 1;
+    if (lit) drawLit(lit);
+    drawPulses(dt, now);
+    drawNodes(now, lit);
+    drawCursor();
+    ctx.restore();
+    pointer.vx *= .9; pointer.vy *= .9;
+  }
+
+  function litSet() {
+    if (traced) return new Set([traced]);
+    const n = focus || hover;
+    return n ? new Set(n.ids) : null;
+  }
+  function drawLit(set) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (const o of set) {
+      const p = o.path;
+      ctx.strokeStyle = o.fail === 6 ? "rgba(255,255,255,.95)" : rgb(ramp(.55), set.size > 60 ? .28 : set.size > 12 ? .5 : .95);
+      ctx.lineWidth = set.size === 1 ? 2 : 1.1;
+      ctx.beginPath(); curve(ctx, p, 0, o.alive); ctx.stroke();
+      ctx.strokeStyle = rgb([200, 204, 224], set.size > 60 ? .12 : set.size > 12 ? .25 : .7);
+      ctx.lineWidth = set.size === 1 ? 1.4 : .8;
+      ctx.beginPath(); curve(ctx, p, o.alive, p.length - 1); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawNodes(now, lit) {
+    const t = now / 1000;
+    for (const n of flat) {
+      const sel = n === focus || n === hover;
+      const dim = lit && !sel && !(traced && traced.path.some(([x, y]) => Math.abs(x - n.x) < .5 && Math.abs(y - n.y) < n.r + 1));
+      const c = n.col, a = dim ? .35 : 1;
+      if (!n.ids.length) {   // an empty seat
+        ctx.strokeStyle = rgb(GREY, .6 * a); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.stroke();
+        continue;
+      }
+      // concentric rings: more rings, more turns through it (as on the BirdsEyes map)
+      const breathe = calm ? 0 : Math.sin(t * 1.3 + n.ti) * .6;
+      for (let i = n.rings; i >= 1; i--) {
+        ctx.strokeStyle = rgb(c, (n.drop ? .35 : .55) * a * (1 - i * .12));
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + i * 3.2 + breathe * (i / n.rings), 0, 7); ctx.stroke();
+      }
+      ctx.fillStyle = rgb(c, (n.drop ? .55 : .95) * a);
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.drop ? n.r * .55 : n.r * .72, 0, 7); ctx.fill();
+      if (sel) {   // the selected node's tick and name, as on the BirdsEyes map
+        const len = 14;
+        const [tx, ty] = vertical ? [n.x, n.y - n.r - n.rings * 3.2 - 6] : [n.x, n.y - n.r - n.rings * 3.2 - 6];
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, ty - len); ctx.stroke();
+        ctx.font = "600 13px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+        ctx.fillText(n.label, tx, ty - len - 6); ctx.textAlign = "left";
+      }
+    }
+    // signal rings: a pulse that arrives at a node sends a wave out from it
+    rings = rings.filter((r) => now - r.t < r.life);
+    for (const r of rings) {
+      const f = (now - r.t) / r.life;
+      ctx.strokeStyle = rgb(r.c, (1 - f) * r.a); ctx.lineWidth = r.big ? 1.6 : 1;
+      ctx.setLineDash(r.big ? [2, 4] : []);
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + ease(f) * r.grow, 0, 7); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  // dust rises slowly; a fast pointer parts it, a still one leaves it be
+  function drawDust(dt) {
+    const speed = Math.hypot(pointer.vx, pointer.vy);
+    for (const d of dust) {
+      if (!calm) { d.y -= dt * 6 * d.z; if (d.y < -4) { d.y = H + 4; d.x = rand() * W; } }
+      if (speed > 400 && !calm) {
+        const dx = d.x + d.ox - pointer.x, dy = d.y + d.oy - pointer.y, r2 = dx * dx + dy * dy;
+        if (r2 < 4900) { const f = (1 - Math.sqrt(r2) / 70) * Math.min(speed, 2400) / 2400 * 14; d.ox += dx / (Math.sqrt(r2) + 1) * f; d.oy += dy / (Math.sqrt(r2) + 1) * f; }
+      }
+      d.ox *= .94; d.oy *= .94;
+      ctx.fillStyle = `rgba(200,205,230,${.09 + d.z * .12})`;
+      ctx.fillRect(d.x + d.ox, d.y + d.oy, d.z * 1.4, d.z * 1.4);
+    }
+  }
+
+  // ---- thinking: the month replayed, one pulse per turn, in the order it saw them
+  function replay(dt, now) {
+    const span = geo.t1 - geo.t0, perSec = span / 75;       // the whole month in about 75 seconds
+    replayClock += dt * perSec;
+    const at = geo.t0 + replayClock;
+    while (replayIdx < obs.length && obs[replayIdx].ms <= at) launch(obs[replayIdx++], now);
+    if (replayIdx >= obs.length && !pulses.length) { pauseUntil = now + 5000; replayIdx = 0; replayClock = 0; }
+    tick(at);
+  }
+  function launch(o, now) { pulses.push({ o, t: now, dur: calm ? 0 : 3400 + rand() * 600, hit: new Set() }); }
+  function tick(at) {
+    const done = replayIdx >= obs.length && !pulses.length;
+    $("clocklabel").textContent = done ? "Waiting for the next turn" : "Replaying the record";
+    $("clock").textContent = done ? fmtTime(obs[obs.length - 1].t) : fmtTime(Math.min(at, geo.t1));
+  }
+  function drawCursor() {
+    if (!playing) return;
+    const at = geo.t0 + replayClock; if (at > geo.t1) return;
+    const x = geo.tAxis(at);
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    if (vertical) for (let y = geo.inSpan[0] + 34; y < geo.inSpan[1]; y += 5) ctx.fillRect(x - .5, y, 1, 1.5);
+    else for (let y = geo.band[0] - 10; y < geo.band[1] + 10; y += 5) ctx.fillRect(x - .5, y, 1, 1.5);
+  }
+  function drawPulses(dt, now) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    pulses = pulses.filter((p) => {
+      const f = (now - p.t) / p.dur; if (f >= 1) return false;
+      const S = p.o.samples, i = Math.floor(ease(f) * (S.length - 1));
+      const fell = S[i][2] > p.o.alive;
+      // the head and a dotted tail, like the Genesys signal traces
+      for (let j = 0; j < 7; j++) {
+        const q = S[Math.max(0, i - j * 3)]; if (!q) break;
+        const c = fell ? GREY : p.o.fail === 6 ? [255, 255, 255] : ramp(vertical ? q[1] / H : q[0] / W);
+        ctx.fillStyle = rgb(c, (fell ? .45 : .95) * (1 - j / 7));
+        ctx.beginPath(); ctx.arc(q[0], q[1], (j ? 1.3 : 2.1) * (fell ? .8 : 1), 0, 7); ctx.fill();
+      }
+      // a wave from each node it reaches
+      const seg = S[i][2];
+      if (!p.hit.has(seg)) {
+        p.hit.add(seg);
+        const nd = p.o.path[seg - 1];
+        const n = nd && flat.find((m) => Math.abs(m.x - nd[0]) < m.r + 2 && Math.abs(m.y - nd[1]) < m.r + 2);
+        if (n && seg > 1) {
+          rings.push({ x: n.x, y: n.y, r0: n.r, grow: n.ti === READ ? 70 : 10, t: now, life: n.ti === READ ? 2400 : 700, c: n.col, a: n.ti === READ ? .9 : .35, big: n.ti === READ });
+          if (n.ti === READ) { const o = $("o-v1"); o.classList.add("flash"); setTimeout(() => o.classList.remove("flash"), 1600); }
+        }
+      }
+      return true;
+    });
+    ctx.restore();
+  }
+
+  // ---- coming closer and opening (BirdsEyes: tap to come closer, tap again to open)
+  function zoomTo(n) {
+    if (!n) { camTo = { s: 1, x: 0, y: 0 }; return; }
+    const s = vertical ? 1.5 : 1.7;
+    const lift = vertical ? 0 : H * .14 / s;
+    camTo = { s, x: clamp(n.x - W / 2, -W / 2 + W / (2 * s), W / 2 - W / (2 * s)), y: clamp(n.y - H / 2 + lift, -H / 2 + H / (2 * s), H / 2 - H / (2 * s)) };
+    if (vertical) { // keep the node on screen as the page scrolls
+      const r = cv.getBoundingClientRect(), top = r.top + scrollY + n.y;
+      if (top < scrollY + 80 || top > scrollY + innerHeight - 320) scrollTo({ top: top - innerHeight * .35, behavior: calm ? "auto" : "smooth" });
+    }
+  }
+  function choose(n, viaKey) {
+    traced = null;
+    if (!n) { focus = null; opened = false; zoomTo(null); closeCard(); return; }
+    if (focus === n) { opened = !opened; }
+    else { focus = n; opened = false; }
+    zoomTo(n); card(n);
+    if (!viaKey) cv.focus({ preventScroll: true });
+  }
+  function step(dir) {
+    const list = flat.filter((n) => n.ids.length);
+    const i = focus ? list.indexOf(focus) : -1;
+    const next = list[(i + dir + list.length) % list.length];
+    focus = next; opened = false; traced = null; zoomTo(next); card(next);
+  }
+  function stepAcross(dir) {
+    if (!focus) return step(1);
+    const list = nodes[focus.ti].filter((n) => n.ids.length), i = list.indexOf(focus);
+    const next = list[clamp(i + dir, 0, list.length - 1)];
+    if (next !== focus) { focus = next; opened = false; traced = null; zoomTo(next); card(next); }
+  }
+
+  function card(n) {
+    const c = $("card"), T = TIERS[n.ti];
+    const reached = nodes[n.ti].reduce((s, m) => s + m.ids.length, 0);
+    const best = median(n.ids.map((o) => o.mfe["24h"])), worst = median(n.ids.map((o) => o.mae["24h"]));
+    const gatesDone = n.ti < 2 ? 0 : Math.min(4, n.drop ? n.ti - 2 : n.ti - 1);
+    const what = n.drop ? `Fell out at ${T.name.toLowerCase()}: ${T.sub}` : n.ti === OUT ? "What price did in the 24 hours after" : `${T.name}: ${T.sub}`;
+    const segs = n.ti >= 2 && n.ti <= READ
+      ? `<div class="seg" style="color:${rgb(n.drop ? [180, 184, 205] : n.col)}" aria-label="${gatesDone} of 4 gates passed">${[0, 1, 2, 3].map((i) => `<span class="${i < gatesDone ? "on" : i === gatesDone && n.drop ? "part" : ""}"></span>`).join("")}</div>
+         <div class="row"><span>${gatesDone} of 4 gates passed</span><span>${n.drop ? "stopped here" : n.ti === READ ? "a read" : ""}</span></div>` : "";
+    let body = `<div class="k"><i style="background:${rgb(n.col)}"></i><h3 id="cardtitle">${esc(n.label)}</h3></div>
+      <p class="meta">${esc(what)}</p>${segs}
+      <dl style="margin-top:12px"><dt>Turns</dt><dd>${n.ids.length} of ${reached} at this layer (${Math.round(n.ids.length / (reached || 1) * 100)}%)</dd>
+      ${best != null ? `<dt>Next 24 hours</dt><dd>typically ${best.toFixed(1)} ATR its way, ${worst.toFixed(1)} against</dd>` : ""}</dl>`;
+    if (opened) {
+      const list = [...n.ids].sort((a, b) => b.ms - a.ms).slice(0, 40);
+      body += `<ol>${list.map((o) => `<li><button type="button" data-id="${esc(o.id)}"><span>${o.d > 0 ? "Long" : "Short"} · ${fmtTime(o.t)}</span><small>${o.reads.length ? o.reads.map((r) => `${VARIANTS[r.variant] || r.variant} ${sgn(r.R)}R`).join(", ") : px(o.price)}</small></button></li>`).join("")}</ol>
+        ${n.ids.length > 40 ? `<p class="meta" style="margin-top:8px">The newest 40 of ${n.ids.length}.</p>` : ""}`;
+    } else {
+      body += `<button class="more" type="button" data-open>OPEN ITS TURNS <span aria-hidden="true">→</span></button>`;
+    }
+    c.innerHTML = body + `<button class="x" type="button" aria-label="Step back">×</button>`;
+    c.classList.add("show");
+  }
+  function turnCard(o) {
+    const c = $("card");
+    const fate = o.fail === 6 ? "Passed all four gates: a read" : `Fell out at gate ${o.fail - 1}: ${o.skip}`;
+    const lvl = o.level_label ? `${o.level_label}${o.retest ? ", a retest" : ""}` : "none";
+    const rs = o.reads.map((r) => `<dt>${esc(VARIANTS[r.variant] || r.variant)}</dt><dd class="${r.R > 0 ? "pos" : "neg"}">${sgn(r.R)}R · ${r.how === "24h" ? "after 24 hours" : "at its " + r.how}</dd>`).join("");
+    c.innerHTML = `<div class="k"><i style="background:#fff"></i><h3 id="cardtitle">${o.d > 0 ? "Long" : "Short"} · ${esc(TIERS[1].cats[o.turn])}</h3></div>
+      <p class="meta">${fmtTime(o.t)} · ${px(o.price)} · ${SESSIONS[o.session] || o.session}</p>
+      <div class="seg" style="color:${rgb(o.fail === 6 ? [255, 255, 255] : ramp(.55))}">${[0, 1, 2, 3].map((i) => `<span class="${i < o.fail - 2 ? "on" : i === o.fail - 2 ? "part" : ""}"></span>`).join("")}</div>
+      <dl style="margin-top:10px"><dt>Verdict</dt><dd>${esc(fate)}</dd><dt>Level</dt><dd>${esc(lvl)}</dd>
+      <dt>Next 24 hours</dt><dd>${o.mfe["24h"].toFixed(1)} ATR its way at best, ${o.mae["24h"].toFixed(1)} against at worst</dd>${rs}</dl>
+      <button class="more" type="button" data-back>BACK TO ${esc((focus?.label || "the node").toUpperCase())}</button>
+      <button class="x" type="button" aria-label="Step back">×</button>`;
+    c.classList.add("show");
+  }
+  function closeCard() { $("card").classList.remove("show"); }
+
+  // a hidden list of nodes, so a screen reader can reach every one
+  function nodeList() {
+    $("nodelist").innerHTML = flat.filter((n) => n.ids.length).map((n, i) =>
+      `<button type="button" data-i="${flat.indexOf(n)}">${esc(TIERS[n.ti].name)}, ${esc(n.label)}: ${n.ids.length} turns</button>`).join("");
+  }
+
+  // ---- input
+  function at(e) {
+    const r = cv.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    // undo the camera
+    return [(sx - W / 2) / cam.s + W / 2 + cam.x, (sy - H / 2) / cam.s + H / 2 + cam.y];
+  }
+  const nodeAt = (x, y) => flat.find((n) => n.ids.length && Math.hypot(n.x - x, n.y - y) < n.r + n.rings * 3.2 + 8);
+  function bind() {
+    let down = null;
+    cv.addEventListener("pointermove", (e) => {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
+      if (pointer.t) { const d = Math.max(1, now - pointer.t); pointer.vx = (x - pointer.x) / d * 1000; pointer.vy = (y - pointer.y) / d * 1000; }
+      pointer.x = x; pointer.y = y; pointer.t = now;
+      if (e.pointerType !== "mouse") return;
+      const [ux, uy] = at(e); const n = nodeAt(ux, uy);
+      hover = n || null; cv.classList.toggle("point", !!n);
+    });
+    cv.addEventListener("pointerleave", () => { hover = null; pointer.x = -1e4; });
+    cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    cv.addEventListener("pointerup", (e) => {
+      if (!down) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y, quick = performance.now() - down.t < 600;
+      // a sideways swipe steps from node to node
+      if (quick && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) { step(dx < 0 ? 1 : -1); down = null; return; }
+      if (Math.hypot(dx, dy) < 8) { const [ux, uy] = at(e); choose(nodeAt(ux, uy) || null); }
+      down = null;
+    });
+    cv.addEventListener("keydown", (e) => {
+      const keys = vertical ? { next: "ArrowDown", prev: "ArrowUp", across: ["ArrowLeft", "ArrowRight"] } : { next: "ArrowRight", prev: "ArrowLeft", across: ["ArrowUp", "ArrowDown"] };
+      if (e.key === keys.next) { e.preventDefault(); stepLayer(1); }
+      else if (e.key === keys.prev) { e.preventDefault(); stepLayer(-1); }
+      else if (e.key === keys.across[0]) { e.preventDefault(); stepAcross(-1); }
+      else if (e.key === keys.across[1]) { e.preventDefault(); stepAcross(1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (focus) choose(focus, true); else step(1); }
+      else if (e.key === "Escape") { e.preventDefault(); back(); }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.activeElement !== cv && (focus || traced)) back(); });
+    $("card").addEventListener("click", (e) => {
+      if (e.target.closest(".x")) return back();
+      if (e.target.closest("[data-open]")) { opened = true; card(focus); return; }
+      if (e.target.closest("[data-back]")) { traced = null; card(focus); return; }
+      const b = e.target.closest("button[data-id]");
+      if (b) { const o = obs.find((x) => x.id === b.dataset.id); traced = o; turnCard(o); pulses.push({ o, t: performance.now(), dur: calm ? 1 : 2600, hit: new Set() }); }
+    });
+    $("nodelist").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) choose(flat[Number(b.dataset.i)], true); });
+    $("play").addEventListener("click", () => setPlay(!playing));
+    let rw = 0;
+    new ResizeObserver(() => { const w = $("mind").clientWidth; if (Math.abs(w - rw) > 4) { rw = w; setup(); } }).observe($("mind"));
+  }
+  function stepLayer(dir) {
+    if (!focus) return step(1);
+    let ti = focus.ti;
+    do { ti = clamp(ti + dir, 0, OUT); } while (!nodes[ti].some((n) => n.ids.length) && ti > 0 && ti < OUT);
+    const list = nodes[ti].filter((n) => n.ids.length);
+    const next = list.reduce((b, n) => Math.abs(n.v - focus.v) < Math.abs(b.v - focus.v) ? n : b, list[0]);
+    focus = next; opened = false; traced = null; zoomTo(next); card(next);
+  }
+  function back() {
+    if (traced) { traced = null; card(focus); return; }
+    if (opened) { opened = false; card(focus); return; }
+    choose(null);
+  }
+  function setPlay(on) {
+    playing = on;
+    $("playicon").setAttribute("d", on ? "M1 0h3v10H1zM6 0h3v10H6z" : "M1 0l9 5-9 5z");
+    $("playtext").textContent = on ? "Pause" : "Replay";
+    if (!on) { $("clocklabel").textContent = "Paused"; }
+  }
+
+  // the live price, from the same public feed the Sentinel reads
+  async function livePrice() {
+    try {
+      const r = await fetch("https://api.gold-api.com/price/XAU", { cache: "no-store" });
+      const j = await r.json();
+      if (j && j.price) { $("liveprice").textContent = `Gold now ${px(j.price)}`; $("live").hidden = false; }
+    } catch (e) { /* the page works without it */ }
+  }
+
+  setPlay(playing);
+  if (calm) { $("clocklabel").textContent = "Paused for reduced motion"; }
+  load(); livePrice();
+  setInterval(() => { if (!document.hidden) livePrice(); }, 30000);
+  setInterval(() => { if (!document.hidden) load(); }, 15 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
