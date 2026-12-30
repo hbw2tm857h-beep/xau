@@ -7622,5 +7622,17 @@
     "r": 0.671,
     "sig_time": "2026-12-30T09:00:00+00:00",
     "strategy": "wti_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 666.08,
+    "entry_time": "2026-12-30T19:30:00+00:00",
+    "exit": 668.7,
+    "exit_time": "2026-12-30T20:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": -0.465,
+    "sig_time": "2026-12-30T19:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
