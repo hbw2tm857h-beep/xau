@@ -102,7 +102,7 @@ keepOb     = input.int(3, "Order blocks kept, each side", minval = 1, maxval = 1
 
 G_SR = "Support and resistance channels"
 showSr    = input.bool(true, "Channels", group = G_SR, display = display.none)
-srResCol  = input.color(color.new(color.red, 75), "Resistance colour", group = G_SR, display = display.none)
+srResCol  = input.color(color.new(RED, 75), "Resistance colour", group = G_SR, display = display.none)
 srSupCol  = input.color(color.new(#464646, 75), "Support colour", group = G_SR, display = display.none)
 srInCol   = input.color(color.new(#636363, 75), "Colour when price is in the channel", group = G_SR, display = display.none)
 srPivots  = input.bool(false, "Show pivot points", group = G_SR, display = display.none)
@@ -631,8 +631,8 @@ float ph = ta.pivothigh(src1, prd, prd)
 float pl = ta.pivotlow(src2, prd, prd)
 
 // draw Pivot points
-plotshape(showSr and bool(ph) and srPivots, "Pivot high", text = 'H', style = shape.labeldown, color = na, textcolor = color.new(color.red, 0), location = location.abovebar, offset = -prd, display = display.pane)
-plotshape(showSr and bool(pl) and srPivots, "Pivot low", text = 'L', style = shape.labelup, color = na, textcolor = color.new(color.lime, 0), location = location.belowbar, offset = -prd, display = display.pane)
+plotshape(showSr and bool(ph) and srPivots, "Pivot high", text = 'H', style = shape.labeldown, color = na, textcolor = bearCol, location = location.abovebar, offset = -prd, display = display.pane)
+plotshape(showSr and bool(pl) and srPivots, "Pivot low", text = 'L', style = shape.labelup, color = na, textcolor = bullCol, location = location.belowbar, offset = -prd, display = display.pane)
 
 //calculate maximum S/R channel width
 prdhighest = hi300
@@ -896,8 +896,8 @@ if dispBull or dispBear
     dispMid := (high + low) / 2
 bool dispRecent  = dispDir != 0 and bar_index - dispAt <= 20
 bool dispHolding = dispRecent and (dispDir == 1 ? close > dispMid : close < dispMid)
-plotshape(showDisp and dispBull, "Bullish displacement", shape.triangleup, location.belowbar, color.new(bullCol, 0), size = size.tiny, display = display.pane)
-plotshape(showDisp and dispBear, "Bearish displacement", shape.triangledown, location.abovebar, color.new(bearCol, 0), size = size.tiny, display = display.pane)
+plotshape(showDisp and dispBull, "Bullish displacement", shape.triangleup, location.belowbar, stCol, size = size.tiny, display = display.pane)
+plotshape(showDisp and dispBear, "Bearish displacement", shape.triangledown, location.abovebar, stCol, size = size.tiny, display = display.pane)
 
 // ---------------------------------------------------------------- supertrend, previous day, New York, EMAs
 [stLine, stDir] = ta.supertrend(stFactor, stAtr)
@@ -1326,8 +1326,8 @@ fill(flowDnIn, flowDnOut, color.new(flowBear, 40), "Sellers outer")
 plot(showEma ? emaFast : na, "Fast EMA", ema1Col, 1, display = display.pane)
 plot(showEma2 ? ta.ema(close, ema2Len) : na, "Slow EMA", ema2Col, 1, display = display.pane)
 
-plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, color.new(color.lime, 0), size = size.tiny, display = display.pane)
-plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, color.new(color.red, 0), size = size.tiny, display = display.pane)
+plotshape(srBreaks and showSr and resBroken, "Resistance broken", shape.triangleup, location.belowbar, stCol, size = size.tiny, display = display.pane)
+plotshape(srBreaks and showSr and supBroken, "Support broken", shape.triangledown, location.abovebar, stCol, size = size.tiny, display = display.pane)
 
 // ---------------------------------------------------------------- counterweights: the dollar, yields and oil on gold's scale
 // Each market's move since the period's open is scaled by the slope of a regression of this chart's
@@ -1450,7 +1450,7 @@ if barstate.islast
             label.set_style(l, label.style_label_left)
             label.set_color(l, CLEAR)
             label.set_textcolor(l, array.get(cols, i))
-            label.set_size(l, size.small)
+            label.set_size(l, textSize(pdSz))
             label.set_text_formatting(l, TFMT)
 
 // ---------------------------------------------------------------- last week's value area
@@ -1692,14 +1692,14 @@ drawLadder(array<line> lns, array<label> lbs, array<box> bxs, array<label> right
                     // a level already reached keeps only its tick; the others get a short tag
                     if not hit
                         string meet = ladderMeets(y, ldAdr)
-                        label t = label.new(xB + 2, y, meet == "" ? pct : pct + " · " + meet, style = label.style_label_left, color = tg, textcolor = color.black, size = size.normal, text_formatting = text.format_bold, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". " + (meet == "" ? "" : "This level also lines up with " + (meet == "PDH" ? "the previous day's high" : meet == "PDL" ? "the previous day's low" : "a support/resistance channel") + ". ") + "The darker the grey bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
+                        label t = label.new(xB + 2, y, meet == "" ? pct : pct + " · " + meet, style = label.style_label_left, color = tg, textcolor = color.black, size = textSize(pdSz), text_formatting = text.format_bold, tooltip = pct + " chance price reaches " + fmt(y) + " before today ends. From " + RM_NAME + "'s own history: on days like today at this point of the day, " + pct + " of them traded " + (k == 0 ? "beyond today's " + (up ? "high" : "low") : (k == 1 ? "a quarter" : k == 2 ? "half" : "three quarters") + " of an average day's range beyond today's " + (up ? "high" : "low")) + ". " + (meet == "" ? "" : "This level also lines up with " + (meet == "PDH" ? "the previous day's high" : meet == "PDL" ? "the previous day's low" : "a support/resistance channel") + ". ") + "The darker the grey bar beside it, the likelier. Updated every sixth of the day; checked on years it never saw.")
                         array.push(lbs, t)
                         array.push(right, t)
                         if na(capY) or y > capY
                             capY := y
         // one plain caption above the top tag says what the percentages mean
         if not na(capY)
-            label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = color.black, size = size.normal, text_formatting = text.format_bold)
+            label h = label.new(xB + 2, capY + 0.12 * ldAdr, "chance price reaches it today", style = label.style_label_left, color = CLEAR, textcolor = color.black, size = textSize(pdSz), text_formatting = text.format_bold)
             array.push(lbs, h)
             array.push(right, h)
 ladderAlert()
@@ -2062,11 +2062,11 @@ if barstate.islast
         dvL := swLp < prevLp and r2 > r1 ? "Bullish divergence" : swLp > prevLp and r2 < r1 ? "Hidden bullish divergence" : ""
     if showDiv
         if dvH != ""
-            array.push(stLines, line.new(bx(prevHi), prevHp, bx(swHi), swHp, color = color.new(bearCol, 35), style = line.style_dotted))
-            array.push(stLabels, label.new(bx(swHi), swHp, str.contains(dvH, "Hidden") ? "hidden div" : "div", style = label.style_label_down, color = CLEAR, textcolor = color.new(bearCol, 20), size = size.tiny))
+            array.push(stLines, line.new(bx(prevHi), prevHp, bx(swHi), swHp, color = stCol, style = line.style_dotted))
+            array.push(stLabels, label.new(bx(swHi), swHp, str.contains(dvH, "Hidden") ? "hidden div" : "div", style = label.style_label_down, color = CLEAR, textcolor = stCol, size = size.tiny))
         if dvL != ""
-            array.push(stLines, line.new(bx(prevLi), prevLp, bx(swLi), swLp, color = color.new(bullCol, 35), style = line.style_dotted))
-            array.push(stLabels, label.new(bx(swLi), swLp, str.contains(dvL, "Hidden") ? "hidden div" : "div", style = label.style_label_up, color = CLEAR, textcolor = color.new(bullCol, 20), size = size.tiny))
+            array.push(stLines, line.new(bx(prevLi), prevLp, bx(swLi), swLp, color = stCol, style = line.style_dotted))
+            array.push(stLabels, label.new(bx(swLi), swLp, str.contains(dvL, "Hidden") ? "hidden div" : "div", style = label.style_label_up, color = CLEAR, textcolor = stCol, size = size.tiny))
 
     // the nearest untaken pools of stops above and below, for the liquidity row
     bool pdhOpen = not na(pdh) and (not timeframe.isintraday or nz(sesHi) < pdh)
@@ -2109,6 +2109,9 @@ if barstate.islast
         array.push(rightL, pdlT)
     for l in srLabels_
         array.push(rightL, l)
+    for l in macLbls
+        if label.get_text(l) != ""
+            array.push(rightL, l)
     // the story's titles go last, so they step aside for the existing ones
     for l in rightStory
         array.push(rightL, l)
