@@ -7648,5 +7648,41 @@
     "risk": 63.55,
     "sig_time": "2026-12-29T22:00:00+00:00",
     "strategy": "eth_inside_day"
+  },
+  {
+    "dir": 1,
+    "entry": 3529.66,
+    "entry_time": "2026-12-30T19:20:00+00:00",
+    "exit": 3524.9,
+    "exit_time": "2026-12-30T19:35:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -1.074,
+    "sig_time": "2026-12-30T19:20:00+00:00",
+    "strategy": "ict_silver_bullet"
+  },
+  {
+    "dir": 1,
+    "entry": 3521.75,
+    "entry_time": "2026-12-30T18:35:00+00:00",
+    "exit": 3525.27,
+    "exit_time": "2026-12-30T18:45:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 1.801,
+    "sig_time": "2026-12-30T18:35:00+00:00",
+    "strategy": "ict_macro"
+  },
+  {
+    "dir": 1,
+    "entry": 3522.43,
+    "entry_time": "2026-12-30T20:50:00+00:00",
+    "exit": 3521.07,
+    "exit_time": "2026-12-30T21:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.444,
+    "sig_time": "2026-12-30T20:50:00+00:00",
+    "strategy": "ict_macro"
   }
 ]
