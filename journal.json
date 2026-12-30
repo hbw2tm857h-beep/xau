@@ -7634,5 +7634,19 @@
     "r": -0.465,
     "sig_time": "2026-12-30T19:30:00+00:00",
     "strategy": "ndx_noise"
+  },
+  {
+    "dir": 1,
+    "entry": 1587.85,
+    "entry_time": "2026-12-30T12:00:00+00:00",
+    "exit": 1569.03,
+    "exit_time": "2026-12-30T22:00:00+00:00",
+    "grade": null,
+    "how": "ib_close",
+    "peak": 1598.48,
+    "r": -0.318,
+    "risk": 63.55,
+    "sig_time": "2026-12-29T22:00:00+00:00",
+    "strategy": "eth_inside_day"
   }
 ]
