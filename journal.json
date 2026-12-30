@@ -7598,5 +7598,29 @@
     "r": 1.989,
     "sig_time": "2026-12-28T03:00:00+00:00",
     "strategy": "srsmc_h1_s1"
+  },
+  {
+    "dir": -1,
+    "entry": 1.06069,
+    "entry_time": "2026-12-30T09:00:00+00:00",
+    "exit": 1.06067,
+    "exit_time": "2026-12-30T13:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": -0.062,
+    "sig_time": "2026-12-30T09:00:00+00:00",
+    "strategy": "eurusd_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 77.744,
+    "entry_time": "2026-12-30T09:00:00+00:00",
+    "exit": 77.3327,
+    "exit_time": "2026-12-30T15:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.671,
+    "sig_time": "2026-12-30T09:00:00+00:00",
+    "strategy": "wti_orb"
   }
 ]
