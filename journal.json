@@ -7418,5 +7418,17 @@
     "r": 1.91,
     "sig_time": "2026-12-30T07:30:00+00:00",
     "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": 1,
+    "entry": 3576.09,
+    "entry_time": "2026-12-29T15:00:00+00:00",
+    "exit": 3544.86,
+    "exit_time": "2026-12-30T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": -0.343,
+    "sig_time": "2026-12-29T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
