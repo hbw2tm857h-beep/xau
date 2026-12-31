@@ -7816,5 +7816,26 @@
     "r": 0.562,
     "sig_time": "2026-12-30T09:00:00+00:00",
     "strategy": "gold_orb"
+  },
+  {
+    "anatomy": {
+      "d1": -1,
+      "h1": -1,
+      "h4": -1,
+      "h4_structure": 0,
+      "tf_conflict": false
+    },
+    "dir": -1,
+    "entry": 3522.07,
+    "entry_time": "2026-12-30T18:00:00+00:00",
+    "exit": 3561.2,
+    "exit_time": "2026-12-31T03:00:00+00:00",
+    "grade": "A",
+    "how": "stop",
+    "peak": 3509.26,
+    "r": -1.009,
+    "risk": 39.132,
+    "sig_time": "2026-12-30T17:00:00+00:00",
+    "strategy": "trend"
   }
 ]
