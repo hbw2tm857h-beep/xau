@@ -7792,5 +7792,29 @@
     "r": -1.256,
     "sig_time": "2026-12-30T23:00:00+00:00",
     "strategy": "srsmc_m15_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 3611.09,
+    "entry_time": "2026-12-29T09:00:00+00:00",
+    "exit": 3553.33,
+    "exit_time": "2026-12-30T03:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 4.442,
+    "sig_time": "2026-12-29T09:00:00+00:00",
+    "strategy": "gold_orb"
+  },
+  {
+    "dir": -1,
+    "entry": 3552.76,
+    "entry_time": "2026-12-30T09:00:00+00:00",
+    "exit": 3543.28,
+    "exit_time": "2026-12-30T15:00:00+00:00",
+    "grade": null,
+    "how": "factory_exit",
+    "r": 0.562,
+    "sig_time": "2026-12-30T09:00:00+00:00",
+    "strategy": "gold_orb"
   }
 ]
