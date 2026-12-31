@@ -8005,5 +8005,17 @@
     "r": -1.08,
     "sig_time": "2026-12-31T14:00:00+00:00",
     "strategy": "srsmc_h1_m4"
+  },
+  {
+    "dir": -1,
+    "entry": 664.06,
+    "entry_time": "2026-12-31T15:30:00+00:00",
+    "exit": 662.78,
+    "exit_time": "2026-12-31T20:30:00+00:00",
+    "grade": null,
+    "how": "noise_exit",
+    "r": 0.34,
+    "sig_time": "2026-12-31T15:30:00+00:00",
+    "strategy": "ndx_noise"
   }
 ]
