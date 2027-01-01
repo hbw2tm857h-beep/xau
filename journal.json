@@ -8101,5 +8101,17 @@
     "r": -0.72,
     "sig_time": "2026-12-31T09:00:00+00:00",
     "strategy": "gbpusd_orb"
+  },
+  {
+    "dir": 1,
+    "entry": 3575.2,
+    "entry_time": "2026-12-31T15:00:00+00:00",
+    "exit": 3575.97,
+    "exit_time": "2027-01-01T11:00:00+00:00",
+    "grade": null,
+    "how": "time_exit",
+    "r": 0.002,
+    "sig_time": "2026-12-31T15:00:00+00:00",
+    "strategy": "gold_fixes"
   }
 ]
