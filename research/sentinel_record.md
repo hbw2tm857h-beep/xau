@@ -1,6 +1,6 @@
 # The Sentinel's live record
 
-Updated 01 Jan 2027 06:57 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 494 observations settled. Unproven: nothing here changes the alerts.
+Updated 01 Jan 2027 17:26 UTC by `sentinel_log.py`. Rules and the review are fixed in `research/SENTINEL.md`. 494 observations settled. Unproven: nothing here changes the alerts.
 
 | Variant | Reads | Won | Average R | Total R |
 |---|---|---|---|---|
